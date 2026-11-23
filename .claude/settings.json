@@ -2,11 +2,17 @@
   "permissions": {
     "deny": [
       "Bash(go install *)",
-      "Bash(go run *@latest)"
+      "Bash(go run *@latest)",
+      "Bash(go run *@latest *)",
+      "PowerShell(go install *)",
+      "PowerShell(go run *@latest)",
+      "PowerShell(go run *@latest *)"
     ],
     "ask": [
       "Bash(go get *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "PowerShell(go get *)",
+      "PowerShell(git push *)"
     ]
   }
 }
