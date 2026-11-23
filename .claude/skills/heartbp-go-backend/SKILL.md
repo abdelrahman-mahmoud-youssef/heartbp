@@ -1,0 +1,211 @@
+---
+name: heartbp-go-backend
+description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Flutter app (heartbp-flutter-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
+---
+
+# HeartBP Go backend
+
+Read heartbp-conventions first. This skill covers backend/ only. Versions and infrastructure detail
+are in [references/infrastructure.md](references/infrastructure.md).
+
+## Layout
+
+```text
+backend/
+├── cmd/api/main.go             wiring only: config, pool, migrations, River, server, shutdown
+├── internal/
+│   ├── patients/  readings/  medications/  alerts/  emergency/  doctors/
+│   │   ├── <domain>.go         domain types and errors
+│   │   ├── service.go          business logic
+│   │   ├── repository.go       wraps the generated queries, maps rows to domain types
+│   │   ├── handler.go          HTTP: decode, validate, call service, encode
+│   │   ├── jobs.go             River args and workers owned by this domain
+│   │   └── *_test.go
+│   └── platform/
+│       ├── config/             Config struct, Load() from env, validated once
+│       ├── db/                 pool, migrations/ (goose), queries/ (sqlc input), dbgen/ (sqlc output)
+│       ├── httpx/              router, middleware, API error shape, JSON helpers
+│       └── jobs/               River client construction and worker registration
+├── sqlc.yaml
+├── .golangci.yml
+└── go.mod
+```
+
+- One binary, `cmd/api`, runs the HTTP server and the River workers. Add a second binary only when a
+  measured load problem needs it.
+- Domain packages import `platform`, never each other's internals. When `alerts` needs a reading, it
+  receives a `readings.Reading` value or calls a `readings.Service` method passed in its constructor.
+- No `pkg/`, no `utils/`, no `common/`, no `models/` package.
+
+## Handler → service → repository
+
+Handlers are thin and return an error. A single adapter writes the error shape, so no handler formats
+errors itself.
+
+```go
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) error {
+	in, err := httpx.Decode[createReadingRequest](r)
+	if err != nil {
+		return err
+	}
+	reading, err := h.service.Record(r.Context(), httpx.PatientID(r), in.toNew())
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusCreated, toResponse(reading))
+}
+```
+
+Bad: a handler that opens a transaction, runs SQL, evaluates thresholds and enqueues jobs. That logic
+belongs in `service.go`.
+
+- Routes use the standard `http.ServeMux` patterns: `mux.Handle("POST /v1/readings", h.adapt(h.create))`,
+  `r.PathValue("id")`. Do not add chi unless a concrete need appears.
+- `httpx.Decode` reads the body with `encoding/json/v2` and `json.RejectUnknownMembers(true)`. The v2
+  defaults also reject duplicate keys and invalid UTF-8. The v1 `encoding/json` keeps its lenient
+  behaviour even in Go 1.27, so do not use it for request bodies.
+- Request structs validate themselves once in `httpx.Decode` (a `Validate() error` method). Services
+  trust their inputs. No re-checking of the same fields further down.
+- `context.Context` is the first parameter of every function that does I/O and is passed through
+  unchanged. No `context.Background()` outside `main` and tests.
+
+## Repositories
+
+sqlc generates `dbgen`. Each domain's `repository.go` holds a `*dbgen.Queries`, exposes methods named
+after the domain operation, and returns domain types. Services never see `dbgen`.
+
+```go
+func (r *Repository) WithTx(tx pgx.Tx) *Repository {
+	return &Repository{q: r.q.WithTx(tx)}
+}
+
+func (r *Repository) InsertReading(ctx context.Context, n NewReading) (Reading, error) {
+	row, err := r.q.InsertReading(ctx, dbgen.InsertReadingParams{
+		PatientID: n.PatientID, SystolicMmhg: n.SystolicMmhg, DiastolicMmhg: n.DiastolicMmhg,
+		PulseBpm: n.PulseBpm, MeasuredAt: n.MeasuredAt, Source: string(n.Source),
+	})
+	if err != nil {
+		return Reading{}, fmt.Errorf("insert reading: %w", err)
+	}
+	return fromRow(row), nil
+}
+```
+
+- Transactions live in the service: `pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { repo := s.repo.WithTx(tx); … })`.
+- UUID and timestamp columns map to `uuid.UUID` (github.com/google/uuid, an open decision) and
+  `time.Time` through sqlc `overrides` (see the reference). Without them sqlc emits `pgtype.*` types.
+- `pgx.ErrNoRows` becomes the domain's `ErrNotFound` in the repository, nowhere else.
+- No repository interface unless a second implementation exists. Services take `*Repository`.
+
+## Errors across the API boundary
+
+Every non-2xx response has one shape:
+
+```json
+{"error": {"code": "reading_implausible", "message": "systolic must be greater than diastolic",
+           "fields": {"systolic_mmhg": "not_above_diastolic"}, "request_id": "0193…"}}
+```
+
+- `code` is a stable snake_case identifier. The app maps it to a localized string. `message` is for
+  developers and is never shown to users.
+- Domain errors are sentinels or small types in the domain package. `httpx` maps them to status and
+  code with `errors.Is` / `errors.As` in one table. Anything unmapped is `500 internal` and logged.
+- Wrap with `fmt.Errorf("verb noun: %w", err)`. Wrapped messages carry operation names and IDs, never
+  readings or personal data.
+
+## Logging
+
+- `log/slog` with `slog.NewJSONHandler`. A middleware assigns a request ID, stores it in the context
+  and returns it in `X-Request-ID`. A small `slog.Handler` wrapper adds `request_id` from the context
+  to every record, so call sites use `logger.InfoContext(ctx, …)`.
+- Log attributes are IDs, route pattern, status, duration, job kind and attempt. Never readings,
+  symptoms, medication names, notes, names, phone numbers, locations or request bodies. For a
+  `*pgconn.PgError` log only `Code` and `ConstraintName`.
+
+## Config
+
+`config.Load()` reads the environment once in `main`, returns a typed `Config` or an error listing every
+missing or invalid variable, and the process exits. Nothing else calls `os.Getenv`.
+
+## Jobs (River)
+
+River is the outbox: a job inserted with `InsertTx` in the same transaction as the data change commits
+or rolls back with it. That is the problem it solves. Notifications can never fire for data that was
+not saved, and no event is lost after a commit.
+
+The API enforces only the reject tier of reading plausibility from heartbp-clinical-safety. A value in
+the confirm tier was already confirmed by the patient and is accepted.
+
+```go
+err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	reading, err := s.repo.WithTx(tx).InsertReading(ctx, n)
+	if err != nil {
+		return err
+	}
+	_, err = s.jobs.InsertTx(ctx, tx, alerts.EvaluateReadingArgs{ReadingID: reading.ID}, nil)
+	return err
+})
+```
+
+- Threshold checks, reminder escalation and the emergency fan-out are River jobs. A bare `go func()`
+  for background work is not allowed.
+- Job args carry IDs only. The worker loads current data in its own transaction.
+- Workers are idempotent: running twice must not alert twice. A worker that notifies anyone checks for
+  its audit record first and writes it in the same transaction as the send bookkeeping. `UniqueOpts`
+  only prevents duplicate inserts. It does not stop a job from running twice after a retry.
+- Emergency fan-out jobs go on their own queue so a backlog of reminders cannot delay them, and set an
+  explicit `MaxAttempts` with a short `NextRetry`, so a stale emergency message is never sent late.
+
+## Design patterns in this service
+
+| Pattern | Where | Problem it solves |
+|---|---|---|
+| Repository | `<domain>/repository.go` | Keeps sqlc row types and SQL errors out of services and handlers. |
+| Constructor injection | `NewService(repo, jobs, clock)` wired in `main` | Every dependency is visible and replaceable in tests without globals. |
+| Strategy | `alerts` evaluation rules, one type per rule implementing `Evaluate(Reading, Targets) (Finding, bool)` | Several independent rules exist from day one (systolic target, diastolic target, pulse target, severe-range recheck), each enabled per patient and tested against the shared case table. |
+| Outbox via River `InsertTx` | services that trigger notifications | Notification and data change commit atomically. |
+
+Anything else needs a named problem first.
+
+## Graceful shutdown
+
+`signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)`. On cancel, create one shutdown context with
+a single deadline (25 s), then `server.Shutdown(shutdownCtx)`, then `riverClient.Stop(shutdownCtx)`,
+then `pool.Close()`. Railway sends SIGTERM, then SIGKILL after `RAILWAY_DEPLOYMENT_DRAINING_SECONDS`.
+That defaults to 0, so set it above the deadline (see the reference file).
+
+## Railway deployment
+
+- Never add `railway.json` or `railway.toml`. Railway stops reading them on 2026-12-01.
+- Build settings are Railpack environment variables: `RAILPACK_GO_BIN=api`, and `RAILPACK_GO_VERSION`
+  only to override go.mod. A `railpack.json` in `backend/` only if those are ever not enough.
+- Service settings stay in the Railway dashboard until `.railway/railway.ts` (Railway's Infrastructure
+  as Code) is adopted at the first deploy.
+
+Settings, values and sources are in [references/infrastructure.md](references/infrastructure.md).
+
+## Live doctor alerts
+
+Server-Sent Events, not WebSockets, because the stream is one-way. Each event has an `id:` equal to the
+alert ID. On reconnect the handler reads `Last-Event-ID` and replays that doctor's alerts created after
+it, ordered by `created_at, id`.
+Clear the server write deadline for the stream with
+`http.NewResponseController(w).SetWriteDeadline(time.Time{})` and flush with `rc.Flush()`.
+
+## Testing
+
+- Unit tests are table-driven with `t.Run(tc.name, …)`. Compare structs with `cmp.Diff` from go-cmp.
+- Repository and service integration tests run against real Postgres from testcontainers-go with the
+  goose migrations applied. Files carry `//go:build integration`. No database mocks, no sqlmock.
+- Evaluation rules are tested against the shared case table described in heartbp-clinical-safety.
+- Handler tests use `httptest` and assert the error shape for every mapped error.
+
+## Commands (from backend/)
+
+```text
+golangci-lint fmt                format (gofmt + goimports); --diff to check only
+golangci-lint run                lint
+go test ./...                    unit tests
+go test -tags=integration ./...  integration tests (needs Docker)
+sqlc generate                    regenerate dbgen after editing queries/ or migrations/
+```

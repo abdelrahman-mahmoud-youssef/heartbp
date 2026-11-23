@@ -1,0 +1,89 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.swp
+
+# Go
+/backend/bin/
+/backend/api
+/backend/api.exe
+*.exe
+*.test
+*.out
+/backend/coverage/
+
+# Flutter and Dart (from Flutter's app template)
+*.log
+.dart_tool/
+.flutter-plugins*
+.pub-cache/
+.pub/
+/mobile/build/
+/mobile/coverage/
+/mobile/.widget_preview/
+/mobile/doc/api/
+/mobile/migrate_working_dir/
+app.*.symbols
+app.*.map.json
+
+# Flutter Android (from Flutter's android template)
+/mobile/android/app/debug
+/mobile/android/app/profile
+/mobile/android/app/release
+/mobile/android/.gradle
+/mobile/android/captures/
+/mobile/android/gradlew
+/mobile/android/gradlew.bat
+/mobile/android/local.properties
+/mobile/android/**/gradle-wrapper.jar
+/mobile/android/**/GeneratedPluginRegistrant.java
+/mobile/android/**/.cxx/
+/mobile/android/key.properties
+/mobile/android/**/*.keystore
+/mobile/android/**/*.jks
+
+# Flutter iOS (from Flutter's ios template)
+/mobile/ios/**/Pods/
+/mobile/ios/**/.symlinks/
+/mobile/ios/**/DerivedData/
+/mobile/ios/**/xcuserdata
+/mobile/ios/**/.generated/
+/mobile/ios/**/dgph
+/mobile/ios/**/*sync/
+/mobile/ios/Flutter/.last_build_id
+/mobile/ios/Flutter/App.framework
+/mobile/ios/Flutter/Flutter.framework
+/mobile/ios/Flutter/Flutter.podspec
+/mobile/ios/Flutter/Generated.xcconfig
+/mobile/ios/Flutter/ephemeral/
+/mobile/ios/Flutter/app.flx
+/mobile/ios/Flutter/app.zip
+/mobile/ios/Flutter/flutter_assets/
+/mobile/ios/Flutter/flutter_export_environment.sh
+/mobile/ios/ServiceDefinitions.json
+/mobile/ios/Runner/GeneratedPluginRegistrant.*
+/mobile/ios/**/*.mode1v3
+/mobile/ios/**/*.mode2v3
+/mobile/ios/**/*.pbxuser
+/mobile/ios/**/*.perspectivev3
+/mobile/ios/**/*.moved-aside
+!/mobile/ios/**/default.mode1v3
+!/mobile/ios/**/default.mode2v3
+!/mobile/ios/**/default.pbxuser
+!/mobile/ios/**/default.perspectivev3

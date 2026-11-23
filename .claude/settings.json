@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(go install *)",
+      "Bash(go run *@latest)"
+    ],
+    "ask": [
+      "Bash(go get *)",
+      "Bash(git push *)"
+    ]
+  }
+}
