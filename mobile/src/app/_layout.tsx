@@ -1,0 +1,47 @@
+import { reloadAppAsync } from 'expo';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import Storage from 'expo-sqlite/kv-store';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { I18nManager } from 'react-native';
+
+import { applyLayoutDirection } from '@/core/i18n/direction';
+import i18n, { currentLanguage } from '@/core/i18n/i18n';
+import { AppProviders } from '@/core/providers';
+import { ThemeProvider } from '@/core/theme/theme-provider';
+import { useStackScreenOptions } from '@/core/ui/stack-options';
+import { StatusMessage } from '@/core/ui/status-message';
+
+export default function RootLayout() {
+  const [direction] = useState(() =>
+    applyLayoutDirection(currentLanguage(), {
+      i18nManager: I18nManager,
+      storage: Storage,
+      reload: reloadAppAsync,
+    }),
+  );
+  const screenOptions = useStackScreenOptions();
+
+  if (direction === 'reloading') {
+    return null;
+  }
+  return (
+    <AppProviders>
+      <StatusBar style="dark" />
+      <Stack screenOptions={screenOptions} />
+    </AppProviders>
+  );
+}
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <ThemeProvider language={currentLanguage()}>
+      <StatusMessage
+        title={i18n.t('errors.generic')}
+        hint={i18n.t('errors.genericHint')}
+        actionLabel={i18n.t('common.retry')}
+        onAction={() => void retry()}
+      />
+    </ThemeProvider>
+  );
+}

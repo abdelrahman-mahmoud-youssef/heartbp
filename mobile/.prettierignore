@@ -1,0 +1,6 @@
+drizzle/
+dist/
+.expo/
+assets/
+package-lock.json
+expo-env.d.ts

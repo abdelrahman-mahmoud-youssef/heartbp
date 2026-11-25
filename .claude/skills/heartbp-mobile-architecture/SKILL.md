@@ -63,9 +63,16 @@ this project does not use or has not approved. Remove them in the scaffolding ch
 `npx expo install --check`:
 
 - `@expo/ui`, `expo-glass-effect`, `expo-symbols` (not approved; glass is a banned look)
+- `expo-image`, `expo-device`, `expo-web-browser`, `react-native-gesture-handler` (unused until a
+  feature needs them)
 - `react-native-reanimated`, `react-native-worklets` (not approved; no animation library yet)
 - `react-native-web`, `react-dom` and the `web` config block (no web target)
-- `userInterfaceStyle: "automatic"` (set `"light"`)
+- `userInterfaceStyle: "automatic"` (set `"light"`; keep `expo-system-ui`, which applies it on
+  Android)
+- the demo screens, components, images and `scripts/reset-project.js`
+
+`npx expo install` adds packages to `dependencies` even with `-- --save-dev` for Expo-versioned
+packages; move test and lint tools to `devDependencies` afterwards.
 
 Keep the template's `typedRoutes` and React Compiler settings.
 
@@ -86,18 +93,20 @@ mobile/
 ├── drizzle.config.ts             dialect sqlite, driver expo
 ├── drizzle/                      generated migrations (drizzle-kit generate), committed
 ├── assets/fonts/                 bundled font files and their OFL license texts
-├── test/                         render-app.tsx, create-test-db.ts, fakes/
+├── test/                         render-app.tsx, create-test-db.ts (better-sqlite3 only here), fakes/
 └── src/
     ├── app/                      expo-router routes only: each file renders a feature screen
     │   ├── _layout.tsx           providers, ErrorBoundary (with the call button), root Stack
     │   ├── emergency.tsx         always reachable (see Routing)
     │   ├── (onboarding)/         _layout.tsx runs the migration gate
-    │   └── (tabs)/               _layout.tsx runs the migration gate
+    │   └── (main)/               _layout.tsx runs the migration gate; home lives here and it
+    │                             becomes JavaScript Tabs once a second top-level screen exists
     ├── core/
     │   ├── db/                   database client factory, shared tables, migration gate
     │   ├── i18n/                 ar.json (template), en.json, init, direction, format.ts
     │   ├── network/              ApiClient, ApiFailure, SyncEngine
-    │   ├── theme/                tokens, ThemeProvider, useTokens (see heartbp-ui-design)
+    │   ├── theme/                tokens, ThemeProvider, useTokens, contrast (see heartbp-ui-design)
+    │   ├── ui/                   shared primitives: Screen, PrimaryButton, StatusMessage
     │   └── providers.tsx         services context, QueryClient, i18n, theme, session
     └── features/<feature>/
         ├── data/                 Drizzle tables, repository, API DTOs and decoders, platform adapters
@@ -105,11 +114,12 @@ mobile/
         └── ui/                   screens, components, hooks
 ```
 
-Features: `onboarding`, `medications`, `readings`, `history`, `sharing`, `emergency`, `education`.
+Features: `home`, `onboarding`, `medications`, `readings`, `history`, `sharing`, `emergency`,
+`education`.
 A feature imports another feature only through its `domain/` types or a hook it exports from
 `ui/`. Nothing imports another feature's `data/`.
 
-- Route files in `src/app/` hold no logic. `src/app/(tabs)/readings/index.tsx` is
+- Route files in `src/app/` hold no logic. `src/app/(main)/readings/index.tsx` is
   `export { ReadingsScreen as default } from '@/features/readings/ui/readings-screen'`.
 - File names are kebab-case (`reading-entry-screen.tsx`). Components and types are PascalCase,
   functions and variables camelCase. Tests sit next to the file: `evaluate-reading.test.ts`.
@@ -177,7 +187,7 @@ Code shapes are in the state-and-data reference.
   - `/emergency` is a `Stack.Screen` in the root layout, **outside every `Stack.Protected` block**.
     Expo Router includes every route unless a Protected block excludes it.
   - The root layout renders its Stack immediately. It does not wait for migrations, fonts, the session
-    or sync. The migration gate (`useMigrations`) runs in the `(onboarding)` and `(tabs)` layouts.
+    or sync. The migration gate (`useMigrations`) runs in the `(onboarding)` and `(main)` layouts.
   - The emergency screen reads emergency contacts best-effort. If the database is not ready or fails,
     it still shows the call button, and "Alert my contacts" opens an empty SMS composer.
   - The root `ErrorBoundary` and the migration-failure screen show a localized message, a retry button
@@ -264,6 +274,8 @@ leaves the rest of the app working. Full details, config and evidence are in the
 - Find elements by role and accessible name, or by `testID` where text is localized and would change
   with translations. No snapshot tests.
 - `@testing-library/jest-native` is deprecated. Its matchers are built into React Native Testing Library.
+- React Native Testing Library 14's `render` is async: always `await` it (or `await renderApp(...)`).
+- TypeScript 6 no longer loads `@types/*` automatically, so `tsconfig.json` lists `"types": ["jest"]`.
 - No mocking libraries. Fakes are small classes or objects in `test/fakes/`.
 
 ## Commands (from mobile/)

@@ -1,0 +1,18 @@
+{
+  "home": {
+    "title": "Welcome",
+    "body": "The app is ready. Nothing is saved yet."
+  },
+  "database": {
+    "opening": "Preparing your data…",
+    "failed": "The app's data could not be opened.",
+    "failedHint": "Try again. If it keeps happening, close the app and open it again."
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "genericHint": "Try again."
+  },
+  "common": {
+    "retry": "Try again"
+  }
+}

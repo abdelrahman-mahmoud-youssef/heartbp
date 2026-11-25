@@ -10,6 +10,12 @@ Check the installed version's types before copying.
 - `metro.config.js` adds `sql` to `resolver.sourceExts`. `babel.config.js` adds
   `["inline-import", { "extensions": [".sql"] }]` (babel-plugin-inline-import, MIT, dev only) so
   migrations are bundled.
+- Before the first table: drizzle-kit 0.31 with an empty schema reports "No schema changes" and
+  writes only an empty `drizzle/meta/_journal.json`, no `migrations.js`. The foundation therefore
+  commits a two-line `drizzle/migrations.js` in drizzle-kit's format (`{ journal, migrations: {} }`);
+  drizzle-kit overwrites it with the first table. Running it creates only `__drizzle_migrations`.
+  Until then `drizzle()` is called without a `schema` option, and `AppDatabase` is
+  `ExpoSQLiteDatabase` without a schema type.
 - `npx drizzle-kit generate` writes `drizzle/` with `migrations.js`. Commit it. Never edit a generated
   migration; add a new one.
 - `src/core/db/schema.ts` re-exports every feature's tables so drizzle-kit sees one schema.
@@ -59,55 +65,60 @@ docs.expo.dev/versions/latest/sdk/sqlite (SDK 58):
   unencrypted. `PRAGMA cipher_version` returns a row only when SQLCipher is present, so the app checks it
   first and refuses to open the database without it.
 
-```ts
-export type Db = BaseSQLiteDatabase<'sync', unknown, typeof schema>;
+The code is `mobile/src/core/db/open-database.ts`. Its shape:
 
-export async function openAppDatabase(): Promise<Db> {
-  const key = await databaseKey();
-  const sqlite = SQLite.openDatabaseSync('heartbp.db', { enableChangeListener: true });
-  unlock(sqlite, key);
-  return drizzle(sqlite, { schema });
+```ts
+export type AppDatabase = ExpoSQLiteDatabase & { $client: SQLiteDatabase };
+
+export async function openAppDatabase(): Promise<AppDatabase> {
+  const keyHex = await databaseKey();          // single-flight: one pending promise per process
+  try {
+    return openWithKey(keyHex);                // open, unlock(), drizzle(sqlite)
+  } catch (error) {
+    if (!(error instanceof DatabaseKeyMismatchError)) throw error;
+    deleteDatabaseSync(DATABASE_NAME);         // unreadable forever with this key
+    return openWithKey(keyHex);
+  }
 }
 
 export function unlock(sqlite: Pick<SQLiteDatabase, 'getFirstSync' | 'execSync'>, keyHex: string): void {
-  if (sqlite.getFirstSync('PRAGMA cipher_version') == null) {
-    throw new DatabaseNotEncryptedError();
-  }
+  if (sqlite.getFirstSync('PRAGMA cipher_version') == null) throw new DatabaseNotEncryptedError();
   sqlite.execSync(`PRAGMA key = "x'${keyHex}'"`);
-}
-
-async function databaseKey(): Promise<string> {
-  const stored = await SecureStore.getItemAsync(DATABASE_KEY);
-  if (stored != null) return stored;
-  const created = bytesToHex(getRandomBytes(32));
-  await SecureStore.setItemAsync(DATABASE_KEY, created, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
-  return created;
+  // PRAGMA key never fails; the first read does, with "file is not a database", on a wrong key.
+  sqlite.getFirstSync('SELECT count(*) FROM sqlite_master');
 }
 ```
 
 - The key is 32 random bytes from expo-crypto, stored hex-encoded in expo-secure-store under one key
-  name. `"x'…'"` passes it as a raw key, so SQLCipher skips its password key derivation.
-  `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` keeps it out of iCloud backups and readable for background work
-  after the first unlock.
+  name. `"x'…'"` passes it as a raw key (SQLCipher's documented raw-key form), so SQLCipher skips its
+  password key derivation. `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` keeps the key out of iCloud backups
+  and readable for background work after the first unlock.
+- A failed unlock closes the connection before throwing, so a retry opens a fresh one.
+- **Key mismatch.** iOS backs up the database file, but not the key. After a restore to a new phone, or
+  a keychain or Keystore reset, the stored key no longer opens the file. Only SQLite's "file is not a
+  database" error counts as a mismatch; any other read error is rethrown, so a transient failure can
+  never delete data. On a mismatch the file is deleted and a fresh database is created. Data that
+  already synced is pulled again; unsynced local data is lost. When the sync slice adds data worth
+  losing, `openAppDatabase` also reports the reset so the app can tell the patient.
 - Drizzle's expo-sqlite driver wraps the already-unlocked connection, so nothing else changes:
-  `drizzle(sqlite)`, `useLiveQuery` and `useMigrations` all run after `unlock`.
-- If SecureStore loses the key (iOS keychain reset, Android Keystore invalidated), the database cannot be
-  opened. The app then deletes the local database and starts a fresh one; data that already synced is
-  pulled again, and unsynced local data is lost. The migration-failure screen explains this.
-- Under Jest, better-sqlite3 is plain SQLite without SQLCipher. Repository and migration tests use an
-  unencrypted in-memory database; `unlock()` is tested with a fake connection (cipher present: key set
-  first; cipher missing: throws). Real encryption is checked on a development build: open the database
-  file with plain SQLite and expect "file is not a database".
+  `useLiveQuery` and `useMigrations` run after `unlock`.
+- Under Jest, better-sqlite3 is plain SQLite without SQLCipher. `unlock()` is tested with a fake
+  connection: key set first and verified, cipher missing throws, wrong key throws
+  `DatabaseKeyMismatchError`, other read errors are rethrown. Real encryption and the reset are checked
+  on a development build: open the database file with plain SQLite and expect "file is not a database".
 
-`core/providers.tsx` calls `openAppDatabase()` once and builds the repositories from it. No module
-exports a database instance. `enableChangeListener` is what lets `useLiveQuery` re-render when a table
-changes.
+`core/providers.tsx` calls `openAppDatabase()` in an effect and keeps the result as a
+`database: { status: 'opening' | 'ready' | 'failed' }` state in the services context, with
+`retryDatabase()`, which closes the old connection and opens again. No module exports a database
+instance. `enableChangeListener` is what lets `useLiveQuery` re-render when a table changes.
 
-The migration gate (`useMigrations(db, migrations)` from `drizzle-orm/expo-sqlite/migrator`, which
-returns `{ success, error }`) runs in the `(onboarding)` and `(tabs)` layouts, never in the root
-layout, so the root Stack and `/emergency` render while migrations run or after they fail
-(heartbp-clinical-safety §4). The gate shows the splash while running, and on failure a localized
-error with retry and the emergency call button.
+The migration gate (`core/db/migration-gate.tsx`, using `useMigrations(db, migrations)` from
+`drizzle-orm/expo-sqlite/migrator`, which returns `{ success, error }`) runs in the `(onboarding)` and
+`(main)` layouts, never in the root layout, so the root Stack and `/emergency` render while the database
+opens, while migrations run and after either fails (heartbp-clinical-safety §4). The gate shows a
+localized "preparing your data" message while running, and on failure a localized error with retry.
+The emergency call button joins that failure screen in the emergency slice. Each gated group also
+exports its own `ErrorBoundary`, so a render error in a screen never replaces the root Stack.
 
 ## Local write plus outbox in one transaction
 
@@ -175,8 +186,9 @@ export function useRecordReading() {
 }
 ```
 
-`useServices()` reads one context built in `core/providers.tsx`. It holds the repositories, the
-`SyncEngine`, the `ApiClient` and the platform adapters, created once. Tests pass their own object.
+`useServices()` reads one context built in `core/providers.tsx`. It holds the `ApiClient`, the database
+state with `retryDatabase()`, and, as features arrive, the repositories, the `SyncEngine` and the
+platform adapters, all created once. Tests pass their own object through `ServicesProvider`.
 
 ## Sync engine
 
@@ -205,32 +217,22 @@ export function useRecordReading() {
 
 The shape follows Qistak's client: typed errors, an AbortController timeout (20 s reads, 60 s writes),
 and retry with backoff and jitter only for GETs on network errors or 502/503/504. Writes are retried by
-the sync engine through the idempotency key, never by the client.
+the sync engine through the idempotency key, never by the client. The code is
+`mobile/src/core/network/api-client.ts`.
 
 ```ts
-export class ApiClient {
-  constructor(
-    private readonly baseUrl: string,
-    private readonly session: Session,
-    private readonly language: () => 'ar' | 'en',
-  ) {}
-
-  async request<T>(method: Method, path: string, decode: (body: unknown) => T, body?: unknown): Promise<T> {
-    const res = await fetchWithTimeout(`${this.baseUrl}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${await this.session.accessToken()}`,
-        'Accept-Language': this.language(),
-        'Content-Type': 'application/json',
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const json = await readJson(res);
-    if (!res.ok) throw ApiFailure.from(res.status, json);
-    return decode(json);
-  }
-}
+const client = new ApiClient(apiBaseUrl(), currentLanguage);
+const article = await client.request('GET', `/v1/articles/${id}`, decodeArticle, { signal });
 ```
+
+- `request(method, path, decode, { body, signal })`. Pass TanStack Query's `signal`, so unmounting or
+  `cancelQueries` aborts the fetch and any pending retry.
+- Headers: `Accept: application/json`, `Accept-Language` from the current language, and
+  `Content-Type: application/json` only when there is a body. Authorization is added when
+  authentication is decided.
+- The base URL comes from `extra.apiBaseUrl`, set and validated in `app.config.ts`
+  (`resolveApiBaseUrl`): EAS builds require `HEARTBP_API_BASE_URL` with https; local runs default to
+  `http://localhost:8080`.
 
 `readJson` parses the body only when `Content-Type` is `application/json` and returns `undefined`
 otherwise or when parsing fails. A proxy's HTML 502 therefore becomes `ApiFailure` with status 502 and
@@ -247,33 +249,29 @@ code `unknown`, which the sync engine treats as a 5xx and retries later.
 
 ## Test harness
 
-`test/render-app.tsx` renders a component inside the real providers with test doubles:
+`test/render-app.tsx` renders a component inside a safe-area provider and the `ThemeProvider`, after
+switching the i18n instance to the requested language:
 
-```ts
-export function renderApp(ui: ReactElement, opts: { locale?: 'ar' | 'en'; services?: Partial<Services> } = {}) {
-  const db = createTestDb();
-  const services = { ...createServices(db, fakeApiClient()), ...opts.services };
-  void i18n.changeLanguage(opts.locale ?? 'ar');
-  return render(
-    <ServicesProvider value={services}>
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ThemeProvider>{ui}</ThemeProvider>
-      </QueryClientProvider>
-    </ServicesProvider>,
-  );
-}
+```tsx
+await renderApp(<HomeScreen />, { language: 'ar' });
 ```
 
-`createTestDb()` opens `new Database(':memory:')` from better-sqlite3, wraps it with
-`drizzle(sqlite, { schema })` from `drizzle-orm/better-sqlite3` and applies the same `drizzle/`
-migrations with `migrate()` from `drizzle-orm/better-sqlite3/migrator`. `useLiveQuery` does not re-run
-here (no change events under Jest), so a test that writes and then expects new data on screen
-re-renders explicitly or asserts on the repository. Native RTL cannot be switched inside Jest. Direction-dependent logic is tested through the `direction` value the i18n module exposes,
-and layouts are checked for logical properties in review.
+React Native Testing Library 14's `render` is async, so `renderApp` is always awaited. Tests that need
+services wrap the component in `ServicesProvider` with a hand-built `Services` object (see
+`migration-gate.test.tsx`). The harness grows a services option when the first feature needs one.
+
+`test/create-test-db.ts` opens `new Database(':memory:')` from better-sqlite3 and wraps it with
+`drizzle(sqlite)` from `drizzle-orm/better-sqlite3`. `migrations.test.ts` runs the app's own bundle
+(`drizzle/migrations.js`) through the same expo-sqlite `migrate()` the app uses, on that in-memory
+database. better-sqlite3 is imported only under `test/`, never from `src/`, so it never reaches the
+app bundle. `useLiveQuery` does not re-run under Jest (no change events), so a test that writes and then
+expects new data on screen re-renders explicitly or asserts on the repository. Native RTL cannot be
+switched inside Jest: the direction decision is tested through `applyLayoutDirection` with a fake
+`I18nManager`, and screens are checked for logical layout properties.
 
 ```ts
 test('records a reading and queues it for sync', () => {
-  const db = createTestDb();
+  const { db } = createTestDb();
   const repo = new ReadingsRepository(db, () => fixedId);
 
   repo.record(validReading);

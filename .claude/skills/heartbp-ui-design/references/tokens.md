@@ -12,6 +12,7 @@ type Shared = {
   elevation: { flat: ViewStyle; raised: ViewStyle };
   motion: { quick: number; standard: number; easing: EasingFunction };
   touchTarget: number;
+  pressedOpacity: number;
   primaryButtonHeight: number;
   emergencyButtonHeight: number;
   breakpoint: { medium: number; contentMaxWidth: number };
@@ -81,34 +82,24 @@ Sizes in points (iOS) or density-independent pixels (Android), scaled by the sys
 All three families are SIL Open Font License 1.1. The license texts ship in `assets/fonts/` and in
 the app's licenses screen.
 
-The app bundles one static file per weight, which works the same on both platforms (expo-font 58 can
-set variable-font axes on Android, but iOS selection by weight is simpler with static files): Alexandria 600 and 700; Noto Sans Arabic and Noto Sans 400, 500 and
-600. The family downloads from Google Fonts include a `static/` folder with these instances. Check the
-files when bundling; if a weight is missing, add it from the family's upstream release, not from a
-third-party mirror.
+The app bundles one static file per weight: Alexandria 600 and 700; Noto Sans Arabic and Noto Sans 400,
+500 and 600. They are cut from the official variable fonts in google/fonts with fontTools, at fixed
+axis values, and named after their PostScript names (`NotoSansArabic-SemiBold.ttf`). The commit,
+files and axis values are recorded in `mobile/assets/fonts/SOURCES.md`, so the files can be
+regenerated. Google Fonts serves these families as variable fonts only, so static files are not
+downloaded from a mirror.
 
 ```ts
-["expo-font", {
-  android: {
-    fonts: [
-      { fontFamily: "Noto Sans Arabic", fontDefinitions: [
-        { path: "./assets/fonts/NotoSansArabic-Regular.ttf", weight: 400 },
-        { path: "./assets/fonts/NotoSansArabic-Medium.ttf", weight: 500 },
-        { path: "./assets/fonts/NotoSansArabic-SemiBold.ttf", weight: 600 } ] },
-      // NotoSans and Alexandria the same way
-    ],
-  },
-  ios: { fonts: ["./assets/fonts/NotoSansArabic-Regular.ttf", /* every file */] },
-}]
+["expo-font", { fonts: ["./assets/fonts/NotoSansArabic-Regular.ttf", /* every bundled file */] }]
 ```
+
+With a plain file list, Android takes the family name from the file name and iOS from the PostScript
+name, and the two are the same. Each type token therefore sets `fontFamily` to the PostScript name
+(`'NotoSansArabic-SemiBold'`) and no `fontWeight`: with both set, Android can pick the wrong file or
+synthesize bold. Confirm the rendering on the first development build.
 
 React Native has no per-style fallback list. A glyph missing from the chosen family (a Latin name inside
 Arabic text) falls back to the system font, which is acceptable for those few characters.
-
-Type tokens set `fontFamily` and `fontWeight` together. iOS uses the family name stored inside the font
-file ("Noto Sans Arabic"); Android uses the `fontFamily` given in the plugin config. Use the iOS name in
-the Android config too, so one token value works on both. Confirm the names on the first development
-build.
 
 Why this pairing: Noto Sans Arabic is the only candidate checked whose Western and Arabic-Indic digits
 are both tabular by default, and it has the widest weight range. Alexandria is an Egyptian-designed
@@ -133,6 +124,7 @@ by `xl`.
 | `emergencyButtonHeight` | 72 | 72 | "Call ambulance" |
 
 Values come from `Platform.select`. They are minimums, so text at 200% grows the control.
+`pressedOpacity` (0.85) is the pressed-state feedback for buttons.
 
 ## Radii by role
 
