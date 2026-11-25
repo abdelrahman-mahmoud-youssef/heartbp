@@ -28,8 +28,11 @@ the `heartbp-*` rule wins.
 
 **Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
 - Packages the features need that are not in the stack yet: `uuid` (Dart, device-generated UUIDv7),
-  `github.com/google/uuid` (Go; Go 1.27's standard `uuid` package may cover it), `url_launcher`
-  (dialer, SMS), `geolocator` (emergency location), go-cmp (Go tests).
+  `url_launcher` (dialer, SMS), `geolocator` (emergency location), go-cmp (Go tests).
+
+**Go UUIDs (decided).** The backend uses the Go 1.27 standard library `uuid` package, with
+`uuid.NewV7()` for database keys. `github.com/google/uuid` is not added. pgx v5.13 handles the standard
+type without a custom codec. heartbp-go-backend records the sqlc mapping and how it was verified.
 - Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
   attempts and send window.
 - Whether Arabic text shows Western or Arabic-Indic digits.

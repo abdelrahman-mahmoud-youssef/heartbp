@@ -37,10 +37,10 @@ sql:
         emit_empty_slices: true
         overrides:
           - db_type: "uuid"
-            go_type: {import: "github.com/google/uuid", type: "UUID"}
+            go_type: {import: "uuid", type: "UUID"}
           - db_type: "uuid"
             nullable: true
-            go_type: {import: "github.com/google/uuid", type: "UUID", pointer: true}
+            go_type: {import: "uuid", type: "UUID", pointer: true}
           - db_type: "pg_catalog.timestamptz"
             go_type: "time.Time"
           - db_type: "pg_catalog.timestamptz"
@@ -49,8 +49,22 @@ sql:
 ```
 
 A `db_type` override applies to nullable or non-nullable columns, not both, so each type needs two
-entries. `github.com/google/uuid` (UUIDv7 via `uuid.NewV7`) is pending the user's approval as a
-dependency (see heartbp-conventions). Without it, keep sqlc's `pgtype.UUID`.
+entries. `uuid` is the Go 1.27 standard library package. These overrides were checked with sqlc
+v1.31.1: `uuid` → `uuid.UUID`, nullable `uuid` → `*uuid.UUID`, `uuid[]` → `[]uuid.UUID`, and the
+generated code builds.
+
+### Standard library `uuid.UUID` with pgx v5.13
+
+No codec and no type registration is needed in pgx's default query mode. `uuid.UUID` is `[16]byte`, and
+pgx converts a named array type to its underlying `[16]byte`, which its UUID codec reads and writes in
+binary. `TestStdlibUUIDRoundTrip` in `platform/db` (integration) proves it against Postgres: parameters,
+scans into `uuid.UUID`, NULL into `*uuid.UUID`, `[]uuid.UUID` arrays, and `id::text == u.String()`.
+
+One limit: with `pgx.QueryExecModeSimpleProtocol` (for example behind PgBouncer in transaction mode),
+scalars still work but a `[]uuid.UUID` parameter fails with "cannot find encode plan", because the
+simple protocol sends no parameter types. If that mode is ever used, register the array type in
+`pgxpool.Config.AfterConnect` with `conn.TypeMap().RegisterDefaultPgType([]uuid.UUID{}, "_uuid")`.
+Not needed today.
 
 - sqlc reads goose files and ignores the Down sections. It reads files in lexicographic order, so create
   migrations with sequential numbering. Flags go before the command:

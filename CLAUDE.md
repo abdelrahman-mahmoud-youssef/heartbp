@@ -28,10 +28,27 @@ backend/   Go (cmd/api, internal/<domain>, internal/platform)
 
 ## Commands
 
-| | mobile/ | backend/ |
-|---|---|---|
-| Format | `dart format .` | `golangci-lint fmt` (gofmt + goimports; `--diff` to check) |
-| Lint | `flutter analyze` | `golangci-lint run` |
-| Test | `flutter test` | `go test ./...` |
-| Integration | `flutter test integration_test` | `go test -tags=integration ./...` |
-| Codegen | `dart run build_runner build -d`, `flutter gen-l10n` | `sqlc generate` |
+mobile/: run from `mobile/`.
+
+| Task | Command |
+|---|---|
+| Format | `dart format .` |
+| Lint | `flutter analyze` |
+| Test | `flutter test` |
+| Integration | `flutter test integration_test` |
+| Codegen | `dart run build_runner build -d`, `flutter gen-l10n` |
+
+backend/: run from `backend/` as `go tool -modfile=tools/go.mod task <target>`. Run `tools:lint` once
+per clone; on Windows run it from Git Bash.
+
+| Target | Does |
+|---|---|
+| `tools:lint` | download golangci-lint v2.15.0 into `.tools/` and verify its sha256 |
+| `fmt` / `fmt:check` | gofmt + goimports through golangci-lint; `fmt:check` fails on any diff |
+| `lint` | golangci-lint run |
+| `test` | unit tests, no Docker (add `-- -race` where cgo is available) |
+| `test:integration` | all tests, Postgres through testcontainers (needs Docker) |
+| `sqlc` | regenerate `internal/platform/db/dbgen` |
+| `migrate:up` / `migrate:down` | goose against `DATABASE_URL` from `.env` |
+| `db:up` | start the compose Postgres |
+| `run` | run the API with `.env` |

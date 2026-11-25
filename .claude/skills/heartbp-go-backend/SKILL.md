@@ -98,8 +98,10 @@ func (r *Repository) InsertReading(ctx context.Context, n NewReading) (Reading, 
 ```
 
 - Transactions live in the service: `pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { repo := s.repo.WithTx(tx); … })`.
-- UUID and timestamp columns map to `uuid.UUID` (github.com/google/uuid, an open decision) and
-  `time.Time` through sqlc `overrides` (see the reference). Without them sqlc emits `pgtype.*` types.
+- IDs are `uuid.UUID` from the Go 1.27 standard library `uuid` package, never github.com/google/uuid.
+  Database keys are created with `uuid.NewV7()`. sqlc `overrides` map `uuid` to `uuid.UUID` and
+  `timestamptz` to `time.Time` (see the reference). pgx v5.13 reads and writes the standard
+  `uuid.UUID` with no custom codec; the reference records how this was verified and its one limit.
 - `pgx.ErrNoRows` becomes the domain's `ErrNotFound` in the repository, nowhere else.
 - No repository interface unless a second implementation exists. Services take `*Repository`.
 
