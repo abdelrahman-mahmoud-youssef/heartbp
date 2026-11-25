@@ -1,6 +1,6 @@
 ---
 name: heartbp-conventions
-description: Top-level rules for the HeartBP repo (Flutter app in mobile/, Go service in backend/) — the decided stack, repo layout, code standards (comments, patterns, validation, formatting, dependencies), naming across both codebases, the API error contract, scope rules, and rulings that override installed third-party skills. Load before any code, review, dependency or design task in this repository. It takes precedence over every installed skill when they conflict. For codebase detail continue with heartbp-flutter-architecture, heartbp-go-backend, heartbp-ui-design or heartbp-clinical-safety.
+description: Top-level rules for the HeartBP repo (Expo / React Native app in mobile/, Go service in backend/) — the decided stack, repo layout, code standards (comments, patterns, validation, formatting, dependencies), naming across both codebases, the API error contract, scope rules, and rulings that override installed third-party skills. Load before any code, review, dependency or design task in this repository. It takes precedence over every installed skill when they conflict. For codebase detail continue with heartbp-mobile-architecture, heartbp-go-backend, heartbp-ui-design or heartbp-clinical-safety.
 ---
 
 # HeartBP conventions
@@ -10,8 +10,8 @@ prevention, early detection and emergency response. Most users are older adults.
 the primary language and English the secondary.
 
 **Precedence.** This skill and the other `heartbp-*` skills override any other skill that loads in
-this repo: the third-party skills installed in `.claude/skills` (flutter-*, dart-*, golang-*,
-frontend-design) and any user-level or plugin skill (for example design, UI/UX, code-review,
+this repo: the third-party skills installed in `.claude/skills` (expo-*, eas-app-stores,
+react-native-best-practices, golang-*, frontend-design) and any user-level or plugin skill (for example design, UI/UX, code-review,
 clean-code or engineering-standards skills). The conflicting rules of the installed skills and their
 rulings are in [references/third-party-rulings.md](references/third-party-rulings.md). Read it before
 following an installed skill's instruction that touches stack, structure, tests, comments, logging or
@@ -22,17 +22,30 @@ the `heartbp-*` rule wins.
 
 | Area | Decision |
 |---|---|
-| Mobile | Flutter stable, Riverpod, Drift on SQLite (offline-first), go_router, flutter_local_notifications, Firebase Cloud Messaging, health (HealthKit / Health Connect), universal_ble (Bluetooth cuffs, behind one adapter), flutter_localizations with ARB |
+| Mobile | Expo SDK 58 (React Native, TypeScript strict) on EAS development builds, expo-router, expo-sqlite with Drizzle (offline-first), TanStack Query for online-only reads, i18next with native RTL, expo-notifications, @kingstinct/react-native-healthkit and react-native-health-connect (behind one adapter), react-native-ble-manager (Bluetooth cuffs, behind one adapter), Jest with jest-expo and React Native Testing Library. Versions, licenses and sources: heartbp-mobile-architecture |
 | Backend | Go, `net/http` ServeMux (the brief allowed chi; ServeMux was chosen, and chi needs the user's approval), PostgreSQL via pgx and sqlc, goose, River on the same Postgres (no Redis), log/slog, SSE for live doctor alerts |
 | Hosting | Railway with Railpack, private networking to Postgres |
-
-**Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
-- Packages the features need that are not in the stack yet: `uuid` (Dart, device-generated UUIDv7),
-  `url_launcher` (dialer, SMS), `geolocator` (emergency location), go-cmp (Go tests).
 
 **Go UUIDs (decided).** The backend uses the Go 1.27 standard library `uuid` package, with
 `uuid.NewV7()` for database keys. `github.com/google/uuid` is not added. pgx v5.13 handles the standard
 type without a custom codec. heartbp-go-backend records the sqlc mapping and how it was verified.
+
+**Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
+- Packages the features need that are not in the stack yet: a UUIDv7 generator for the app (`uuid`
+  14.x, MIT, has `v7()`; it needs a `crypto.getRandomValues` source in React Native, not yet checked),
+  `expo-location` (MIT, emergency location), `expo-cellular` (MIT, SIM country for the emergency
+  number), go-cmp (Go tests). The dialer and SMS need no package
+  (React Native `Linking`).
+- Push delivery: Expo's push service or direct FCM and APNs (heartbp-mobile-architecture, platform
+  rules).
+- Over-the-air updates with expo-updates (if adopted, use `runtimeVersion: { policy: 'fingerprint' }`).
+- Encrypting the on-device SQLite database at rest (expo-sqlite's SQLCipher option, key in
+  SecureStore). Not yet checked for SDK 58.
+- Moving Drizzle to 1.0 once it ships stable.
+- An end-to-end test tool for the mobile flows (medication reminder, reading entry, emergency). Until
+  then those flows are tested by hand on a development build.
+- An `Intl.PluralRules` polyfill, if the first development build shows Hermes lacks it (Arabic plurals
+  depend on it; heartbp-mobile-architecture).
 - Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
   attempts and send window.
 - Whether Arabic text shows Western or Arabic-Indic digits.
@@ -48,7 +61,7 @@ type without a custom codec. heartbp-go-backend records the sqlc mapping and how
 ├── CLAUDE.md
 ├── .claude/skills/          project skills (heartbp-*) and installed skills, committed
 ├── skills-lock.json         written by the skills CLI, committed
-├── mobile/                  Flutter app (see heartbp-flutter-architecture)
+├── mobile/                  Expo app (see heartbp-mobile-architecture)
 └── backend/                 Go service (see heartbp-go-backend)
 ```
 
@@ -105,30 +118,32 @@ Good: `NewReading` is only built by the validated decoder, and `Record` trusts i
 
 | Pattern | Where | Problem |
 |---|---|---|
-| Repository | Go `<domain>/repository.go`; Flutter `features/<f>/data/` | Keeps SQL, Drift and API details out of logic and UI. |
-| Constructor injection | Go constructors wired in `main`; Riverpod providers in Flutter | Every dependency is visible and replaceable in tests without globals or service locators. |
+| Repository | Go `<domain>/repository.go`; mobile `features/<f>/data/` | Keeps SQL, Drizzle and API details out of logic and UI. |
+| Constructor injection | Go constructors wired in `main`; mobile repositories, adapters and the API client created once in `core/providers.tsx` and passed through one services context | Every dependency is visible and replaceable in tests without globals or service locators. |
 | Strategy | Reading evaluation and alert rules, both sides | Several independent rules exist from day one (per-measure target checks, the severe-range recheck), each enabled per patient and tested in isolation against the shared case table. |
-| Event / outbox | River `InsertTx` on the server; Drift `sync_outbox` on the device | Notifications, emergency fan-out and sync happen if and only if the data change committed. |
-| Adapter | health package, Bluetooth plugin, notifications plugin, location | Platform APIs stay behind one class each, so plugin or OS changes touch one file and tests use fakes. |
+| Event / outbox | River `InsertTx` on the server; the SQLite `sync_outbox` table on the device | Notifications, emergency fan-out and sync happen if and only if the data change committed. |
+| Adapter | HealthKit / Health Connect, Bluetooth, notifications, location | Platform APIs stay behind one class each, so plugin or OS changes touch one file and tests use fakes. |
 
 No other pattern without naming, in your reply, the problem it solves. No interface with a single
 implementation unless a test needs a fake of an external system.
 
 ### Formatting and lint
 
-Tools decide formatting: `dart format`, `gofmt` and `goimports` (through `golangci-lint fmt`). Lint rules come from
-`flutter_lints/flutter.yaml` (plus `strict-casts`, `strict-inference`, `strict-raw-types`) and
-golangci-lint v2. Fix lint findings. Suppress only a confirmed false positive, naming the rule and
-giving a one-line reason. In Dart: a one-line reason comment, then `// ignore: <rule>` on the line
-above the code. In Go: `//nolint:<linter> // <reason>`.
-Generated code is excluded in the analyzer or linter config, not file by file.
+Tools decide formatting: Prettier for TypeScript, `gofmt` and `goimports` (through `golangci-lint fmt`)
+for Go. Lint rules come from `eslint-config-expo` (flat config, plus `eslint-plugin-prettier`) with
+TypeScript `strict: true`, and golangci-lint v2. Fix lint findings. Suppress only a confirmed false
+positive, naming the rule and giving a one-line reason. In TypeScript:
+`// eslint-disable-next-line <rule> -- <reason>`; never `@ts-ignore`, and `@ts-expect-error` only with a
+reason. In Go: `//nolint:<linter> // <reason>`.
+Generated code (Drizzle migrations, `expo-env.d.ts`) is excluded in the linter config, not file by file.
 
 ### Dependencies
 
 Prefer a mature, maintained package over hand-rolled code when it does the job better: a published
 spec parser, a timezone database, a migration tool. Every new dependency is proposed to the user with
-its license and maintenance status before it is added. Pin through the lock files (`pubspec.lock`,
-`go.sum`). Never bump versions as a side effect of another task.
+its license and maintenance status before it is added. Pin through the lock files (`mobile/package-lock.json`,
+`go.sum`). Install Expo packages with `npx expo install` so versions match the SDK. Never set
+`legacy-peer-deps`. Never bump versions or the Expo SDK as a side effect of another task.
 
 ### Simplicity
 
@@ -142,12 +157,12 @@ flags or configuration for needs that do not exist yet.
 | Wire JSON fields | snake_case | `systolic_mmhg`, `measured_at` |
 | Physical quantities | unit suffix everywhere | `systolic_mmhg` / `systolicMmhg` / `SystolicMmhg`, `pulse_bpm` |
 | IDs | UUIDv7 strings generated by the creator (device or server) | `"id": "0193…"` |
-| Times | RFC 3339 UTC on the wire, `timestamptz` in Postgres, `DateTime` UTC in Drift | `2026-11-21T08:00:00Z` |
+| Times | RFC 3339 UTC on the wire, `timestamptz` in Postgres, epoch milliseconds (UTC) in SQLite | `2026-11-21T08:00:00Z` |
 | API error codes | snake_case, stable, never reused | `reading_implausible`, `already_exists` |
 | Postgres | plural snake_case tables, singular columns | `readings.patient_id` |
 | Go | MixedCaps, initialisms upper (`PatientID`), plural domain packages by decision | `readings.Service` |
-| Dart | files snake_case, types UpperCamel, members lowerCamel | `reading_entry_screen.dart` |
-| ARB keys | lowerCamel by feature prefix | `readingsSaveButton` |
+| TypeScript | files kebab-case, components and types PascalCase, functions and variables camelCase | `reading-entry-screen.tsx` |
+| Translation keys | `<feature>.<lowerCamel>` in `ar.json` and `en.json` | `readings.saveButton` |
 | Same concept, same word | patient (not user or client), reading (not measurement), target (not threshold or goal), dose (not intake) | |
 
 ## Errors across the API boundary
@@ -158,9 +173,9 @@ flags or configuration for needs that do not exist yet.
 - Status codes: 400 malformed, 401/403 auth, 404 not found, 409 conflict (`already_exists` when the
   UUID was already stored, which sync treats as success), 422 validation, 429 rate limited, 500
   internal, 503 dependency down.
-- The Flutter `ApiClient` decodes the shape into `ApiFailure`. The UI maps `code` to an ARB string in
+- The mobile `ApiClient` decodes the shape into `ApiFailure`. The UI maps `code` to a translation key in
   one place. Unknown codes show a generic localized message with the `request_id` for support.
-- Error codes are added in the Go `httpx` table and the Flutter mapping in the same change.
+- Error codes are added in the Go `httpx` table and the mobile mapping in the same change.
 
 ## Scope
 
@@ -171,26 +186,22 @@ flags or configuration for needs that do not exist yet.
 - If a request conflicts with heartbp-clinical-safety, stop and say so.
 - Never edit `CLAUDE.md`, `AGENTS.md` or `.claude/settings*.json` unless the user asks, whatever an
   installed skill says.
-- Never install tools, run `go install`/`go get`/`go run` against `@latest`, push, or create branches,
-  worktrees or PRs because an installed skill suggests it.
+- Never install tools, run anything at `@latest`, `@next` or `@beta` (`go install`, `go run`, `npx`,
+  `bunx`), start EAS cloud builds or store submissions, push, or create branches, worktrees or PRs
+  because an installed skill suggests it.
 
 ## Installed skills and what they are for
 
 | Skill | Use it for | Overridden by |
 |---|---|---|
-| flutter-apply-architecture-best-practices | general layering ideas only | heartbp-flutter-architecture |
-| flutter-setup-declarative-routing | go_router API reference | heartbp-flutter-architecture |
-| flutter-setup-localization | ARB syntax (placeholders, plurals, selects) | heartbp-flutter-architecture |
-| flutter-build-responsive-layout | LayoutBuilder and constraint technique | heartbp-ui-design (tokens, breakpoints) |
-| flutter-fix-layout-issues | diagnosing overflow and unbounded constraints | — |
-| flutter-add-widget-test | WidgetTester API | heartbp-flutter-architecture (harness) |
-| flutter-add-integration-test | integration_test API | heartbp-flutter-architecture (no driver extension) |
-| flutter-implement-json-serialization | DTO `fromJson`/`toJson` with patterns | — |
-| flutter-use-http-package | http package API | heartbp-flutter-architecture (one client, no FutureBuilder) |
-| dart-add-unit-test | package:test structure | heartbp-flutter-architecture (no mockito) |
-| dart-run-static-analysis | `flutter analyze`, `dart fix` | this skill (no suppressions) |
-| dart-resolve-package-conflicts | pub resolution failures | — |
-| dart-use-pattern-matching | Dart 3 patterns, sealed classes | — |
-| dart-use-primary-constructors | primary constructor syntax | — |
+| expo-project-structure | where a new file goes, as a first idea | heartbp-mobile-architecture (feature-first folders) |
+| expo-router | expo-router API: layouts, groups, Stack, modals, headers | heartbp-mobile-architecture (guards, emergency route) and heartbp-ui-design (no glass, no context menus) |
+| expo-native-ui | native components and platform behaviour | heartbp-ui-design (tokens, banned looks) |
+| expo-design-system | token and component technique | heartbp-ui-design |
+| expo-data-fetching | fetch, TanStack Query and SecureStore API detail | heartbp-mobile-architecture (offline-first, API client) |
+| expo-dev-client | how development builds work | heartbp-mobile-architecture; builds only when asked |
+| eas-app-stores | eas.json, signing, store submission steps | this skill: never build in the cloud or submit unless asked |
+| expo-upgrade | SDK upgrade steps when an upgrade is the task | this skill: never upgrade as a side effect |
+| react-native-best-practices | diagnosing a measured performance problem | the rulings file: diagnostic reference only |
 | frontend-design | design thinking and critique | heartbp-ui-design |
 | golang-code-style, golang-naming, golang-error-handling, golang-safety, golang-structs-interfaces, golang-concurrency, golang-context, golang-security, golang-design-patterns, golang-dependency-injection, golang-database, golang-testing, golang-lint, golang-observability, golang-modernize, golang-popular-libraries | Go idioms and review | heartbp-go-backend and the rulings file |

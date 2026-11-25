@@ -1,116 +1,68 @@
 {
   "version": 2,
   "skills": {
-    "dart-add-unit-test": {
-      "source": "dart-lang/skills",
-      "commit": "f84b16872b5d186f4e877511b49b93c204a1c4ef",
+    "eas-app-stores": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/dart-add-unit-test/SKILL.md",
-      "computedHash": "3679f62a634142d81a9f5754eae20356d5fc471e5957e35e18239801bf7a471c",
+      "skillPath": "plugins/expo/skills/eas-app-stores/SKILL.md",
+      "computedHash": "1e7f6e78962fee16491dc004a32656021c972f7f3500222b0e26a115ee3e868c",
       "installMode": "copy"
     },
-    "dart-resolve-package-conflicts": {
-      "source": "dart-lang/skills",
-      "commit": "f84b16872b5d186f4e877511b49b93c204a1c4ef",
+    "expo-data-fetching": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/dart-resolve-package-conflicts/SKILL.md",
-      "computedHash": "0bdf74d7a0d3dfcd1b1f8a7d3014d65ad957c19adb3c2724387e3b7c75464725",
+      "skillPath": "plugins/expo/skills/expo-data-fetching/SKILL.md",
+      "computedHash": "bda9f3549d963b6c518f1c34646b55cc1ec751ed69c128356b7ecb2f371d6c94",
       "installMode": "copy"
     },
-    "dart-run-static-analysis": {
-      "source": "dart-lang/skills",
-      "commit": "f84b16872b5d186f4e877511b49b93c204a1c4ef",
+    "expo-design-system": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/dart-run-static-analysis/SKILL.md",
-      "computedHash": "fa93216b2e985fe86cffbc7f9734361205cbe6c7c8d46b21a87beea19bea2066",
+      "skillPath": "plugins/expo/skills/expo-design-system/SKILL.md",
+      "computedHash": "254dcadd51eadecb0582b8b2ae5083cf958f55fad13bc5d97ebac1f511f770c5",
       "installMode": "copy"
     },
-    "dart-use-pattern-matching": {
-      "source": "dart-lang/skills",
-      "commit": "f84b16872b5d186f4e877511b49b93c204a1c4ef",
+    "expo-dev-client": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/dart-use-pattern-matching/SKILL.md",
-      "computedHash": "f04e10a491637ab3ffaa4fa49964090d03e8521c9eff7410f7bd37c7eb3d40a7",
+      "skillPath": "plugins/expo/skills/expo-dev-client/SKILL.md",
+      "computedHash": "e04d875eff8cbe80ff8179179eea3ed82865c9dbb9eb3172c831dcb4d94e632c",
       "installMode": "copy"
     },
-    "dart-use-primary-constructors": {
-      "source": "dart-lang/skills",
-      "commit": "f84b16872b5d186f4e877511b49b93c204a1c4ef",
+    "expo-native-ui": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/dart-use-primary-constructors/SKILL.md",
-      "computedHash": "c3f9417434d97b846d1b7e02575af550c4656984cdb8d949821be7af4e57440b",
+      "skillPath": "plugins/expo/skills/expo-native-ui/SKILL.md",
+      "computedHash": "6f2514b968534810bbabec5003d7ff9caa8553385e19fe6d6a7685ab5882e744",
       "installMode": "copy"
     },
-    "flutter-add-integration-test": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+    "expo-project-structure": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/flutter-add-integration-test/SKILL.md",
-      "computedHash": "ce8c06d4673db956810ffc2380e4c9305e068021eab72c0f3506dacdf0fa4027",
+      "skillPath": "plugins/expo/skills/expo-project-structure/SKILL.md",
+      "computedHash": "dfd51f02b0d7668cb3cd2c49aa98db2aab0c05a4be893564944954fa71444351",
       "installMode": "copy"
     },
-    "flutter-add-widget-test": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+    "expo-router": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/flutter-add-widget-test/SKILL.md",
-      "computedHash": "5cfab5fd20d6b84e28e9b9cc278ac0c3fb2c89a7e850f2b900749b14cb367bbf",
+      "skillPath": "plugins/expo/skills/expo-router/SKILL.md",
+      "computedHash": "ee023d92fdf52f8ddf50c267b72e453e592249110e9ad262ed186248bc296199",
       "installMode": "copy"
     },
-    "flutter-apply-architecture-best-practices": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+    "expo-upgrade": {
+      "source": "expo/skills",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
       "sourceType": "github",
-      "skillPath": "skills/flutter-apply-architecture-best-practices/SKILL.md",
-      "computedHash": "a41b999109cc3c2dc79ddbc05b5fd5f39ed08d5c6c17dab728a6b926d3a504de",
-      "installMode": "copy"
-    },
-    "flutter-build-responsive-layout": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-build-responsive-layout/SKILL.md",
-      "computedHash": "bdb7ab7ca812ee719237a718376a5f2e15b659201ff66818f1012c5d13751487",
-      "installMode": "copy"
-    },
-    "flutter-fix-layout-issues": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-fix-layout-issues/SKILL.md",
-      "computedHash": "66c9d468f894704bfd760c9c6f60651e634fadb099f1977ab9d4e2bf73eb5fc1",
-      "installMode": "copy"
-    },
-    "flutter-implement-json-serialization": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-implement-json-serialization/SKILL.md",
-      "computedHash": "48727033cb05de551ef14264112e36e8aec015b3cf955fa2115cfdac6094fe69",
-      "installMode": "copy"
-    },
-    "flutter-setup-declarative-routing": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-setup-declarative-routing/SKILL.md",
-      "computedHash": "566264ee0f746a8b4d571a0dec69d3d3f09c246591a3393d1fb67783661465bf",
-      "installMode": "copy"
-    },
-    "flutter-setup-localization": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-setup-localization/SKILL.md",
-      "computedHash": "4b4214e30accca0601e7f1d929a44caaa126fe9440d80463198e6ab10e23cdc7",
-      "installMode": "copy"
-    },
-    "flutter-use-http-package": {
-      "source": "flutter/agent-plugins",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-use-http-package/SKILL.md",
-      "computedHash": "a9271fff9ed45b37f908ed57acb5e68012f97d887771b6a5efe088649a1d5ec3",
+      "skillPath": "plugins/expo/skills/expo-upgrade/SKILL.md",
+      "computedHash": "6171f850397fb0fa1358a34dc110b09679ae186bc39adf240e0a2c8a23486e2a",
       "installMode": "copy"
     },
     "frontend-design": {
@@ -247,6 +199,14 @@
       "sourceType": "github",
       "skillPath": "skills/golang-testing/SKILL.md",
       "computedHash": "adfaf95d45383e8e579de1770ea0f25d0729b3e94e0b003ea08d1646646f7247",
+      "installMode": "copy"
+    },
+    "react-native-best-practices": {
+      "source": "callstackincubator/agent-skills",
+      "commit": "59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-best-practices/SKILL.md",
+      "computedHash": "03a527a04426ca72763396170997a51d6d07600100a549f09915a6b4e8dc10c1",
       "installMode": "copy"
     }
   }

@@ -1,6 +1,6 @@
 ---
 name: heartbp-clinical-safety
-description: Clinical safety rules for HeartBP in both codebases — per-patient doctor targets, the evaluation findings and their wording, sourced default categories, red-flag symptoms routing to emergency, entry validation and units, health data kept out of logs, analytics, notifications and crash reports, the audit trail, and the offline emergency flow. Use whenever code or copy touches readings, targets, alerts, symptoms, medication timing, the emergency flow, logging, analytics or notification content. Owns all clinical wording and the "emergency is never blocked" rule. Not for general architecture (heartbp-flutter-architecture, heartbp-go-backend) or visual styling (heartbp-ui-design).
+description: Clinical safety rules for HeartBP in both codebases — per-patient doctor targets, the evaluation findings and their wording, sourced default categories, red-flag symptoms routing to emergency, entry validation and units, health data kept out of logs, analytics, notifications and crash reports, the audit trail, and the offline emergency flow. Use whenever code or copy touches readings, targets, alerts, symptoms, medication timing, the emergency flow, logging, analytics or notification content. Owns all clinical wording and the "emergency is never blocked" rule. Not for general architecture (heartbp-mobile-architecture, heartbp-go-backend) or visual styling (heartbp-ui-design).
 ---
 
 # HeartBP clinical safety
@@ -19,14 +19,14 @@ Sources, citations and the pending default values are in [references/sources.md]
 
 Bad:
 
-```dart
-if (reading.systolicMmhg >= 140) return Status.high;
+```ts
+if (reading.systolicMmhg >= 140) return 'high';
 ```
 
 Good:
 
-```dart
-final findings = evaluator.evaluate(reading, targets, defaults);
+```ts
+const findings = evaluateReading(reading, targets, defaults);
 ```
 
 ## 2. The finding set
@@ -67,7 +67,7 @@ No other status exists.
 - The app never tells the user they are not having an emergency. There is no "you're fine" path and no
   algorithm that downgrades a red flag.
 - **The emergency route is never blocked**: not by onboarding, sign-in, sync, a permission prompt,
-  an update dialog or a loading state. heartbp-flutter-architecture and heartbp-ui-design implement
+  an update dialog or a loading state. heartbp-mobile-architecture and heartbp-ui-design implement
   this rule. This skill owns it.
 
 ## 5. The app never diagnoses
@@ -84,8 +84,10 @@ Wording describes the reading against the target and tells the person who to con
 
 - A `guidelineCategory` is always shown through that last template: it names the organisation and says
   targets are not set. It is never a bare label.
-- Clinical copy in both ARB files is reviewed by a clinician before release. Start the `description` of
-  every new clinical key with `[clinical review pending]` and remove the marker only after sign-off.
+- Clinical copy in both translation files is reviewed by a clinician before release. Clinical keys live
+  under the `clinical.` prefix in `ar.json` and `en.json`. Every new clinical key is also added to
+  `src/core/i18n/clinical-review.json` with `"status": "pending"`, and changes to `"approved"` only
+  after sign-off. A unit test fails if a `clinical.` key is missing from that file.
 
 ## 6. Entry validation and units
 
@@ -109,9 +111,9 @@ Wording describes the reading against the target and tells the person who to con
 Health data means readings, pulse, symptoms, medications and doses, targets, notes, diagnoses and
 location.
 
-- Logs carry IDs only (patient ID, reading ID, request ID, job ID). This applies to Go slog, Flutter
-  `debugPrint`/`log`, and error messages that end up in logs. JSON decode failures are raised without
-  the source text (`FormatException('invalid reading payload')`, never with the raw JSON).
+- Logs carry IDs only (patient ID, reading ID, request ID, job ID). This applies to Go slog, React Native
+  `console.*`, and error messages that end up in logs. JSON decode failures name the endpoint, never the
+  payload (`new ApiFormatError('/v1/readings')`, never the raw JSON).
 - No analytics SDK. Crash reporting, if added later, must strip payloads and breadcrumbs of health
   data and needs the user's approval first.
 - Push and local notification text shows no values, symptoms or drug names on the lock screen:
@@ -123,7 +125,7 @@ location.
 
 Every alert raised, alert delivered, emergency started, contact notified, call launched, emergency
 ended and target change is an append-only `audit_events` row: `id`, `patient_id`, `kind`, `ref_id`,
-`actor`, `occurred_at`. It is written in the same transaction as the event (server) or the same Drift
+`actor`, `occurred_at`. It is written in the same transaction as the event (server) or the same SQLite
 transaction (device, then synced). Audit rows are never updated or deleted by application code.
 
 ## 9. The emergency flow works offline
@@ -139,7 +141,7 @@ transaction (device, then synced). Audit rows are never updated or deleted by ap
 - The emergency number comes from a per-country table with a source for each entry. Before the user
   confirms it in onboarding, the app uses the SIM country, then the device region, and shows the number
   on the emergency screen. If the country has no entry, the call button opens the dialer empty. The
-  number is never a literal in widget code.
+  number is never a literal in component code.
 - Finding the nearest suitable hospital is shown after the call and alert actions and must not delay
   them. The data provider for it is an open decision.
 
@@ -147,5 +149,5 @@ transaction (device, then synced). Audit rows are never updated or deleted by ap
 
 The device evaluates a reading for immediate feedback, and the server evaluates it for doctor
 alerts. Both implement the same rules and are tested against one case table:
-`backend/internal/alerts/testdata/evaluation_cases.json`. The Flutter domain test loads the same file
+`backend/internal/alerts/testdata/evaluation_cases.json`. The mobile domain test (Jest) reads the same file
 by relative path. A rule change updates the table first.

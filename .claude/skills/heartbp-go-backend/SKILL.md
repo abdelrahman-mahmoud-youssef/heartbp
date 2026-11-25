@@ -1,6 +1,6 @@
 ---
 name: heartbp-go-backend
-description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Flutter app (heartbp-flutter-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
+description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Expo app (heartbp-mobile-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
 ---
 
 # HeartBP Go backend
@@ -204,7 +204,9 @@ signal registered with `server.RegisterOnShutdown`. Otherwise every deploy hits 
 
 ## Testing
 
-- Unit tests are table-driven with `t.Run(tc.name, …)`. Compare structs with `cmp.Diff` from go-cmp.
+- Unit tests are table-driven with `t.Run(tc.name, …)`. Compare with plain equality, `slices.Equal`
+  and `maps.Equal`, or `reflect.DeepEqual` for nested structs. go-cmp is an open decision
+  (heartbp-conventions).
 - Repository and service integration tests run against real Postgres from testcontainers-go with the
   goose migrations applied. Files carry `//go:build integration`. No database mocks, no sqlmock.
 - Evaluation rules are tested against the shared case table described in heartbp-clinical-safety.
