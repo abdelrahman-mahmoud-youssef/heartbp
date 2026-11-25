@@ -14,6 +14,7 @@ are in [references/infrastructure.md](references/infrastructure.md).
 backend/
 ├── cmd/api/main.go             wiring only: config, pool, migrations, River, server, shutdown
 ├── internal/
+│   ├── health/                 GET /healthz (liveness) and GET /readyz (database ping)
 │   ├── patients/  readings/  medications/  alerts/  emergency/  doctors/
 │   │   ├── <domain>.go         domain types and errors
 │   │   ├── service.go          business logic
@@ -23,12 +24,17 @@ backend/
 │   │   └── *_test.go
 │   └── platform/
 │       ├── config/             Config struct, Load() from env, validated once
-│       ├── db/                 pool, migrations/ (goose), queries/ (sqlc input), dbgen/ (sqlc output)
-│       ├── httpx/              router, middleware, API error shape, JSON helpers
-│       └── jobs/               River client construction and worker registration
+│       ├── db/                 pool, migrations/ (goose), queries/ (sqlc input), dbgen/ (sqlc output),
+│       │                       dbtest/ (testcontainers Postgres for integration tests)
+│       ├── httpx/              middleware, API error shape, JSON helper, server timeouts
+│       ├── jobs/               River client construction and worker registration
+│       └── logging/            slog JSON logger, request ID in the context
+├── tools/go.mod                dev tool pins only (see heartbp-conventions, Dev tooling)
+├── Taskfile.yml
+├── compose.yaml                local Postgres, credentials from the gitignored .env
 ├── sqlc.yaml
 ├── .golangci.yml
-└── go.mod
+└── go.mod                      app dependencies only
 ```
 
 - One binary, `cmd/api`, runs the HTTP server and the River workers. Add a second binary only when a
@@ -191,6 +197,8 @@ alert ID. On reconnect the handler reads `Last-Event-ID` and replays that doctor
 it, ordered by `created_at, id`.
 Clear the server write deadline for the stream with
 `http.NewResponseController(w).SetWriteDeadline(time.Time{})` and flush with `rc.Flush()`.
+`server.Shutdown` waits for active handlers and never cancels them, so open streams must end through a
+signal registered with `server.RegisterOnShutdown`. Otherwise every deploy hits the shutdown deadline.
 
 ## Testing
 
@@ -202,10 +210,23 @@ Clear the server write deadline for the stream with
 
 ## Commands (from backend/)
 
+Prefix each with `go tool -modfile=tools/go.mod task`.
+
 ```text
-golangci-lint fmt                format (gofmt + goimports); --diff to check only
-golangci-lint run                lint
-go test ./...                    unit tests
-go test -tags=integration ./...  integration tests (needs Docker)
-sqlc generate                    regenerate dbgen after editing queries/ or migrations/
+tools:lint         download and verify the pinned golangci-lint into .tools/ (once per clone)
+fmt / fmt:check    gofmt + goimports through golangci-lint; fmt:check fails on any diff
+lint               golangci-lint run
+test               unit tests, no Docker; add -- -race where cgo is available
+test:integration   all tests, starts Postgres with testcontainers (needs Docker)
+sqlc               regenerate dbgen after editing queries/ or migrations/
+migrate:up/down    goose against DATABASE_URL from .env
+db:up              start the compose Postgres
+run                run the API with .env
 ```
+
+`-race` needs cgo. On Windows without a C compiler, run the race suite in a `golang:1.27.4` Linux
+container with the Docker socket mounted and `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`.
+
+The River client is insert-only until the first worker exists: River's `Start` fails with no workers
+registered. When the first worker lands, add `Queues` and `Workers` in `platform/jobs`, call `Start`
+in `main`, and keep `Stop` in the shutdown order.

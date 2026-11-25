@@ -28,14 +28,11 @@ the `heartbp-*` rule wins.
 
 **Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
 - Packages the features need that are not in the stack yet: `uuid` (Dart, device-generated UUIDv7),
-  `github.com/google/uuid` (Go), `url_launcher` (dialer, SMS), `geolocator` (emergency location),
-  testcontainers-go and go-cmp (Go tests).
+  `github.com/google/uuid` (Go; Go 1.27's standard `uuid` package may cover it), `url_launcher`
+  (dialer, SMS), `geolocator` (emergency location), go-cmp (Go tests).
 - Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
   attempts and send window.
 - Whether Arabic text shows Western or Arabic-Indic digits.
-- How dev tools (golangci-lint, sqlc, goose CLI, River CLI) are pinned and installed: go.mod `tool`
-  directives or documented pinned installs. Until decided, use what is already on PATH and ask before
-  installing anything.
 - Authentication for patients and doctors.
 - SMS or voice provider for the server-side emergency fan-out.
 - Data provider for "nearest suitable hospital".
@@ -51,6 +48,23 @@ the `heartbp-*` rule wins.
 ├── mobile/                  Flutter app (see heartbp-flutter-architecture)
 └── backend/                 Go service (see heartbp-go-backend)
 ```
+
+## Dev tooling (backend)
+
+Every tool is pinned to an exact version and nothing is installed globally. Run tasks from `backend/`
+with `go tool -modfile=tools/go.mod task <target>`.
+
+| Tool | Version | Pinned by | Why |
+|---|---|---|---|
+| Task (runner) | v3.54.0 | `tool` directive in `backend/tools/go.mod` | `make` is not on the Windows machine. Task's docs support `go tool`, so it needs only Go on Windows and Linux CI. |
+| sqlc | v1.31.1 | `tool` directive in `backend/tools/go.mod` | Its docs support `go install`. On Windows and without cgo it uses its WASM parser. |
+| goose CLI | v3.30.1 | `tool` directive in `backend/tools/go.mod` | Keep it equal to the goose library version in `backend/go.mod`. |
+| golangci-lint | v2.15.0 | `GOLANGCI_LINT_VERSION` in `Taskfile.yml`; `tools:lint` downloads the release archive into `backend/.tools/` and checks its sha256 against the release's checksums file | Its docs advise against `go install` and `go tool` installs, which build it with the local Go version and unpinned dependencies, and recommend the release binary. No install script is piped into a shell. |
+| River CLI | v0.51.2 | the exact version in the `go run …/cmd/river@v0.51.2 migrate-get` command | Used only to export River's migrations. Same version as the River module. |
+
+- The tools live in a separate module file, `backend/tools/go.mod` (`go get -tool -modfile=tools/go.mod`),
+  so the app's go.mod holds app dependencies only. Never add a `tool` directive to `backend/go.mod`.
+- Version changes are a decision, never a side effect. Change a tool and its pin in one change.
 
 ## Code standards
 
@@ -99,7 +113,7 @@ implementation unless a test needs a fake of an external system.
 
 ### Formatting and lint
 
-Tools decide formatting: `dart format`, `gofmt` and `goimports`. Lint rules come from
+Tools decide formatting: `dart format`, `gofmt` and `goimports` (through `golangci-lint fmt`). Lint rules come from
 `flutter_lints/flutter.yaml` (plus `strict-casts`, `strict-inference`, `strict-raw-types`) and
 golangci-lint v2. Fix lint findings. Suppress only a confirmed false positive, naming the rule and
 giving a one-line reason. In Dart: a one-line reason comment, then `// ignore: <rule>` on the line

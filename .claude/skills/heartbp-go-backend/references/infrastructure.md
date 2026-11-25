@@ -170,7 +170,7 @@ formatters:
 | Root Directory | `/backend` | Monorepo. Railway builds only this directory. |
 | `RAILPACK_GO_BIN` | `api` | Railpack builds the named command under `cmd/`. |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Private network URL of the Postgres service. Never use `DATABASE_PUBLIC_URL` from the service. |
-| Healthcheck path | `/healthz` | Returns 200 after migrations ran and the pool pings. Used only during deploy. |
+| Healthcheck path | `/readyz` | Returns 200 once migrations ran and the pool pings. Used only during deploy. `/healthz` is liveness only. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | Defaults to 0, which means SIGKILL right after SIGTERM. Must exceed the 25 s shutdown deadline in `main`. |
 
 - Listen on `":" + cfg.Port`. `PORT` is injected by Railway. That form binds all interfaces, IPv4 and

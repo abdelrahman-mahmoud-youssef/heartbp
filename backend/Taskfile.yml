@@ -1,0 +1,81 @@
+version: "3"
+
+dotenv: [".env"]
+
+vars:
+  GO_TOOL: go tool -modfile=tools/go.mod
+  GOLANGCI_LINT_VERSION: 2.15.0
+  GOLANGCI_LINT: ./.tools/golangci-lint
+  MIGRATIONS: internal/platform/db/migrations
+
+tasks:
+  run:
+    desc: Run the API with the variables in .env
+    cmds:
+      - go run ./cmd/api
+
+  test:
+    desc: Unit tests, no Docker needed. Add flags after --, for example -- -race
+    cmds:
+      - go test {{.CLI_ARGS}} ./...
+
+  test:integration:
+    desc: All tests, including the ones that start Postgres with testcontainers
+    cmds:
+      - go test -tags=integration {{.CLI_ARGS}} ./...
+
+  lint:
+    desc: golangci-lint with .golangci.yml
+    preconditions: &lint-version
+      - sh: '[ "$({{.GOLANGCI_LINT}} version --short 2>/dev/null)" = "{{.GOLANGCI_LINT_VERSION}}" ]'
+        msg: "golangci-lint {{.GOLANGCI_LINT_VERSION}} is not in .tools. Run the tools:lint task."
+    cmds:
+      - "{{.GOLANGCI_LINT}} run"
+
+  fmt:
+    desc: Format with gofmt and goimports through golangci-lint
+    preconditions: *lint-version
+    cmds:
+      - "{{.GOLANGCI_LINT}} fmt"
+
+  fmt:check:
+    desc: Fail if any file is not formatted
+    preconditions: *lint-version
+    cmds:
+      - "{{.GOLANGCI_LINT}} fmt --diff"
+
+  sqlc:
+    desc: Generate Go code from internal/platform/db/queries
+    cmds:
+      - "{{.GO_TOOL}} sqlc generate"
+
+  migrate:up:
+    desc: Apply all pending migrations to DATABASE_URL
+    cmds:
+      - GOOSE_DRIVER=postgres GOOSE_DBSTRING="$DATABASE_URL" GOOSE_MIGRATION_DIR={{.MIGRATIONS}} {{.GO_TOOL}} goose up
+
+  migrate:down:
+    desc: Roll back the latest migration on DATABASE_URL
+    cmds:
+      - GOOSE_DRIVER=postgres GOOSE_DBSTRING="$DATABASE_URL" GOOSE_MIGRATION_DIR={{.MIGRATIONS}} {{.GO_TOOL}} goose down
+
+  db:up:
+    desc: Start the local Postgres from compose.yaml and wait until it is healthy
+    cmds:
+      - docker compose up -d --wait postgres
+
+  tools:lint:
+    desc: Download golangci-lint from its GitHub release into .tools and verify its sha256. No install script. On Windows run from Git Bash (needs curl, awk, sha256sum, unzip).
+    vars:
+      NAME: golangci-lint-{{.GOLANGCI_LINT_VERSION}}-{{OS}}-{{ARCH}}
+      ARCHIVE: '{{.NAME}}.{{if eq OS "windows"}}zip{{else}}tar.gz{{end}}'
+      RELEASE: https://github.com/golangci/golangci-lint/releases/download/v{{.GOLANGCI_LINT_VERSION}}
+      DL: .tools/download
+    cmds:
+      - rm -rf {{.DL}}
+      - mkdir -p {{.DL}}
+      - curl -sSfL -o {{.DL}}/{{.ARCHIVE}} {{.RELEASE}}/{{.ARCHIVE}}
+      - curl -sSfL -o {{.DL}}/checksums.txt {{.RELEASE}}/golangci-lint-{{.GOLANGCI_LINT_VERSION}}-checksums.txt
+      - cd {{.DL}} && awk -v f={{.ARCHIVE}} '$2 == f' checksums.txt | sha256sum -c -
+      - '{{if eq OS "windows"}}unzip -q -j -o {{.DL}}/{{.ARCHIVE}} {{.NAME}}/golangci-lint.exe -d .tools{{else}}tar -xzf {{.DL}}/{{.ARCHIVE}} -C .tools --strip-components=1 {{.NAME}}/golangci-lint{{end}}'
+      - rm -rf {{.DL}}

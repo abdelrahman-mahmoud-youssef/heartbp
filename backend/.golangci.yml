@@ -1,0 +1,14 @@
+version: "2"
+run:
+  build-tags: [integration]
+linters:
+  default: standard
+  enable: [bodyclose, errorlint, gosec, noctx, sloglint, misspell, nilerr, contextcheck, nolintlint]
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    presets: [comments, std-error-handling]
+formatters:
+  enable: [gofmt, goimports]

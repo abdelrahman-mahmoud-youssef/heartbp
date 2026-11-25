@@ -1,0 +1,98 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/health"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/db"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/httpx"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/jobs"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/logging"
+)
+
+// Railway sends SIGKILL right after SIGTERM unless RAILWAY_DEPLOYMENT_DRAINING_SECONDS is set.
+const shutdownTimeout = 25 * time.Second
+
+func main() {
+	logger := logging.New(os.Stdout)
+	if err := run(logger); err != nil {
+		logger.Error("api stopped", "error", err.Error())
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+
+	pool, err := db.Open(ctx, cfg.Database)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	if err := db.Migrate(ctx, pool); err != nil {
+		return err
+	}
+
+	riverClient, err := jobs.New(pool, logger)
+	if err != nil {
+		return err
+	}
+
+	mux := http.NewServeMux()
+	health.NewHandler(pool, logger).Register(mux)
+	server := httpx.NewServer(":"+cfg.Port, httpx.NewHandler(mux, logger), logger)
+
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", server.Addr)
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr <- server.Serve(listener)
+	}()
+	logger.Info("api listening", "port", cfg.Port)
+
+	select {
+	case err := <-serveErr:
+		return fmt.Errorf("serve http: %w", err)
+	case <-ctx.Done():
+	}
+	stop()
+	logger.Info("shutting down")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	var errs []error
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		// Shutdown does not cancel running handlers. Close drops their connections so the pool can close.
+		errs = append(errs, fmt.Errorf("shut down http: %w", err), server.Close())
+	}
+	if err := riverClient.Stop(shutdownCtx); err != nil {
+		errs = append(errs, fmt.Errorf("stop river: %w", err))
+	}
+	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
+		errs = append(errs, fmt.Errorf("serve http: %w", err))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	logger.Info("shutdown complete")
+	return nil
+}
