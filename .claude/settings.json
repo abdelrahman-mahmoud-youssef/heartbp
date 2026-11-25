@@ -6,13 +6,35 @@
       "Bash(go run *@latest *)",
       "PowerShell(go install *)",
       "PowerShell(go run *@latest)",
-      "PowerShell(go run *@latest *)"
+      "PowerShell(go run *@latest *)",
+      "Bash(npx *@latest*)",
+      "Bash(npx *@next*)",
+      "Bash(npx *@beta*)",
+      "Bash(npx *@expo/agent-cli*)",
+      "Bash(bunx *)",
+      "PowerShell(npx *@latest*)",
+      "PowerShell(npx *@next*)",
+      "PowerShell(npx *@beta*)",
+      "PowerShell(npx *@expo/agent-cli*)",
+      "PowerShell(bunx *)"
     ],
     "ask": [
       "Bash(go get *)",
       "Bash(git push *)",
       "PowerShell(go get *)",
-      "PowerShell(git push *)"
+      "PowerShell(git push *)",
+      "Bash(eas build*)",
+      "Bash(eas submit*)",
+      "Bash(eas update*)",
+      "Bash(npx *eas* build*)",
+      "Bash(npx *eas* submit*)",
+      "Bash(npx *eas* update*)",
+      "PowerShell(eas build*)",
+      "PowerShell(eas submit*)",
+      "PowerShell(eas update*)",
+      "PowerShell(npx *eas* build*)",
+      "PowerShell(npx *eas* submit*)",
+      "PowerShell(npx *eas* update*)"
     ]
   }
 }

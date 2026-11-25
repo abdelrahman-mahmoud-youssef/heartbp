@@ -35,8 +35,8 @@ Facts (docs.expo.dev/versions/latest/sdk/notifications, developer.android.com):
 
 Rules:
 1. `android.permissions` includes `SCHEDULE_EXACT_ALARM`. `requestExactAlarmPermissionsAsync` rejects if
-   it is not declared. The expo-notifications plugin sets `enableRemoteNotifications` according to the
-   push decision (an open decision in heartbp-conventions).
+   it is not declared. Remote notifications stay enabled in the expo-notifications plugin, because push
+   goes through Expo's push service.
 2. On Android create the reminder channel with `setNotificationChannelAsync` before asking for the
    notification permission: Android 13 shows the prompt only once a channel exists. Channel names come
    from the translation files.
@@ -59,12 +59,13 @@ Rules:
 
 ## Push
 
-- expo-notifications handles push permission and tokens. Whether the backend sends through Expo's push
-  service (`getExpoPushTokenAsync`) or directly through FCM and APNs (`getDevicePushTokenAsync`) is an
-  open decision: Expo's service is one more processor of notification metadata.
-- Payloads carry IDs and a type only. The app fetches details after it opens. A push never contains a
-  reading value, symptom or medication name: it shows on the lock screen and passes through Google's and
-  Apple's servers, and through Expo's if that option is chosen.
+- Push goes through Expo's push service (decided). The app registers `getExpoPushTokenAsync({ projectId })`
+  after sign-in and sends it to the backend; the backend calls Expo's push API. The project ID comes
+  from `eas init`, an account step the user runs.
+- Payload `data`, `title` and `body` carry no health data: only IDs, a type and generic localized text
+  ("You have a new message from your care team"). The app fetches details after it opens. The
+  notification passes through Expo's, Google's and Apple's servers and shows on the lock screen
+  (heartbp-clinical-safety §7).
 - One permission request covers local and push notifications. Do not ask twice.
 
 ## Health data
@@ -156,11 +157,11 @@ Bluetooth SIG Blood Pressure Service:
   `Linking.openURL('sms:…')`. Call `openURL` directly and handle its rejection. Do not gate on
   `canOpenURL`: on Android 11+ it returns false unless the manifest has a `<queries>` entry, which would
   need a config plugin (unverified for SDK 58).
-- Location uses expo-location (MIT), pending the user's approval as a dependency. Its location
-  foreground service needs `expo-task-manager` (MIT, a peer of expo-location), pending with it.
-- Emergency number country (heartbp-clinical-safety §9): on Android the SIM country from expo-cellular
-  `getIsoCountryCodeAsync()` (MIT, pending approval; it returns `null` on iOS), then the device region
-  from expo-localization `getLocales()[0].regionCode`. On iOS the device region only.
+- Location uses expo-location with expo-task-manager for the location foreground service (both MIT,
+  approved, installed in the emergency slice).
+- Emergency number country (heartbp-clinical-safety §9): the device region from expo-localization
+  `getLocales()[0].regionCode`, confirmed by the user during onboarding. expo-cellular is rejected (its
+  SIM country is `null` on iOS, and onboarding confirmation covers the difference).
 - iOS: dialing with `tel:` puts the app in the background, so location continues during the call only
   with `UIBackgroundModes` `location`. Enable background location updates only while an emergency is
   active and stop them when it ends.

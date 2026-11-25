@@ -42,18 +42,62 @@ export const syncOutbox = sqliteTable('sync_outbox', {
 ```
 
 IDs are UUIDv7 generated on the device (time-ordered, so they also sort by creation). They double as
-the server's idempotency key. The UUIDv7 generator package is an open decision (heartbp-conventions).
+the server's idempotency key. They are created by one function, `newId()` in `core/db/ids.ts`:
+`v7({ random: getRandomBytes(16) })` from `uuid` and expo-crypto. `uuid` needs
+`crypto.getRandomValues`, which React Native does not provide globally, so the random bytes are always
+passed in.
 
 ## Opening the database
+
+The database is encrypted with SQLCipher from the first launch. Verified on 2026-11-25 against
+docs.expo.dev/versions/latest/sdk/sqlite (SDK 58):
+
+- The expo-sqlite config plugin option `useSQLCipher: true` builds SQLCipher instead of SQLite on
+  Android and iOS. It needs a development build (not Expo Go) and a rebuild after changing it.
+- `PRAGMA key` must run right after the database is opened, before any other statement.
+- If the binary does not include SQLCipher, `PRAGMA key` is silently ignored and the data is stored
+  unencrypted. `PRAGMA cipher_version` returns a row only when SQLCipher is present, so the app checks it
+  first and refuses to open the database without it.
 
 ```ts
 export type Db = BaseSQLiteDatabase<'sync', unknown, typeof schema>;
 
-export function openAppDatabase(): Db {
+export async function openAppDatabase(): Promise<Db> {
+  const key = await databaseKey();
   const sqlite = SQLite.openDatabaseSync('heartbp.db', { enableChangeListener: true });
+  unlock(sqlite, key);
   return drizzle(sqlite, { schema });
 }
+
+export function unlock(sqlite: Pick<SQLiteDatabase, 'getFirstSync' | 'execSync'>, keyHex: string): void {
+  if (sqlite.getFirstSync('PRAGMA cipher_version') == null) {
+    throw new DatabaseNotEncryptedError();
+  }
+  sqlite.execSync(`PRAGMA key = "x'${keyHex}'"`);
+}
+
+async function databaseKey(): Promise<string> {
+  const stored = await SecureStore.getItemAsync(DATABASE_KEY);
+  if (stored != null) return stored;
+  const created = bytesToHex(getRandomBytes(32));
+  await SecureStore.setItemAsync(DATABASE_KEY, created, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
+  return created;
+}
 ```
+
+- The key is 32 random bytes from expo-crypto, stored hex-encoded in expo-secure-store under one key
+  name. `"x'…'"` passes it as a raw key, so SQLCipher skips its password key derivation.
+  `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` keeps it out of iCloud backups and readable for background work
+  after the first unlock.
+- Drizzle's expo-sqlite driver wraps the already-unlocked connection, so nothing else changes:
+  `drizzle(sqlite)`, `useLiveQuery` and `useMigrations` all run after `unlock`.
+- If SecureStore loses the key (iOS keychain reset, Android Keystore invalidated), the database cannot be
+  opened. The app then deletes the local database and starts a fresh one; data that already synced is
+  pulled again, and unsynced local data is lost. The migration-failure screen explains this.
+- Under Jest, better-sqlite3 is plain SQLite without SQLCipher. Repository and migration tests use an
+  unencrypted in-memory database; `unlock()` is tested with a fake connection (cipher present: key set
+  first; cipher missing: throws). Real encryption is checked on a development build: open the database
+  file with plain SQLite and expect "file is not a database".
 
 `core/providers.tsx` calls `openAppDatabase()` once and builds the repositories from it. No module
 exports a database instance. `enableChangeListener` is what lets `useLiveQuery` re-render when a table

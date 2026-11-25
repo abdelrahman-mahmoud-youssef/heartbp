@@ -27,7 +27,9 @@ one light token set (heartbp-ui-design).
 | expo-constants, expo-linking, expo-splash-screen, expo-status-bar | 58.x | MIT | expo-router peers, splash, status bar |
 | expo-dev-client | 58.x | MIT | EAS development builds |
 | expo-build-properties | 58.x | MIT | `minSdkVersion: 26` |
-| expo-sqlite | 58.x | MIT | local database (source of truth) and `expo-sqlite/kv-store` for small settings |
+| expo-sqlite | 58.x | MIT | local database (source of truth), built with SQLCipher (`useSQLCipher: true`), and `expo-sqlite/kv-store` for small settings |
+| expo-crypto | 58.x | MIT | random bytes for the database key and for UUIDv7 |
+| uuid | 14.x | MIT | `v7()` for device-generated IDs, fed with expo-crypto bytes |
 | drizzle-orm / drizzle-kit | 0.45.x / 0.31.x | Apache-2.0 / MIT | typed schema, queries, migrations |
 | @tanstack/react-query | 5.x | MIT | online-only server reads (see below) |
 | expo-network | 58.x | MIT | online state for TanStack Query's `onlineManager` and the sync engine |
@@ -35,7 +37,7 @@ one light token set (heartbp-ui-design).
 | i18next / react-i18next | 27.x / 18.x | MIT | translations, Arabic plural forms, typed keys |
 | expo-font | 58.x | MIT | fonts embedded at build time |
 | @expo/vector-icons | 15.x | MIT | the one icon family, always with a text label |
-| expo-secure-store | 58.x | MIT | auth tokens only |
+| expo-secure-store | 58.x | MIT | auth tokens and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |
 | @kingstinct/react-native-healthkit | 16.x | MIT | HealthKit (iOS), needs `react-native-nitro-modules` (MIT) |
 | react-native-health-connect | 4.x | MIT | Health Connect (Android) |
@@ -124,7 +126,7 @@ A feature imports another feature only through its `domain/` types or a hook it 
 | App-wide state (session, locale, onboarding done) | one React context each, in `core/providers.tsx` |
 | Screen state | `useState` / `useReducer` in the screen |
 | Small settings (locale choice, reminder notice dismissed) | `expo-sqlite/kv-store` |
-| Auth tokens | `expo-secure-store`, tokens only |
+| Auth tokens, database key | `expo-secure-store`, nothing else |
 
 - Screens never call `fetch`, never touch the database client and never format clinical values
   themselves. They call a feature hook (`useRecordReading()`), which calls the repository. Query
@@ -136,13 +138,14 @@ A feature imports another feature only through its `domain/` types or a hook it 
 - TanStack Query is never used for patient-created data. Its cache is not the source of truth and is
   not persisted. Wire `focusManager` to `AppState` and `onlineManager` to expo-network's
   `addNetworkStateListener`.
-- SecureStore holds the access and refresh tokens and nothing else. User and profile objects go in
+- SecureStore holds the access and refresh tokens and the database key, nothing else. User and profile objects go in
   SQLite: some iOS releases reject SecureStore values above about 2 KB.
 
 ## Offline-first
 
 SQLite is the source of truth for every screen. The UI reads the database and never waits on the
-network to show data.
+network to show data. The database is encrypted with SQLCipher from the first launch, with a key kept
+in expo-secure-store (setup in the state-and-data reference).
 
 1. **Write locally first.** A user action writes the row and a `sync_outbox` row in one Drizzle
    transaction. `useLiveQuery` re-renders the screen from the database.
@@ -195,8 +198,8 @@ Code shapes are in the state-and-data reference.
   compares the two files with suffixes stripped.
 - **Plural support:** i18next uses `Intl.PluralRules`. Hermes's Intl documentation does not list it,
   and i18next silently falls back to a rule that never selects `_few` or `_many`. Check
-  `typeof Intl.PluralRules` and the Arabic forms on the first development build. If it is missing, a
-  PluralRules polyfill is an open decision (heartbp-conventions).
+  `typeof Intl.PluralRules` and the Arabic forms on the first development build. A PluralRules polyfill
+  is decided then, if Hermes lacks it (heartbp-conventions).
 - **Language:** the device language if it is Arabic or English (from `expo-localization`
   `getLocales()`), otherwise Arabic. A choice made in settings is stored in kv-store and wins.
 - **Direction uses React Native's native RTL**, configured by the expo-localization plugin:
@@ -248,7 +251,7 @@ leaves the rest of the app working. Full details, config and evidence are in the
 | repositories and sync | Jest with `drizzle-orm/better-sqlite3` on `':memory:'` | The same schema and migrations as the app. No database mocks. The API side uses a hand-written fake `ApiClient`. |
 | data-changing migrations | Jest with better-sqlite3 | Apply the migrations before the new one, insert rows, apply the new one, check the rows. |
 | hooks and screens | React Native Testing Library through `test/render-app.tsx` | Providers, a fresh QueryClient, i18n in Arabic, the in-memory database. Also rendered in English. |
-| flows | manual on a development build until an end-to-end tool is chosen (open decision) | Medication reminder, reading entry (manual and fake cuff), emergency flow. |
+| flows | manual on a development build until the end-to-end tool is chosen at release | Medication reminder, reading entry (manual and fake cuff), emergency flow. |
 
 - The jest-expo preset stubs the native SQLite module, which is why repository tests use better-sqlite3.
   Repositories take the Drizzle database as a constructor argument typed for the synchronous SQLite

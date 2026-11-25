@@ -30,22 +30,30 @@ the `heartbp-*` rule wins.
 `uuid.NewV7()` for database keys. `github.com/google/uuid` is not added. pgx v5.13 handles the standard
 type without a custom codec. heartbp-go-backend records the sqlc mapping and how it was verified.
 
+**Mobile decisions (decided 2026-11-25).**
+- **UUIDv7 on the device:** `uuid` 14.x (MIT, `v7()`). React Native has no global
+  `crypto.getRandomValues`, which `uuid` needs, so IDs are generated as
+  `v7({ random: getRandomBytes(16) })` with expo-crypto (MIT) as the random source.
+- **Emergency location:** expo-location and expo-task-manager (both MIT) are approved. They are
+  installed in the emergency slice, not before.
+- **expo-cellular is rejected.** The default emergency number comes from the device region
+  (expo-localization `getLocales()[0].regionCode`), and the user confirms it during onboarding.
+- **Push delivery:** Expo's push service. No health data in any push payload, title or body
+  (heartbp-clinical-safety §7).
+- **On-device database encrypted from the start:** expo-sqlite with SQLCipher. The key is generated on
+  first launch with expo-crypto and kept in expo-secure-store. The verified setup is in
+  heartbp-mobile-architecture (state-and-data reference).
+
+**Deferred, with a set decision point.**
+- Over-the-air updates (expo-updates; if adopted, `runtimeVersion: { policy: 'fingerprint' }`): at
+  release.
+- The end-to-end test tool for the mobile flows: at release. Until then those flows are tested by hand
+  on a development build.
+- An `Intl.PluralRules` polyfill: at the first development build, if Hermes lacks it.
+
 **Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
-- Packages the features need that are not in the stack yet: a UUIDv7 generator for the app (`uuid`
-  14.x, MIT, has `v7()`; it needs a `crypto.getRandomValues` source in React Native, not yet checked),
-  `expo-location` (MIT, emergency location), `expo-cellular` (MIT, SIM country for the emergency
-  number), go-cmp (Go tests). The dialer and SMS need no package
-  (React Native `Linking`).
-- Push delivery: Expo's push service or direct FCM and APNs (heartbp-mobile-architecture, platform
-  rules).
-- Over-the-air updates with expo-updates (if adopted, use `runtimeVersion: { policy: 'fingerprint' }`).
-- Encrypting the on-device SQLite database at rest (expo-sqlite's SQLCipher option, key in
-  SecureStore). Not yet checked for SDK 58.
+- go-cmp for Go tests. The dialer and SMS need no package (React Native `Linking`).
 - Moving Drizzle to 1.0 once it ships stable.
-- An end-to-end test tool for the mobile flows (medication reminder, reading entry, emergency). Until
-  then those flows are tested by hand on a development build.
-- An `Intl.PluralRules` polyfill, if the first development build shows Hermes lacks it (Arabic plurals
-  depend on it; heartbp-mobile-architecture).
 - Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
   attempts and send window.
 - Whether Arabic text shows Western or Arabic-Indic digits.

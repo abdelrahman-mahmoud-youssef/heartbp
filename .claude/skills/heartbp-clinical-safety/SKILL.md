@@ -139,8 +139,8 @@ transaction (device, then synced). Audit rows are never updated or deleted by ap
 - Both timeouts are named constants in one emergency config file. Their values are an open product
   decision: ask the user and do not pick one silently.
 - The emergency number comes from a per-country table with a source for each entry. Before the user
-  confirms it in onboarding, the app uses the SIM country, then the device region, and shows the number
-  on the emergency screen. If the country has no entry, the call button opens the dialer empty. The
+  confirms it in onboarding, the app uses the device region and shows the number on the emergency
+  screen. If the country has no entry, the call button opens the dialer empty. The
   number is never a literal in component code.
 - Finding the nearest suitable hospital is shown after the call and alert actions and must not delay
   them. The data provider for it is an open decision.
