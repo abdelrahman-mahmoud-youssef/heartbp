@@ -56,13 +56,17 @@ func NewService(pool *pgxpool.Pool, jobs *river.Client[pgx.Tx], limits config.Au
 // The response is the same whether or not the number belongs to a patient.
 func (s *Service) RequestCode(ctx context.Context, phone, ip string) (time.Duration, error) {
 	now := s.now()
-	ipKey := ipHash(s.key, ip)
+	ipKey, phoneKey := ipHash(s.key, ip), phoneHash(s.key, phone)
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
+		// Always IP before phone, so two requests never wait on each other's locks.
+		if err := q.LockIP(ctx, ipKey); err != nil {
+			return fmt.Errorf("lock ip: %w", err)
+		}
 		if err := q.LockPhone(ctx, phone); err != nil {
 			return fmt.Errorf("lock phone: %w", err)
 		}
-		history, err := s.history(ctx, q, phone, ipKey, now)
+		history, err := s.history(ctx, q, phoneKey, ipKey, now)
 		if err != nil {
 			return err
 		}
@@ -70,7 +74,7 @@ func (s *Service) RequestCode(ctx context.Context, phone, ip string) (time.Durat
 			return &RateLimitedError{RetryAfter: wait}
 		}
 		id := uuid.NewV7()
-		if err := q.InsertChallenge(ctx, dbgen.InsertChallengeParams{ID: id, PhoneE164: phone, IpHash: ipKey, CreatedAt: now}); err != nil {
+		if err := q.InsertChallenge(ctx, dbgen.InsertChallengeParams{ID: id, PhoneE164: &phone, PhoneHash: phoneKey, IpHash: ipKey, CreatedAt: now}); err != nil {
 			return fmt.Errorf("insert challenge: %w", err)
 		}
 		if _, err := s.jobs.InsertTx(ctx, tx, SendCodeArgs{ChallengeID: id}, &river.InsertOpts{MaxAttempts: sendCodeMaxAttempts}); err != nil {
@@ -84,16 +88,16 @@ func (s *Service) RequestCode(ctx context.Context, phone, ip string) (time.Durat
 	return s.limits.ResendCooldown, nil
 }
 
-func (s *Service) history(ctx context.Context, q *dbgen.Queries, phone string, ipKey []byte, now time.Time) (requestHistory, error) {
+func (s *Service) history(ctx context.Context, q *dbgen.Queries, phoneKey, ipKey []byte, now time.Time) (requestHistory, error) {
 	var h requestHistory
 	var err error
-	if h.PhoneCount, err = q.CountChallengesByPhoneSince(ctx, dbgen.CountChallengesByPhoneSinceParams{PhoneE164: phone, CreatedAt: now.Add(-s.limits.PhoneWindow)}); err != nil {
+	if h.PhoneCount, err = q.CountChallengesByPhoneSince(ctx, dbgen.CountChallengesByPhoneSinceParams{PhoneHash: phoneKey, CreatedAt: now.Add(-s.limits.PhoneWindow)}); err != nil {
 		return h, fmt.Errorf("count phone requests: %w", err)
 	}
 	if h.IPCount, err = q.CountChallengesByIPSince(ctx, dbgen.CountChallengesByIPSinceParams{IpHash: ipKey, CreatedAt: now.Add(-s.limits.IPWindow)}); err != nil {
 		return h, fmt.Errorf("count ip requests: %w", err)
 	}
-	last, err := q.LatestChallengeCreatedAt(ctx, phone)
+	last, err := q.LatestChallengeCreatedAt(ctx, phoneKey)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 	case err != nil:
@@ -113,7 +117,7 @@ func (s *Service) VerifyCode(ctx context.Context, phone, code string) (Session, 
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 
-	challenge, err := q.LatestOpenChallengeForUpdate(ctx, phone)
+	challenge, err := q.LatestOpenChallengeForUpdate(ctx, phoneHash(s.key, phone))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, ErrCodeExpired
 	}
@@ -210,16 +214,17 @@ func (s *Service) Logout(ctx context.Context, p Principal) error {
 	})
 }
 
-// Deleting the patient row cascades to tokens and to every patient-owned table.
+// Deleting the patient cascades to tokens and patient data; challenges keep only their hashes for the rate limits.
 func (s *Service) DeleteAccount(ctx context.Context, p Principal) error {
+	now := s.now()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		phone, err := q.GetPatientPhone(ctx, p.PatientID)
 		if err != nil {
 			return fmt.Errorf("load patient: %w", err)
 		}
-		if err := q.DeleteChallengesByPhone(ctx, phone); err != nil {
-			return fmt.Errorf("delete challenges: %w", err)
+		if err := q.ScrubChallenges(ctx, dbgen.ScrubChallengesParams{PhoneHash: phoneHash(s.key, phone), ConsumedAt: &now}); err != nil {
+			return fmt.Errorf("scrub challenges: %w", err)
 		}
 		if err := q.DeletePatient(ctx, p.PatientID); err != nil {
 			return fmt.Errorf("delete patient: %w", err)

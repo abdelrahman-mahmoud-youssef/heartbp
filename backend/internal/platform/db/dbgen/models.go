@@ -114,13 +114,14 @@ type MedicationSchedule struct {
 
 type OtpChallenge struct {
 	ID         uuid.UUID
-	PhoneE164  string
+	PhoneE164  *string
 	IpHash     []byte
 	CodeHmac   []byte
 	ExpiresAt  *time.Time
 	Attempts   int32
 	ConsumedAt *time.Time
 	CreatedAt  time.Time
+	PhoneHash  []byte
 }
 
 type Patient struct {

@@ -63,8 +63,7 @@ type Harness struct {
 	codes   <-chan string
 }
 
-// Sign-in runs end to end: the HTTP handlers, the River worker, the database and the development
-// sender, whose console output is read back for the code.
+// The development sender's console output is read back, so tests exercise the real sender.
 func New(t *testing.T) *Harness {
 	t.Helper()
 	codes := make(chan string, 16)

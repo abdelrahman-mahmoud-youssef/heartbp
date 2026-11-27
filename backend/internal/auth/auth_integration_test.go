@@ -163,6 +163,29 @@ func TestRequestCodeLimitsEachIP(t *testing.T) {
 	}
 }
 
+func TestConcurrentRequestsCannotExceedTheIPLimit(t *testing.T) {
+	h := authtest.New(t)
+	total := h.Limits.IPMaxRequests + 10
+	codes := make(chan int, total)
+	var wg sync.WaitGroup
+	for i := range total {
+		wg.Go(func() {
+			codes <- h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", fmt.Sprintf(`{"phone":"+20100123%04d"}`, i)).Code
+		})
+	}
+	wg.Wait()
+	close(codes)
+	accepted := 0
+	for c := range codes {
+		if c == http.StatusAccepted {
+			accepted++
+		}
+	}
+	if accepted != h.Limits.IPMaxRequests {
+		t.Errorf("%d of %d parallel requests accepted, want %d", accepted, total, h.Limits.IPMaxRequests)
+	}
+}
+
 func TestVerifyWrongCodesLockTheChallenge(t *testing.T) {
 	h := authtest.New(t)
 	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
@@ -314,14 +337,21 @@ func TestDeleteAccountRemovesEverything(t *testing.T) {
 	if res := h.Do(t, http.MethodDelete, "/v1/me", s.AccessToken, ""); res.Code != http.StatusNoContent {
 		t.Fatalf("delete = %d %s", res.Code, res.Body)
 	}
-	for _, table := range []string{"patients", "token_families", "refresh_tokens", "access_tokens", "otp_challenges"} {
+	for _, table := range []string{"patients", "token_families", "refresh_tokens", "access_tokens"} {
 		var n int
 		if err := h.Pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table).Scan(&n); err != nil || n != 0 {
 			t.Errorf("%s has %d rows, %v", table, n, err)
 		}
 	}
+	var identifiable int
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges WHERE phone_e164 IS NOT NULL OR code_hmac IS NOT NULL OR consumed_at IS NULL`).Scan(&identifiable); err != nil || identifiable != 0 {
+		t.Errorf("%d challenges still hold a phone number or code, %v", identifiable, err)
+	}
 	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`); res.Code != http.StatusUnauthorized {
 		t.Fatalf("refresh after deletion = %d", res.Code)
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`); res.Code != http.StatusTooManyRequests {
+		t.Fatalf("deleting the account reset the resend cooldown: %d", res.Code)
 	}
 
 	h.Clock.Advance(h.Limits.ResendCooldown)

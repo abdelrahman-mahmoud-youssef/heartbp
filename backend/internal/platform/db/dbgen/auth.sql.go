@@ -36,19 +36,19 @@ func (q *Queries) AuthenticateAccessToken(ctx context.Context, arg AuthenticateA
 	return i, err
 }
 
-const closeOtherChallenges = `-- name: CloseOtherChallenges :exec
+const closeOlderChallenges = `-- name: CloseOlderChallenges :exec
 UPDATE otp_challenges SET consumed_at = $3
-WHERE phone_e164 = $1 AND id <> $2 AND consumed_at IS NULL
+WHERE phone_hash = $1 AND created_at < $2 AND consumed_at IS NULL
 `
 
-type CloseOtherChallengesParams struct {
-	PhoneE164  string
-	ID         uuid.UUID
+type CloseOlderChallengesParams struct {
+	PhoneHash  []byte
+	CreatedAt  time.Time
 	ConsumedAt *time.Time
 }
 
-func (q *Queries) CloseOtherChallenges(ctx context.Context, arg CloseOtherChallengesParams) error {
-	_, err := q.db.Exec(ctx, closeOtherChallenges, arg.PhoneE164, arg.ID, arg.ConsumedAt)
+func (q *Queries) CloseOlderChallenges(ctx context.Context, arg CloseOlderChallengesParams) error {
+	_, err := q.db.Exec(ctx, closeOlderChallenges, arg.PhoneHash, arg.CreatedAt, arg.ConsumedAt)
 	return err
 }
 
@@ -83,28 +83,19 @@ func (q *Queries) CountChallengesByIPSince(ctx context.Context, arg CountChallen
 }
 
 const countChallengesByPhoneSince = `-- name: CountChallengesByPhoneSince :one
-SELECT count(*) FROM otp_challenges WHERE phone_e164 = $1 AND created_at > $2
+SELECT count(*) FROM otp_challenges WHERE phone_hash = $1 AND created_at > $2
 `
 
 type CountChallengesByPhoneSinceParams struct {
-	PhoneE164 string
+	PhoneHash []byte
 	CreatedAt time.Time
 }
 
 func (q *Queries) CountChallengesByPhoneSince(ctx context.Context, arg CountChallengesByPhoneSinceParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countChallengesByPhoneSince, arg.PhoneE164, arg.CreatedAt)
+	row := q.db.QueryRow(ctx, countChallengesByPhoneSince, arg.PhoneHash, arg.CreatedAt)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
-}
-
-const deleteChallengesByPhone = `-- name: DeleteChallengesByPhone :exec
-DELETE FROM otp_challenges WHERE phone_e164 = $1
-`
-
-func (q *Queries) DeleteChallengesByPhone(ctx context.Context, phoneE164 string) error {
-	_, err := q.db.Exec(ctx, deleteChallengesByPhone, phoneE164)
-	return err
 }
 
 const deleteFamilyAccessTokens = `-- name: DeleteFamilyAccessTokens :exec
@@ -126,11 +117,12 @@ func (q *Queries) DeletePatient(ctx context.Context, id uuid.UUID) error {
 }
 
 const getChallengeForSend = `-- name: GetChallengeForSend :one
-SELECT phone_e164, created_at, consumed_at FROM otp_challenges WHERE id = $1
+SELECT phone_e164, phone_hash, created_at, consumed_at FROM otp_challenges WHERE id = $1 FOR UPDATE
 `
 
 type GetChallengeForSendRow struct {
-	PhoneE164  string
+	PhoneE164  *string
+	PhoneHash  []byte
 	CreatedAt  time.Time
 	ConsumedAt *time.Time
 }
@@ -138,7 +130,12 @@ type GetChallengeForSendRow struct {
 func (q *Queries) GetChallengeForSend(ctx context.Context, id uuid.UUID) (GetChallengeForSendRow, error) {
 	row := q.db.QueryRow(ctx, getChallengeForSend, id)
 	var i GetChallengeForSendRow
-	err := row.Scan(&i.PhoneE164, &i.CreatedAt, &i.ConsumedAt)
+	err := row.Scan(
+		&i.PhoneE164,
+		&i.PhoneHash,
+		&i.CreatedAt,
+		&i.ConsumedAt,
+	)
 	return i, err
 }
 
@@ -207,12 +204,13 @@ func (q *Queries) InsertAccessToken(ctx context.Context, arg InsertAccessTokenPa
 }
 
 const insertChallenge = `-- name: InsertChallenge :exec
-INSERT INTO otp_challenges (id, phone_e164, ip_hash, created_at) VALUES ($1, $2, $3, $4)
+INSERT INTO otp_challenges (id, phone_e164, phone_hash, ip_hash, created_at) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertChallengeParams struct {
 	ID        uuid.UUID
-	PhoneE164 string
+	PhoneE164 *string
+	PhoneHash []byte
 	IpHash    []byte
 	CreatedAt time.Time
 }
@@ -221,6 +219,7 @@ func (q *Queries) InsertChallenge(ctx context.Context, arg InsertChallengeParams
 	_, err := q.db.Exec(ctx, insertChallenge,
 		arg.ID,
 		arg.PhoneE164,
+		arg.PhoneHash,
 		arg.IpHash,
 		arg.CreatedAt,
 	)
@@ -257,11 +256,11 @@ func (q *Queries) InsertTokenFamily(ctx context.Context, arg InsertTokenFamilyPa
 }
 
 const latestChallengeCreatedAt = `-- name: LatestChallengeCreatedAt :one
-SELECT created_at FROM otp_challenges WHERE phone_e164 = $1 ORDER BY created_at DESC LIMIT 1
+SELECT created_at FROM otp_challenges WHERE phone_hash = $1 ORDER BY created_at DESC LIMIT 1
 `
 
-func (q *Queries) LatestChallengeCreatedAt(ctx context.Context, phoneE164 string) (time.Time, error) {
-	row := q.db.QueryRow(ctx, latestChallengeCreatedAt, phoneE164)
+func (q *Queries) LatestChallengeCreatedAt(ctx context.Context, phoneHash []byte) (time.Time, error) {
+	row := q.db.QueryRow(ctx, latestChallengeCreatedAt, phoneHash)
 	var created_at time.Time
 	err := row.Scan(&created_at)
 	return created_at, err
@@ -270,7 +269,7 @@ func (q *Queries) LatestChallengeCreatedAt(ctx context.Context, phoneE164 string
 const latestOpenChallengeForUpdate = `-- name: LatestOpenChallengeForUpdate :one
 SELECT id, code_hmac, expires_at, attempts
 FROM otp_challenges
-WHERE phone_e164 = $1 AND consumed_at IS NULL AND code_hmac IS NOT NULL
+WHERE phone_hash = $1 AND consumed_at IS NULL AND code_hmac IS NOT NULL
 ORDER BY created_at DESC
 LIMIT 1
 FOR UPDATE
@@ -283,8 +282,8 @@ type LatestOpenChallengeForUpdateRow struct {
 	Attempts  int32
 }
 
-func (q *Queries) LatestOpenChallengeForUpdate(ctx context.Context, phoneE164 string) (LatestOpenChallengeForUpdateRow, error) {
-	row := q.db.QueryRow(ctx, latestOpenChallengeForUpdate, phoneE164)
+func (q *Queries) LatestOpenChallengeForUpdate(ctx context.Context, phoneHash []byte) (LatestOpenChallengeForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, latestOpenChallengeForUpdate, phoneHash)
 	var i LatestOpenChallengeForUpdateRow
 	err := row.Scan(
 		&i.ID,
@@ -293,6 +292,15 @@ func (q *Queries) LatestOpenChallengeForUpdate(ctx context.Context, phoneE164 st
 		&i.Attempts,
 	)
 	return i, err
+}
+
+const lockIP = `-- name: LockIP :exec
+SELECT pg_advisory_xact_lock(hashtextextended(encode($1::bytea, 'hex'), 2))
+`
+
+func (q *Queries) LockIP(ctx context.Context, ipHash []byte) error {
+	_, err := q.db.Exec(ctx, lockIP, ipHash)
+	return err
 }
 
 const lockPhone = `-- name: LockPhone :exec
@@ -332,8 +340,23 @@ func (q *Queries) RevokeTokenFamily(ctx context.Context, arg RevokeTokenFamilyPa
 	return err
 }
 
-const setChallengeCode = `-- name: SetChallengeCode :exec
-UPDATE otp_challenges SET code_hmac = $2, expires_at = $3, attempts = 0 WHERE id = $1
+const scrubChallenges = `-- name: ScrubChallenges :exec
+UPDATE otp_challenges SET phone_e164 = NULL, code_hmac = NULL, consumed_at = coalesce(consumed_at, $2)
+WHERE phone_hash = $1
+`
+
+type ScrubChallengesParams struct {
+	PhoneHash  []byte
+	ConsumedAt *time.Time
+}
+
+func (q *Queries) ScrubChallenges(ctx context.Context, arg ScrubChallengesParams) error {
+	_, err := q.db.Exec(ctx, scrubChallenges, arg.PhoneHash, arg.ConsumedAt)
+	return err
+}
+
+const setChallengeCode = `-- name: SetChallengeCode :execrows
+UPDATE otp_challenges SET code_hmac = $2, expires_at = $3 WHERE id = $1 AND consumed_at IS NULL
 `
 
 type SetChallengeCodeParams struct {
@@ -342,9 +365,12 @@ type SetChallengeCodeParams struct {
 	ExpiresAt *time.Time
 }
 
-func (q *Queries) SetChallengeCode(ctx context.Context, arg SetChallengeCodeParams) error {
-	_, err := q.db.Exec(ctx, setChallengeCode, arg.ID, arg.CodeHmac, arg.ExpiresAt)
-	return err
+func (q *Queries) SetChallengeCode(ctx context.Context, arg SetChallengeCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setChallengeCode, arg.ID, arg.CodeHmac, arg.ExpiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertPatient = `-- name: UpsertPatient :one

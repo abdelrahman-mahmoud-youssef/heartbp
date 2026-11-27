@@ -12,7 +12,6 @@ type requestHistory struct {
 	LastForPhone *time.Time
 }
 
-// Returns how long the caller must wait, or zero when a new code may be sent now.
 func waitBeforeRequest(h requestHistory, now time.Time, limits config.AuthLimits) time.Duration {
 	var wait time.Duration
 	if h.LastForPhone != nil {

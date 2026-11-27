@@ -34,6 +34,14 @@ func codeMatches(key []byte, challengeID uuid.UUID, code string, stored []byte) 
 	return hmac.Equal(codeMAC(key, challengeID, code), stored)
 }
 
+// Keyed so that rate-limit rows kept after an account is deleted do not reveal the number.
+func phoneHash(key []byte, phone string) []byte {
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte("phone:"))
+	mac.Write([]byte(phone))
+	return mac.Sum(nil)
+}
+
 func ipHash(key []byte, ip string) []byte {
 	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte("ip:"))

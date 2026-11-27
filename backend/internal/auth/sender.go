@@ -13,7 +13,6 @@ import (
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
 )
 
-// Two real implementations: WhatsApp in staging and production, the console in development.
 type CodeSender interface {
 	Send(ctx context.Context, phoneE164, code string, lifetime time.Duration) error
 }

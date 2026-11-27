@@ -17,8 +17,7 @@ type validator interface {
 
 var errMalformed = &Error{Status: http.StatusBadRequest, Code: CodeMalformedRequest, Message: "request body is not valid JSON for this endpoint"}
 
-// The one place request bodies are read: unknown members, duplicate keys and invalid UTF-8 are
-// rejected, then the request validates itself once.
+// The one place request bodies are read, so unknown members, duplicate keys and bad UTF-8 are refused everywhere.
 func Decode[T any, PT interface {
 	*T
 	validator
@@ -41,11 +40,13 @@ func ValidationError(fields map[string]string) *Error {
 	return &Error{Status: http.StatusUnprocessableEntity, Code: CodeValidationFailed, Message: "request failed validation", Fields: fields}
 }
 
-// Only the last X-Forwarded-For entry is trusted: the edge proxy appends it, while earlier entries are client-supplied.
+// Only the edge proxy's entry, the last one on the last header line, is trusted; the rest is client-supplied.
 func ClientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		return strings.TrimSpace(parts[len(parts)-1])
+	if lines := r.Header.Values("X-Forwarded-For"); len(lines) > 0 {
+		parts := strings.Split(lines[len(lines)-1], ",")
+		if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
+			return ip
+		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

@@ -262,3 +262,29 @@ func TestAbortHandlerPanicPropagates(t *testing.T) {
 	}()
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/abort", nil))
 }
+
+func TestClientIP(t *testing.T) {
+	tests := []struct {
+		name   string
+		header []string
+		remote string
+		want   string
+	}{
+		{"no header", nil, "198.51.100.7:4000", "198.51.100.7"},
+		{"proxy appended to the client's value", []string{"1.2.3.4, 203.0.113.9"}, "10.0.0.1:1", "203.0.113.9"},
+		{"proxy added its own line after a spoofed one", []string{"1.2.3.4", "203.0.113.9"}, "10.0.0.1:1", "203.0.113.9"},
+		{"empty last entry", []string{"1.2.3.4,"}, "198.51.100.7:4000", "198.51.100.7"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+			r.RemoteAddr = tc.remote
+			for _, v := range tc.header {
+				r.Header.Add("X-Forwarded-For", v)
+			}
+			if got := ClientIP(r); got != tc.want {
+				t.Errorf("ClientIP = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
