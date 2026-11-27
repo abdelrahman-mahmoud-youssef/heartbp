@@ -6,6 +6,7 @@ import i18n from '@/core/i18n/i18n';
 import type { ApiClient } from '@/core/network/api-client';
 import type { SessionManager } from '@/core/network/session';
 import { ServicesProvider, type Services } from '@/core/providers';
+import type { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
 
 import { renderApp } from '../../../test/render-app';
 import { MigrationGate } from './migration-gate';
@@ -14,12 +15,18 @@ import type { AppDatabase } from './open-database';
 jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() }));
 const mockedUseMigrations = jest.mocked(useMigrations);
 
-function renderGate(database: Services['database'], retryDatabase = jest.fn()) {
+function renderGate(
+  database: Services['database'],
+  retryDatabase = jest.fn(),
+  acknowledgeDatabaseReset = jest.fn(),
+) {
   const services: Services = {
     apiClient: {} as ApiClient,
     session: {} as SessionManager,
+    notifications: {} as ReminderNotifications,
     database,
     retryDatabase,
+    acknowledgeDatabaseReset,
   };
   return renderApp(
     <ServicesProvider value={services}>
@@ -31,7 +38,7 @@ function renderGate(database: Services['database'], retryDatabase = jest.fn()) {
   );
 }
 
-const readyDb = { status: 'ready', db: {} as AppDatabase } as const;
+const readyDb = { status: 'ready', db: {} as AppDatabase, reset: false } as const;
 
 test('while the database opens, it says so and hides the app', async () => {
   await renderGate({ status: 'opening' });
@@ -73,6 +80,17 @@ test('after migrations succeed, the app renders', async () => {
   await renderGate(readyDb);
 
   expect(screen.getByText('app content')).toBeOnTheScreen();
+});
+
+test('after the database had to be started fresh, it says so once before the app', async () => {
+  mockedUseMigrations.mockReturnValue({ success: true, error: undefined });
+  const acknowledge = jest.fn();
+  await renderGate({ ...readyDb, reset: true }, jest.fn(), acknowledge);
+
+  expect(screen.getByText(i18n.t('database.resetTitle'))).toBeOnTheScreen();
+  expect(screen.queryByText('app content')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: i18n.t('common.continue') }));
+  expect(acknowledge).toHaveBeenCalledTimes(1);
 });
 
 test('the retry button meets the touch-target token', async () => {

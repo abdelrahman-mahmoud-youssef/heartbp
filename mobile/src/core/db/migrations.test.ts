@@ -12,5 +12,13 @@ test('the app migration bundle runs through the expo-sqlite migrator', async () 
   const tables = sqlite
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
     .all() as { name: string }[];
-  expect(tables.map((t) => t.name)).toEqual(['__drizzle_migrations']);
+  expect(tables.map((t) => t.name)).toEqual([
+    '__drizzle_migrations',
+    'dose_events',
+    'medication_schedules',
+    'medications',
+    'sqlite_sequence',
+    'sync_cursor',
+    'sync_outbox',
+  ]);
 });

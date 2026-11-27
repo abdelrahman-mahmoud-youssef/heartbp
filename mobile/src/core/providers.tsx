@@ -18,17 +18,23 @@ import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
 import { SecureTokenStore, SessionManager, type SessionTokens } from '@/core/network/session';
 import { ThemeProvider } from '@/core/theme/theme-provider';
+import {
+  ReminderNotifications,
+  showRemindersWhileOpen,
+} from '@/features/medications/data/reminder-notifications';
 
 type DatabaseState =
   | { status: 'opening' }
-  | { status: 'ready'; db: AppDatabase }
+  | { status: 'ready'; db: AppDatabase; reset: boolean }
   | { status: 'failed'; error: unknown };
 
 export type Services = {
   apiClient: ApiClient;
   session: SessionManager;
+  notifications: ReminderNotifications;
   database: DatabaseState;
   retryDatabase: () => void;
+  acknowledgeDatabaseReset: () => void;
 };
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
@@ -77,14 +83,31 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
   const [apiClient] = useState(() => new ApiClient(apiBaseUrl(), currentLanguage));
   const [session] = useState(() => new SessionManager(apiClient, new SecureTokenStore()));
+  const [notifications] = useState(
+    () =>
+      new ReminderNotifications(() => ({
+        title: i18n.t('medications.reminderTitle'),
+        body: i18n.t('medications.reminderBody'),
+        channelName: i18n.t('medications.reminderChannelName'),
+        channelDescription: i18n.t('medications.reminderChannelDescription'),
+      })),
+  );
   const database = useAppDatabase();
-  const sessionControl = useSessionControl(session, database.reset);
+  const sessionControl = useSessionControl(session, notifications, database.reset);
 
   useEffect(connectQueryManagers, []);
+  useEffect(showRemindersWhileOpen, []);
 
   const services = useMemo(
-    () => ({ apiClient, session, database: database.state, retryDatabase: database.retry }),
-    [apiClient, session, database.state, database.retry],
+    () => ({
+      apiClient,
+      session,
+      notifications,
+      database: database.state,
+      retryDatabase: database.retry,
+      acknowledgeDatabaseReset: database.acknowledgeReset,
+    }),
+    [apiClient, session, notifications, database.state, database.retry, database.acknowledgeReset],
   );
 
   return (
@@ -99,14 +122,19 @@ export function AppProviders({ children }: { children: ReactNode }) {
 }
 
 // Ending a session for any reason leaves nothing of the patient on the device.
-function useSessionControl(session: SessionManager, resetDatabase: () => Promise<void>) {
+function useSessionControl(
+  session: SessionManager,
+  notifications: ReminderNotifications,
+  resetDatabase: () => Promise<void>,
+) {
   const [status, setStatus] = useState<SessionStatus>('loading');
 
   const endSession = useCallback(async () => {
     await session.end();
+    await notifications.cancelAll().catch(() => undefined);
     await resetDatabase();
     setStatus('signedOut');
-  }, [session, resetDatabase]);
+  }, [session, notifications, resetDatabase]);
 
   useEffect(() => {
     session.onExpired(() => void endSession());
@@ -134,7 +162,8 @@ function useAppDatabase() {
   useEffect(() => {
     let active = true;
     openAppDatabase().then(
-      (db) => (active ? setState({ status: 'ready', db }) : db.$client.closeSync()),
+      ({ db, reset }) =>
+        active ? setState({ status: 'ready', db, reset }) : db.$client.closeSync(),
       (error: unknown) => active && setState({ status: 'failed', error }),
     );
     return () => {
@@ -155,5 +184,11 @@ function useAppDatabase() {
     setAttempt((n) => n + 1);
   }, [state]);
 
-  return { state, retry, reset };
+  const acknowledgeReset = useCallback(
+    () =>
+      setState((current) => (current.status === 'ready' ? { ...current, reset: false } : current)),
+    [],
+  );
+
+  return { state, retry, reset, acknowledgeReset };
 }

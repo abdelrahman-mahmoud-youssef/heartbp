@@ -1,6 +1,7 @@
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { DataServicesProvider } from '@/core/data-services';
 import { MigrationGate } from '@/core/db/migration-gate';
 import { StatusMessage } from '@/core/ui/status-message';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
@@ -9,7 +10,9 @@ export default function MainLayout() {
   const screenOptions = useStackScreenOptions();
   return (
     <MigrationGate>
-      <Stack screenOptions={screenOptions} />
+      <DataServicesProvider>
+        <Stack screenOptions={screenOptions} />
+      </DataServicesProvider>
     </MigrationGate>
   );
 }

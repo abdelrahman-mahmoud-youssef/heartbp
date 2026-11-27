@@ -9,14 +9,16 @@ import { ErrorNotice } from '@/core/ui/error-notice';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
-import { useDeleteAccount, useSignOut } from './use-account';
+import { useDeleteAccount, useSignOut, useUnsavedChanges } from './use-account';
 
 export function AccountScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const signOut = useSignOut();
   const deleteAccount = useDeleteAccount();
+  const unsavedChanges = useUnsavedChanges();
   const [confirming, setConfirming] = useState(false);
+  const [unsaved, setUnsaved] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ErrorMessage>();
 
@@ -31,6 +33,34 @@ export function AccountScreen() {
       setBusy(false);
     }
   };
+
+  const startSignOut = () =>
+    run(async () => {
+      const count = await unsavedChanges();
+      if (count === 0) return signOut();
+      setUnsaved(count);
+      setBusy(false);
+    });
+
+  if (unsaved > 0) {
+    return (
+      <Screen testID="unsaved-changes-screen">
+        <Text accessibilityRole="header" style={styles.title}>
+          {t('account.unsavedTitle')}
+        </Text>
+        <Text style={styles.body}>{t('account.unsavedBody', { count: unsaved })}</Text>
+        {failure != null && <ErrorNotice message={failure} />}
+        <SecondaryButton label={t('account.stay')} onPress={() => setUnsaved(0)} />
+        <SecondaryButton
+          label={t('account.signOutAnyway')}
+          tone="destructive"
+          disabled={busy}
+          onPress={() => void run(signOut)}
+          testID="sign-out-anyway"
+        />
+      </Screen>
+    );
+  }
 
   if (confirming) {
     return (
@@ -68,7 +98,7 @@ export function AccountScreen() {
       <SecondaryButton
         label={t('account.signOut')}
         disabled={busy}
-        onPress={() => void run(signOut)}
+        onPress={() => void startSignOut()}
       />
       <SecondaryButton
         label={t('account.deleteAccount')}

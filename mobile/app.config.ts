@@ -52,6 +52,8 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Medication reminders need exact alarms. USE_EXACT_ALARM is reserved by Play for alarm-clock apps.
+    permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
   },
   plugins: [
     'expo-router',
@@ -64,6 +66,7 @@ const config: ExpoConfig = {
     ['expo-build-properties', { android: { minSdkVersion: 26 } }],
     ['expo-font', { fonts }],
     'expo-secure-store',
+    'expo-notifications',
   ],
   experiments: {
     typedRoutes: true,

@@ -1,20 +1,18 @@
 {
-  "home": {
-    "title": "Welcome",
-    "body": "The app is ready. Nothing is saved yet.",
-    "account": "Account"
-  },
   "database": {
     "opening": "Preparing your data…",
     "failed": "The app's data could not be opened.",
-    "failedHint": "Try again. If it keeps happening, close the app and open it again."
+    "failedHint": "Try again. If it keeps happening, close the app and open it again.",
+    "resetTitle": "The app started fresh on this phone.",
+    "resetHint": "The data saved on this phone could not be read. Everything saved in your account is being downloaded again. Changes that had not reached your account are lost."
   },
   "errors": {
     "generic": "Something went wrong.",
     "genericHint": "Try again."
   },
   "common": {
-    "retry": "Try again"
+    "retry": "Try again",
+    "continue": "Continue"
   },
   "signIn": {
     "title": "Sign in",
@@ -47,7 +45,12 @@
     "deleteTitle": "Delete your account?",
     "deleteBody": "Your account and all your data will be deleted from our servers and from this phone. This cannot be undone.",
     "deleteConfirm": "Delete my account",
-    "deleteKeep": "Keep my account"
+    "deleteKeep": "Keep my account",
+    "unsavedTitle": "Changes not saved to your account",
+    "unsavedBody_one": "{{count}} change on this phone has not reached your account yet. If you sign out now, it is lost. Connect to the internet and wait for it to save.",
+    "unsavedBody_other": "{{count}} changes on this phone have not reached your account yet. If you sign out now, they are lost. Connect to the internet and wait for them to save.",
+    "stay": "Stay signed in",
+    "signOutAnyway": "Sign out anyway"
   },
   "apiErrors": {
     "network": "No internet connection. Check your connection and try again.",
@@ -60,5 +63,110 @@
     "serverUnavailable": "The service is not available right now. Try again in a little while.",
     "unknown": "Something went wrong. Try again.",
     "reference": "Reference: {{requestId}}"
+  },
+  "tabs": {
+    "today": "Today",
+    "medications": "Medications",
+    "history": "History",
+    "account": "Account"
+  },
+  "medications": {
+    "reminderTitle": "Medication reminder",
+    "reminderBody": "It is time for your medication. Open the app to see what to take.",
+    "reminderChannelName": "Medication reminders",
+    "reminderChannelDescription": "A reminder at each dose time",
+    "title": "Medications",
+    "empty": "You have not added any medications yet.",
+    "add": "Add a medication",
+    "stopped": "Stopped",
+    "active": "Taking",
+    "times": "Times: {{times}}",
+    "edit": "Edit {{name}}"
+  },
+  "form": {
+    "newTitle": "Add a medication",
+    "editTitle": "Edit medication",
+    "name": "Medication name",
+    "doseText": "Dose",
+    "doseTextHint": "As written on the box or prescription, for example 1 tablet 5 mg",
+    "instructions": "Instructions (optional)",
+    "instructionsHint": "For example: after food",
+    "times": "Dose times",
+    "timeLabel": "Time {{number}}",
+    "timeHint": "24-hour time, for example 08:00",
+    "addTime": "Add a time",
+    "removeTime": "Remove time {{number}}",
+    "weekdays": "Days",
+    "startDate": "Start date",
+    "endDate": "End date (optional)",
+    "dateHint": "Year-month-day, for example 2026-11-27",
+    "save": "Save",
+    "stop": "I stopped this medication",
+    "stopHint": "Reminders stop. The dose history stays.",
+    "errors": {
+      "required": "This is required.",
+      "tooLong": "This is longer than allowed.",
+      "duplicateTime": "Enter each time only once.",
+      "endBeforeStart": "The end date is before the start date.",
+      "timeInvalid": "Type the time as hours and minutes, for example 08:00.",
+      "dateInvalid": "Type the date as year-month-day, for example 2026-11-27.",
+      "weekdaysRequired": "Choose at least one day.",
+      "invalidDate": "Type the date as year-month-day, for example 2026-11-27."
+    }
+  },
+  "weekday": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  },
+  "today": {
+    "title": "Today",
+    "empty": "No doses are scheduled for today.",
+    "markTaken": "I took it",
+    "markSkipped": "Skip this dose",
+    "tooLate": "This dose is past its time window and can no longer be marked.",
+    "status": {
+      "pending": "Not taken yet",
+      "taken": "Taken",
+      "skipped": "Skipped",
+      "missed": "Missed"
+    },
+    "doseLabel": "{{time}}, {{name}}, {{dose}}, {{status}}",
+    "fromReminder": "This is the dose from the reminder."
+  },
+  "history": {
+    "title": "History",
+    "empty": "No past doses yet."
+  },
+  "sync": {
+    "syncing": "Saving to your account…",
+    "synced": "Saved to your account.",
+    "neverSynced": "Not saved to your account yet.",
+    "pending_one": "{{count}} change waiting to be saved to your account.",
+    "pending_other": "{{count}} changes waiting to be saved to your account.",
+    "offline": "No connection. Your changes are kept on this phone.",
+    "error": "Your changes could not be saved to your account right now. We will try again.",
+    "failed_one": "{{count}} change could not be saved to your account.",
+    "failed_other": "{{count}} changes could not be saved to your account.",
+    "retry": "Try saving again"
+  },
+  "reminders": {
+    "offNotice": "Reminders are off, so you will not be alerted at dose times.",
+    "turnOn": "Turn on reminders",
+    "lateNotice": "Reminders may arrive a few minutes late. Allow exact alarms so they arrive on time.",
+    "allowExact": "Allow exact alarms",
+    "hideNotice": "Hide this notice",
+    "title": "Dose reminders",
+    "body": "The app sends a reminder at each dose time to help you take your medicine on schedule. The reminder does not show the medicine's name.",
+    "allow": "Turn on reminders",
+    "notNow": "Not now",
+    "exactTitle": "Reminders on time",
+    "exactBody": "On this phone, reminders can arrive late unless the app may set exact alarms. Your phone settings will open: turn on Alarms & reminders for the app.",
+    "openSettings": "Open settings",
+    "denied": "Reminders are off. You can turn them on later in your phone settings."
   }
 }

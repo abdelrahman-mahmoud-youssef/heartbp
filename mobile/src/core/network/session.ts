@@ -52,6 +52,7 @@ const REFRESH_PATH = '/v1/auth/refresh';
 
 export class SessionManager {
   private tokens: SessionTokens | null = null;
+  private generation = 0;
   private pendingRefresh: Promise<SessionTokens> | undefined;
   private expiredListener: () => void = () => undefined;
 
@@ -66,11 +67,13 @@ export class SessionManager {
   }
 
   async begin(tokens: SessionTokens): Promise<void> {
+    this.generation += 1;
     await this.store.save(tokens);
     this.tokens = tokens;
   }
 
   async end(): Promise<void> {
+    this.generation += 1;
     this.tokens = null;
     this.pendingRefresh = undefined;
     await this.store.clear();
@@ -111,13 +114,16 @@ export class SessionManager {
     return this.pendingRefresh;
   }
 
+  // A response that arrives after sign-out must not bring the ended session back.
   private async refresh(current: SessionTokens): Promise<SessionTokens> {
+    const generation = this.generation;
     let fresh: SessionTokens;
     try {
       fresh = await this.api.request('POST', REFRESH_PATH, decodeSession(REFRESH_PATH), {
         body: { refresh_token: current.refreshToken },
       });
     } catch (error) {
+      if (generation !== this.generation) throw new SignedOutError();
       if (error instanceof ApiFailure && (error.status === 401 || error.status === 403)) {
         this.tokens = null;
         await this.store.clear();
@@ -126,6 +132,7 @@ export class SessionManager {
       }
       throw error;
     }
+    if (generation !== this.generation) throw new SignedOutError();
     await this.store.save(fresh);
     this.tokens = fresh;
     return fresh;

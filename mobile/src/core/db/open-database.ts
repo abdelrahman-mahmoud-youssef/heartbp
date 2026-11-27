@@ -24,16 +24,16 @@ export class DatabaseKeyMismatchError extends Error {
   }
 }
 
-export async function openAppDatabase(): Promise<AppDatabase> {
+export async function openAppDatabase(): Promise<{ db: AppDatabase; reset: boolean }> {
   const keyHex = await databaseKey();
   try {
-    return openWithKey(keyHex);
+    return { db: openWithKey(keyHex), reset: false };
   } catch (error) {
     if (!(error instanceof DatabaseKeyMismatchError)) throw error;
     // The file was written with a key this device no longer has (keychain reset, restore to a new
     // phone), so it can never be read again. Start an empty database; synced data is pulled again.
     deleteDatabaseSync(DATABASE_NAME);
-    return openWithKey(keyHex);
+    return { db: openWithKey(keyHex), reset: true };
   }
 }
 

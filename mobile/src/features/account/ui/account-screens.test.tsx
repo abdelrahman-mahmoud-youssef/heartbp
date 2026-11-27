@@ -1,13 +1,19 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
+import { createDataServices } from '@/core/data-services';
+import type { Db } from '@/core/db/db';
 import type { Language } from '@/core/i18n/language';
+import type { SyncEngine } from '@/core/network/sync-engine';
 import { SessionManager, type SessionTokens, type TokenStore } from '@/core/network/session';
 import type { Services, SessionControl } from '@/core/providers';
 import { light } from '@/core/theme/tokens';
+import { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
+import { validateMedication } from '@/features/medications/domain/medication-input';
+import { EVERY_DAY } from '@/features/medications/domain/weekdays';
 
 import {
   apiError,
@@ -16,6 +22,7 @@ import {
   noContent,
   type Call,
 } from '../../../../test/fakes/fake-server';
+import { createMigratedDb } from '../../../../test/create-test-db';
 import { physicalStyleKeys } from '../../../../test/layout';
 import { renderApp } from '../../../../test/render-app';
 import { AccountScreen } from './account-screen';
@@ -70,11 +77,25 @@ async function setup(
   const services = {
     apiClient: api,
     session: sessionManager,
+    notifications: {} as ReminderNotifications,
     database: { status: 'opening' },
     retryDatabase: jest.fn(),
+    acknowledgeDatabaseReset: jest.fn(),
   } satisfies Services;
-  await renderApp(ui, { language, services, session: control });
-  return { calls, control };
+  const db: Db = await createMigratedDb();
+  const data = createDataServices(
+    db,
+    sessionManager,
+    new ReminderNotifications(() => ({
+      title: 't',
+      body: 'b',
+      channelName: 'c',
+      channelDescription: 'd',
+    })),
+  );
+  engines.push(data.syncEngine);
+  await renderApp(ui, { language, services, session: control, data });
+  return { calls, control, db, data };
 }
 
 function expectAccessible(testID: string) {
@@ -85,7 +106,10 @@ function expectAccessible(testID: string) {
   }
 }
 
+const engines: SyncEngine[] = [];
+
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => engines.splice(0).forEach((engine) => engine.dispose()));
 
 describe.each(['ar', 'en'] as const)('in %s', (language) => {
   test('the phone screen defaults to the device region and sends the number with it', async () => {
@@ -212,11 +236,45 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
 
     await fireEvent.press(screen.getByRole('button', { name: text(language, 'account.signOut') }));
 
-    expect(calls.map((c) => [c.method, c.path, c.auth])).toEqual([
-      ['POST', '/v1/auth/logout', 'Bearer access-1'],
-    ]);
-    expect(control.endSession).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(control.endSession).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    expect(
+      calls.filter((c) => c.path.startsWith('/v1/auth')).map((c) => [c.method, c.path, c.auth]),
+    ).toEqual([['POST', '/v1/auth/logout', 'Bearer access-1']]);
     expectAccessible('account-screen');
+  });
+
+  test('signing out with changes not yet in the account asks first', async () => {
+    const { control, data } = await setup(
+      <AccountScreen />,
+      language,
+      ({ path }) =>
+        path.startsWith('/v1/sync') ? apiError(503, 'dependency_unavailable') : noContent(),
+      true,
+    );
+    const result = validateMedication({
+      name: 'Amlodipine',
+      doseText: '5 mg',
+      instructions: '',
+      times: ['08:00'],
+      weekdays: EVERY_DAY,
+      startDate: '2026-11-27',
+      endDate: null,
+    });
+    if (!result.ok) throw new Error('invalid');
+    data.medications.create(result.value);
+
+    await fireEvent.press(screen.getByRole('button', { name: text(language, 'account.signOut') }));
+
+    expect(await screen.findByTestId('unsaved-changes-screen')).toBeOnTheScreen();
+    expect(control.endSession).not.toHaveBeenCalled();
+    expectAccessible('unsaved-changes-screen');
+    await fireEvent.press(screen.getByRole('button', { name: text(language, 'account.stay') }));
+    expect(control.endSession).not.toHaveBeenCalled();
+    expect(screen.getByTestId('account-screen')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: text(language, 'account.signOut') }));
+    await fireEvent.press(await screen.findByTestId('sign-out-anyway'));
+    expect(control.endSession).toHaveBeenCalledTimes(1);
   });
 
   test('deleting the account asks first, then deletes on the server before the device', async () => {

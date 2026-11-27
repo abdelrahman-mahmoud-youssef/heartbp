@@ -9,7 +9,7 @@ import migrations from '../../../drizzle/migrations';
 import type { AppDatabase } from './open-database';
 
 export function MigrationGate({ children }: { children: ReactNode }) {
-  const { database, retryDatabase } = useServices();
+  const { database, retryDatabase, acknowledgeDatabaseReset } = useServices();
   const { t } = useTranslation();
 
   if (database.status === 'opening') {
@@ -22,6 +22,16 @@ export function MigrationGate({ children }: { children: ReactNode }) {
         hint={t('database.failedHint')}
         actionLabel={t('common.retry')}
         onAction={retryDatabase}
+      />
+    );
+  }
+  if (database.reset) {
+    return (
+      <StatusMessage
+        title={t('database.resetTitle')}
+        hint={t('database.resetHint')}
+        actionLabel={t('common.continue')}
+        onAction={acknowledgeDatabaseReset}
       />
     );
   }

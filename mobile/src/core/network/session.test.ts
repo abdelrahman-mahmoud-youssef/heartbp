@@ -123,6 +123,29 @@ test('a network failure during refresh keeps the session', async () => {
   expect(store.tokens).toEqual(tokens(1));
 });
 
+test('a refresh that returns after sign-out does not restore the session', async () => {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const { api } = fakeServer(async ({ path }) => {
+    if (path === '/v1/auth/refresh') {
+      await gate;
+      return json(200, wire(tokens(2)));
+    }
+    return json(401, {});
+  });
+  const store = new MemoryTokenStore(tokens(1));
+  const session = new SessionManager(api, store);
+  await session.load();
+
+  const request = session.request('GET', '/v1/sync/pull', ok);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await session.end();
+  release();
+
+  await expect(request).rejects.toBeInstanceOf(SignedOutError);
+  expect(store.tokens).toBeNull();
+});
+
 test('requests without a session fail without calling the server', async () => {
   const { calls, api } = fakeServer(() => json(200, {}));
   const session = new SessionManager(api, new MemoryTokenStore());
