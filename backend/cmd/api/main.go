@@ -12,6 +12,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/riverqueue/river"
+
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/auth"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/health"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/db"
@@ -50,13 +53,22 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	riverClient, err := jobs.New(pool, logger)
+	sender := codeSender(cfg)
+	workers := river.NewWorkers()
+	auth.RegisterWorkers(workers, auth.NewSendCodeWorker(pool, sender, cfg.Auth, cfg.OTPKey, time.Now))
+	riverClient, err := jobs.New(pool, logger, workers)
 	if err != nil {
 		return err
 	}
+	// Cancelling Start's context makes River stop hard; shutdown below stops it gracefully instead.
+	if err := riverClient.Start(context.WithoutCancel(ctx)); err != nil {
+		return fmt.Errorf("start river: %w", err)
+	}
 
+	authService := auth.NewService(pool, riverClient, cfg.Auth, cfg.OTPKey, time.Now)
 	mux := http.NewServeMux()
 	health.NewHandler(pool, logger).Register(mux)
+	auth.NewHandler(authService, logger).Register(mux)
 	server := httpx.NewServer(":"+cfg.Port, httpx.NewHandler(mux, logger), logger)
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", server.Addr)
@@ -95,4 +107,11 @@ func run(logger *slog.Logger) error {
 	}
 	logger.Info("shutdown complete")
 	return nil
+}
+
+func codeSender(cfg config.Config) auth.CodeSender {
+	if cfg.Sender.Kind == config.SenderConsole {
+		return auth.ConsoleSender{Out: os.Stdout}
+	}
+	return auth.NewWhatsAppSender(&http.Client{Timeout: 15 * time.Second}, auth.GraphBaseURL, cfg.Sender.WhatsApp)
 }

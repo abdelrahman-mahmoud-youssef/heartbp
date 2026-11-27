@@ -40,7 +40,7 @@ func (h *Handler) ready(w http.ResponseWriter, r *http.Request) error {
 	defer cancel()
 	if err := h.pool.Ping(ctx); err != nil {
 		h.logger.WarnContext(r.Context(), "readiness check failed", "error", err.Error())
-		return &httpx.Error{Status: http.StatusServiceUnavailable, Code: "dependency_unavailable", Message: "database unavailable"}
+		return &httpx.Error{Status: http.StatusServiceUnavailable, Code: httpx.CodeDependencyUnavailable, Message: "database unavailable"}
 	}
 	return httpx.JSON(w, http.StatusOK, status{Status: "ready"})
 }

@@ -32,7 +32,7 @@ type errorPayload struct {
 	RequestID string            `json:"request_id"`
 }
 
-var errInternal = &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal server error"}
+var errInternal = &Error{Status: http.StatusInternalServerError, Code: CodeInternal, Message: "internal server error"}
 
 type HandlerFunc func(w http.ResponseWriter, r *http.Request) error
 

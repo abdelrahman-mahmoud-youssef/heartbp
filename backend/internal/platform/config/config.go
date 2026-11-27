@@ -1,38 +1,136 @@
 package config
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Config struct {
 	Port     string
+	Env      string
 	Database *pgxpool.Config
+	OTPKey   []byte
+	Sender   Sender
+	Auth     AuthLimits
 }
+
+type Sender struct {
+	Kind     string
+	WhatsApp WhatsApp
+}
+
+type WhatsApp struct {
+	AccessToken      string
+	PhoneNumberID    string
+	TemplateName     string
+	TemplateLanguage string
+}
+
+// Every sign-in limit, in one place. These are defaults, not environment settings.
+type AuthLimits struct {
+	CodeLifetime         time.Duration
+	CodeMaxAttempts      int
+	ResendCooldown       time.Duration
+	PhoneWindow          time.Duration
+	PhoneMaxRequests     int
+	IPWindow             time.Duration
+	IPMaxRequests        int
+	AccessTokenLifetime  time.Duration
+	RefreshTokenLifetime time.Duration
+}
+
+func DefaultAuthLimits() AuthLimits {
+	return AuthLimits{
+		CodeLifetime:         10 * time.Minute,
+		CodeMaxAttempts:      5,
+		ResendCooldown:       60 * time.Second,
+		PhoneWindow:          time.Hour,
+		PhoneMaxRequests:     5,
+		IPWindow:             time.Hour,
+		IPMaxRequests:        30,
+		AccessTokenLifetime:  15 * time.Minute,
+		RefreshTokenLifetime: 30 * 24 * time.Hour,
+	}
+}
+
+const (
+	EnvDevelopment = "development"
+	EnvStaging     = "staging"
+	EnvProduction  = "production"
+
+	SenderWhatsApp = "whatsapp"
+	SenderConsole  = "console"
+)
 
 // Error messages name the variable only: values can hold credentials.
 func Load() (Config, error) {
-	var cfg Config
+	cfg := Config{Auth: DefaultAuthLimits()}
 	var errs []error
+	add := func(err error) {
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
 
 	port, err := required("PORT")
-	if err != nil {
-		errs = append(errs, err)
-	} else if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
-		errs = append(errs, errors.New("PORT must be a port number from 1 to 65535"))
-	} else {
-		cfg.Port = port
+	add(err)
+	if err == nil {
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			add(errors.New("PORT must be a port number from 1 to 65535"))
+		} else {
+			cfg.Port = port
+		}
 	}
 
 	dsn, err := required("DATABASE_URL")
-	if err != nil {
-		errs = append(errs, err)
-	} else if cfg.Database, err = pgxpool.ParseConfig(dsn); err != nil {
-		errs = append(errs, errors.New("DATABASE_URL is not a valid Postgres connection string"))
+	add(err)
+	if err == nil {
+		if cfg.Database, err = pgxpool.ParseConfig(dsn); err != nil {
+			add(errors.New("DATABASE_URL is not a valid Postgres connection string"))
+		}
+	}
+
+	cfg.Env, err = required("APP_ENV")
+	add(err)
+	if err == nil && cfg.Env != EnvDevelopment && cfg.Env != EnvStaging && cfg.Env != EnvProduction {
+		add(errors.New("APP_ENV must be development, staging or production"))
+	}
+
+	key, err := required("OTP_HMAC_KEY")
+	add(err)
+	if err == nil {
+		if cfg.OTPKey, err = hex.DecodeString(key); err != nil || len(cfg.OTPKey) < 32 {
+			add(errors.New("OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"))
+		}
+	}
+
+	cfg.Sender.Kind, err = required("OTP_SENDER")
+	add(err)
+	switch {
+	case err != nil:
+	case cfg.Sender.Kind == SenderConsole:
+		if cfg.Env != EnvDevelopment {
+			add(errors.New("OTP_SENDER=console is allowed only when APP_ENV=development"))
+		}
+	case cfg.Sender.Kind == SenderWhatsApp:
+		w := &cfg.Sender.WhatsApp
+		for name, dst := range map[string]*string{
+			"WHATSAPP_ACCESS_TOKEN":      &w.AccessToken,
+			"WHATSAPP_PHONE_NUMBER_ID":   &w.PhoneNumberID,
+			"WHATSAPP_TEMPLATE_NAME":     &w.TemplateName,
+			"WHATSAPP_TEMPLATE_LANGUAGE": &w.TemplateLanguage,
+		} {
+			*dst, err = required(name)
+			add(err)
+		}
+	default:
+		add(errors.New("OTP_SENDER must be whatsapp or console"))
 	}
 
 	if len(errs) > 0 {

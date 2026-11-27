@@ -102,9 +102,9 @@ func routes(mux *http.ServeMux, logger *slog.Logger) http.Handler {
 
 func unmatched(status int) *Error {
 	if status == http.StatusMethodNotAllowed {
-		return &Error{Status: status, Code: "method_not_allowed", Message: "method not allowed"}
+		return &Error{Status: status, Code: CodeMethodNotAllowed, Message: "method not allowed"}
 	}
-	return &Error{Status: http.StatusNotFound, Code: "not_found", Message: "not found"}
+	return &Error{Status: http.StatusNotFound, Code: CodeNotFound, Message: "not found"}
 }
 
 type statusRecorder struct {

@@ -8,55 +8,128 @@ import (
 
 const secret = "s3cr3t-value"
 
+var keys = []string{
+	"PORT", "DATABASE_URL", "APP_ENV", "OTP_HMAC_KEY", "OTP_SENDER",
+	"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_LANGUAGE",
+}
+
+func validEnv() map[string]string {
+	return map[string]string{
+		"PORT":         "8080",
+		"DATABASE_URL": "postgres://heartbp:" + secret + "@localhost:5432/heartbp",
+		"APP_ENV":      "development",
+		"OTP_HMAC_KEY": strings.Repeat("ab", 32),
+		"OTP_SENDER":   "console",
+	}
+}
+
+func with(changes map[string]string) map[string]string {
+	env := validEnv()
+	for k, v := range changes {
+		env[k] = v
+	}
+	return env
+}
+
+func setEnv(t *testing.T, env map[string]string) {
+	t.Helper()
+	for _, k := range keys {
+		t.Setenv(k, "")
+		if v, ok := env[k]; ok {
+			t.Setenv(k, v)
+		} else {
+			_ = os.Unsetenv(k)
+		}
+	}
+}
+
 func TestLoad(t *testing.T) {
+	whatsapp := with(map[string]string{
+		"APP_ENV":                    "production",
+		"OTP_SENDER":                 "whatsapp",
+		"WHATSAPP_ACCESS_TOKEN":      secret,
+		"WHATSAPP_PHONE_NUMBER_ID":   "1234567890",
+		"WHATSAPP_TEMPLATE_NAME":     "verification_code",
+		"WHATSAPP_TEMPLATE_LANGUAGE": "ar",
+	})
+
 	tests := []struct {
-		name        string
-		port        string
-		databaseURL string
-		unset       bool
-		wantErrs    []string
+		name     string
+		env      map[string]string
+		wantErrs []string
 	}{
+		{name: "development with the console sender", env: validEnv()},
+		{name: "production with the WhatsApp sender", env: whatsapp},
 		{
-			name:        "valid",
-			port:        "8080",
-			databaseURL: "postgres://heartbp:" + secret + "@localhost:5432/heartbp",
+			name: "nothing set",
+			env:  map[string]string{},
+			wantErrs: []string{
+				"missing required environment variable PORT",
+				"missing required environment variable DATABASE_URL",
+				"missing required environment variable APP_ENV",
+				"missing required environment variable OTP_HMAC_KEY",
+				"missing required environment variable OTP_SENDER",
+			},
 		},
 		{
-			name:     "both unset",
-			unset:    true,
-			wantErrs: []string{"missing required environment variable PORT", "missing required environment variable DATABASE_URL"},
+			name:     "console sender outside development",
+			env:      with(map[string]string{"APP_ENV": "production"}),
+			wantErrs: []string{"OTP_SENDER=console is allowed only when APP_ENV=development"},
 		},
 		{
-			name:     "both empty",
-			wantErrs: []string{"missing required environment variable PORT", "missing required environment variable DATABASE_URL"},
+			name:     "console sender in staging",
+			env:      with(map[string]string{"APP_ENV": "staging"}),
+			wantErrs: []string{"OTP_SENDER=console is allowed only when APP_ENV=development"},
 		},
 		{
-			name:        "port not a number",
-			port:        secret,
-			databaseURL: "postgres://localhost/heartbp",
-			wantErrs:    []string{"PORT must be a port number from 1 to 65535"},
+			name: "WhatsApp sender without its settings",
+			env:  with(map[string]string{"OTP_SENDER": "whatsapp"}),
+			wantErrs: []string{
+				"missing required environment variable WHATSAPP_ACCESS_TOKEN",
+				"missing required environment variable WHATSAPP_PHONE_NUMBER_ID",
+				"missing required environment variable WHATSAPP_TEMPLATE_NAME",
+				"missing required environment variable WHATSAPP_TEMPLATE_LANGUAGE",
+			},
 		},
 		{
-			name:        "port out of range",
-			port:        "70000",
-			databaseURL: "postgres://localhost/heartbp",
-			wantErrs:    []string{"PORT must be a port number from 1 to 65535"},
+			name:     "unknown sender",
+			env:      with(map[string]string{"OTP_SENDER": "sms"}),
+			wantErrs: []string{"OTP_SENDER must be whatsapp or console"},
 		},
 		{
-			name:        "invalid database url",
-			port:        "8080",
-			databaseURL: "postgres://heartbp:" + secret + "@localhost:notaport/heartbp",
-			wantErrs:    []string{"DATABASE_URL is not a valid Postgres connection string"},
+			name:     "unknown environment",
+			env:      with(map[string]string{"APP_ENV": "prod"}),
+			wantErrs: []string{"APP_ENV must be development, staging or production"},
+		},
+		{
+			name:     "short HMAC key",
+			env:      with(map[string]string{"OTP_HMAC_KEY": "abcd"}),
+			wantErrs: []string{"OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"},
+		},
+		{
+			name:     "HMAC key that is not hex",
+			env:      with(map[string]string{"OTP_HMAC_KEY": secret + strings.Repeat("z", 64)}),
+			wantErrs: []string{"OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"},
+		},
+		{
+			name:     "port not a number",
+			env:      with(map[string]string{"PORT": secret}),
+			wantErrs: []string{"PORT must be a port number from 1 to 65535"},
+		},
+		{
+			name:     "port out of range",
+			env:      with(map[string]string{"PORT": "70000"}),
+			wantErrs: []string{"PORT must be a port number from 1 to 65535"},
+		},
+		{
+			name:     "invalid database url",
+			env:      with(map[string]string{"DATABASE_URL": "postgres://heartbp:" + secret + "@localhost:notaport/heartbp"}),
+			wantErrs: []string{"DATABASE_URL is not a valid Postgres connection string"},
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("PORT", tc.port)
-			t.Setenv("DATABASE_URL", tc.databaseURL)
-			if tc.unset {
-				_ = os.Unsetenv("PORT")
-				_ = os.Unsetenv("DATABASE_URL")
-			}
+			setEnv(t, tc.env)
 
 			cfg, err := Load()
 
@@ -64,7 +137,7 @@ func TestLoad(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Load() error = %v", err)
 				}
-				if cfg.Port != tc.port || cfg.Database == nil {
+				if cfg.Database == nil || len(cfg.OTPKey) != 32 || cfg.Auth != DefaultAuthLimits() {
 					t.Fatalf("Load() = %+v", cfg)
 				}
 				return

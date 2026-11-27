@@ -41,9 +41,9 @@ sql:
           - db_type: "uuid"
             nullable: true
             go_type: {import: "uuid", type: "UUID", pointer: true}
-          - db_type: "pg_catalog.timestamptz"
+          - db_type: "timestamptz"
             go_type: "time.Time"
-          - db_type: "pg_catalog.timestamptz"
+          - db_type: "timestamptz"
             nullable: true
             go_type: {import: "time", type: "Time", pointer: true}
 ```
@@ -184,6 +184,10 @@ formatters:
 | Root Directory | `/backend` | Monorepo. Railway builds only this directory. |
 | `RAILPACK_GO_BIN` | `api` | Railpack builds the named command under `cmd/`. |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Private network URL of the Postgres service. Never use `DATABASE_PUBLIC_URL` from the service. |
+| `APP_ENV` | `staging` or `production` | `development` only on a laptop. Config refuses the console code sender anywhere else. |
+| `OTP_HMAC_KEY` | 32 random bytes, hex | Keys the stored code MACs and IP hashes. Rotating it invalidates codes in flight, nothing else. |
+| `OTP_SENDER` | `whatsapp` | `console` exists for development only. |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` | From Meta Business | System-user token. The template is an authentication template with a copy-code button and `code_expiration_minutes` equal to the code lifetime (10). |
 | Healthcheck path | `/readyz` | Returns 200 once migrations ran and the pool pings. Used only during deploy. `/healthz` is liveness only. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | Defaults to 0, which means SIGKILL right after SIGTERM. Must exceed the 25 s shutdown deadline in `main`. |
 
