@@ -23,6 +23,7 @@ export type ColorRole =
   | 'statusBelow'
   | 'statusSevere'
   | 'onStatusSevere'
+  | 'destructive'
   | 'emergency'
   | 'emergencyBackground';
 
@@ -87,6 +88,7 @@ export const light = {
     statusBelow: '#24507F',
     statusSevere: '#A8201A',
     onStatusSevere: '#FFFFFF',
+    destructive: '#A8201A',
     emergency: '#B3121B',
     emergencyBackground: '#FFFFFF',
   },

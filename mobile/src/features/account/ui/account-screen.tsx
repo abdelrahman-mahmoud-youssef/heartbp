@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text } from 'react-native';
+
+import { errorMessage, type ErrorMessage } from '@/core/network/error-messages';
+import { useThemedStyles } from '@/core/theme/theme-provider';
+import type { Tokens } from '@/core/theme/tokens';
+import { ErrorNotice } from '@/core/ui/error-notice';
+import { Screen } from '@/core/ui/screen';
+import { SecondaryButton } from '@/core/ui/secondary-button';
+
+import { useDeleteAccount, useSignOut } from './use-account';
+
+export function AccountScreen() {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(makeStyles);
+  const signOut = useSignOut();
+  const deleteAccount = useDeleteAccount();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<ErrorMessage>();
+
+  const run = async (action: () => Promise<void>) => {
+    if (busy) return;
+    setFailure(undefined);
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      setFailure(errorMessage(error));
+      setBusy(false);
+    }
+  };
+
+  if (confirming) {
+    return (
+      <Screen testID="delete-account-screen">
+        <Text accessibilityRole="header" style={styles.title}>
+          {t('account.deleteTitle')}
+        </Text>
+        <Text style={styles.body}>{t('account.deleteBody')}</Text>
+        {failure != null && <ErrorNotice message={failure} />}
+        <SecondaryButton
+          label={t('account.deleteConfirm')}
+          tone="destructive"
+          disabled={busy}
+          onPress={() => void run(deleteAccount)}
+          testID="confirm-delete"
+        />
+        <SecondaryButton
+          label={t('account.deleteKeep')}
+          onPress={() => {
+            setFailure(undefined);
+            setConfirming(false);
+          }}
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen testID="account-screen">
+      <Text accessibilityRole="header" style={styles.title}>
+        {t('account.title')}
+      </Text>
+      <Text style={styles.body}>{t('account.signOutHint')}</Text>
+      {failure != null && <ErrorNotice message={failure} />}
+      <SecondaryButton
+        label={t('account.signOut')}
+        disabled={busy}
+        onPress={() => void run(signOut)}
+      />
+      <SecondaryButton
+        label={t('account.deleteAccount')}
+        tone="destructive"
+        onPress={() => setConfirming(true)}
+      />
+    </Screen>
+  );
+}
+
+const makeStyles = (tokens: Tokens) =>
+  StyleSheet.create({
+    title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
+    body: { ...tokens.type.bodyLarge, color: tokens.color.inkMuted, textAlign: 'auto' },
+  });

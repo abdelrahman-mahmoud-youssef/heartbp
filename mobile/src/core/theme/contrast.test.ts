@@ -24,6 +24,8 @@ const textPairs: [foreground: ColorRole, background: ColorRole, minimum: number]
   ['statusSevere', 'paper', BODY],
   ['statusSevere', 'surface', BODY],
   ['onStatusSevere', 'statusSevere', BODY],
+  ['destructive', 'paper', BODY],
+  ['destructive', 'surface', BODY],
   ['onPrimary', 'emergency', BODY],
   ['emergency', 'emergencyBackground', BODY],
   ['outline', 'paper', LARGE_OR_UI],

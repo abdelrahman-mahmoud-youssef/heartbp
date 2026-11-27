@@ -4,26 +4,9 @@ import { StyleSheet } from 'react-native';
 import i18n from '@/core/i18n/i18n';
 import { light } from '@/core/theme/tokens';
 
+import { physicalStyleKeys } from '../../../../test/layout';
 import { renderApp } from '../../../../test/render-app';
 import { HomeScreen } from './home-screen';
-
-type Node = ReturnType<typeof screen.getByTestId>;
-
-const PHYSICAL_KEYS =
-  /^(left|right|marginLeft|marginRight|paddingLeft|paddingRight|borderLeft\w*|borderRight\w*)$/;
-
-function physicalStyleKeys(root: Node): string[] {
-  const found: string[] = [];
-  const visit = (node: Node) => {
-    for (const prop of ['style', 'contentContainerStyle']) {
-      const style = StyleSheet.flatten(node.props[prop]) ?? {};
-      found.push(...Object.keys(style).filter((key) => PHYSICAL_KEYS.test(key)));
-    }
-    node.children.forEach((child) => typeof child !== 'string' && visit(child));
-  };
-  visit(root);
-  return found;
-}
 
 describe.each([
   ['ar', 'أهلًا بك', 'التطبيق جاهز. لا توجد بيانات محفوظة بعد.'],

@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 
 import i18n from '@/core/i18n/i18n';
 import type { ApiClient } from '@/core/network/api-client';
+import type { SessionManager } from '@/core/network/session';
 import { ServicesProvider, type Services } from '@/core/providers';
 
 import { renderApp } from '../../../test/render-app';
@@ -14,7 +15,12 @@ jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({ useMigrations: jest.fn() 
 const mockedUseMigrations = jest.mocked(useMigrations);
 
 function renderGate(database: Services['database'], retryDatabase = jest.fn()) {
-  const services: Services = { apiClient: {} as ApiClient, database, retryDatabase };
+  const services: Services = {
+    apiClient: {} as ApiClient,
+    session: {} as SessionManager,
+    database,
+    retryDatabase,
+  };
   return renderApp(
     <ServicesProvider value={services}>
       <MigrationGate>

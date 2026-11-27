@@ -1,7 +1,8 @@
 {
   "home": {
     "title": "Welcome",
-    "body": "The app is ready. Nothing is saved yet."
+    "body": "The app is ready. Nothing is saved yet.",
+    "account": "Account"
   },
   "database": {
     "opening": "Preparing your data…",
@@ -14,5 +15,50 @@
   },
   "common": {
     "retry": "Try again"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "We will send a sign-in code to your number on WhatsApp.",
+    "countryLabel": "Country",
+    "changeCountry": "Change country",
+    "countryOption": "{{name}}",
+    "countryOptionWithCode": "{{name}} ({{code}})",
+    "phoneLabel": "Phone number",
+    "phoneHint": "Or type the full number starting with +",
+    "sendCode": "Send code",
+    "phoneRequired": "Type your phone number.",
+    "phoneInvalid": "This number is not right. Check it and try again.",
+    "codeTitle": "Type the code",
+    "codeIntro": "We sent a 6-digit code on WhatsApp to {{phone}}.",
+    "codeLabel": "Sign-in code",
+    "confirm": "Confirm",
+    "codeInvalid": "The code has 6 digits. Check it and try again.",
+    "resendIn_one": "Ask for a new code in {{count}} second",
+    "resendIn_other": "Ask for a new code in {{count}} seconds",
+    "resend": "Send a new code",
+    "codeResent": "We sent a new code.",
+    "changeNumber": "Change number"
+  },
+  "account": {
+    "title": "Account",
+    "signOut": "Sign out",
+    "signOutHint": "Signing out removes your data from this phone. It stays in your account.",
+    "deleteAccount": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your account and all your data will be deleted from our servers and from this phone. This cannot be undone.",
+    "deleteConfirm": "Delete my account",
+    "deleteKeep": "Keep my account"
+  },
+  "apiErrors": {
+    "network": "No internet connection. Check your connection and try again.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "otpInvalid": "That code is not right. Check the WhatsApp message and try again.",
+    "otpExpired": "This code has expired. Ask for a new code.",
+    "otpLocked": "Too many wrong codes. Ask for a new code.",
+    "sessionEnded": "Your session has ended. Sign in again.",
+    "validationFailed": "Some details are not right. Check them and try again.",
+    "serverUnavailable": "The service is not available right now. Try again in a little while.",
+    "unknown": "Something went wrong. Try again.",
+    "reference": "Reference: {{requestId}}"
   }
 }

@@ -11,11 +11,12 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { apiBaseUrl } from '@/core/config';
-import { openAppDatabase, type AppDatabase } from '@/core/db/open-database';
+import { deleteAppDatabase, openAppDatabase, type AppDatabase } from '@/core/db/open-database';
 import { currentLanguage } from '@/core/i18n/i18n';
 import { toLanguage } from '@/core/i18n/language';
 import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
+import { SecureTokenStore, SessionManager, type SessionTokens } from '@/core/network/session';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 
 type DatabaseState =
@@ -25,11 +26,39 @@ type DatabaseState =
 
 export type Services = {
   apiClient: ApiClient;
+  session: SessionManager;
   database: DatabaseState;
   retryDatabase: () => void;
 };
 
+export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
+
+export type SessionControl = {
+  status: SessionStatus;
+  signIn: (tokens: SessionTokens) => Promise<void>;
+  endSession: () => Promise<void>;
+};
+
 const ServicesContext = createContext<Services | null>(null);
+const SessionContext = createContext<SessionControl | null>(null);
+
+export function useSession(): SessionControl {
+  const session = useContext(SessionContext);
+  if (session == null) {
+    throw new Error('useSession must be used inside AppProviders');
+  }
+  return session;
+}
+
+export function SessionProvider({
+  value,
+  children,
+}: {
+  value: SessionControl;
+  children: ReactNode;
+}) {
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
 
 export function useServices(): Services {
   const services = useContext(ServicesContext);
@@ -47,22 +76,55 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [queryClient] = useState(createQueryClient);
   const [apiClient] = useState(() => new ApiClient(apiBaseUrl(), currentLanguage));
+  const [session] = useState(() => new SessionManager(apiClient, new SecureTokenStore()));
   const database = useAppDatabase();
+  const sessionControl = useSessionControl(session, database.reset);
 
   useEffect(connectQueryManagers, []);
 
   const services = useMemo(
-    () => ({ apiClient, database: database.state, retryDatabase: database.retry }),
-    [apiClient, database.state, database.retry],
+    () => ({ apiClient, session, database: database.state, retryDatabase: database.retry }),
+    [apiClient, session, database.state, database.retry],
   );
 
   return (
     <ServicesProvider value={services}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider language={toLanguage(i18n.language)}>{children}</ThemeProvider>
-      </QueryClientProvider>
+      <SessionProvider value={sessionControl}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider language={toLanguage(i18n.language)}>{children}</ThemeProvider>
+        </QueryClientProvider>
+      </SessionProvider>
     </ServicesProvider>
   );
+}
+
+// Ending a session for any reason leaves nothing of the patient on the device.
+function useSessionControl(session: SessionManager, resetDatabase: () => Promise<void>) {
+  const [status, setStatus] = useState<SessionStatus>('loading');
+
+  const endSession = useCallback(async () => {
+    await session.end();
+    await resetDatabase();
+    setStatus('signedOut');
+  }, [session, resetDatabase]);
+
+  useEffect(() => {
+    session.onExpired(() => void endSession());
+    void session.load().then(
+      (signedIn) => setStatus(signedIn ? 'signedIn' : 'signedOut'),
+      () => setStatus('signedOut'),
+    );
+  }, [session, endSession]);
+
+  const signIn = useCallback(
+    async (tokens: SessionTokens) => {
+      await session.begin(tokens);
+      setStatus('signedIn');
+    },
+    [session],
+  );
+
+  return useMemo(() => ({ status, signIn, endSession }), [status, signIn, endSession]);
 }
 
 function useAppDatabase() {
@@ -86,5 +148,12 @@ function useAppDatabase() {
     setAttempt((n) => n + 1);
   }, [state]);
 
-  return { state, retry };
+  const reset = useCallback(async () => {
+    if (state.status === 'ready') state.db.$client.closeSync();
+    setState({ status: 'opening' });
+    await deleteAppDatabase();
+    setAttempt((n) => n + 1);
+  }, [state]);
+
+  return { state, retry, reset };
 }

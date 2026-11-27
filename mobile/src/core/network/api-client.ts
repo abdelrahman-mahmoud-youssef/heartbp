@@ -2,7 +2,7 @@ import type { Language } from '@/core/i18n/language';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-type RequestOptions = { body?: unknown; signal?: AbortSignal };
+type RequestOptions = { body?: unknown; signal?: AbortSignal; token?: string };
 
 const READ_TIMEOUT_MS = 20_000;
 const WRITE_TIMEOUT_MS = 60_000;
@@ -31,6 +31,14 @@ export class ApiFailure extends Error {
   }
 }
 
+// The message names the endpoint only: a payload can hold health data and messages reach logs.
+export class ApiFormatError extends Error {
+  constructor(readonly path: string) {
+    super(`unexpected response shape from ${path}`);
+    this.name = 'ApiFormatError';
+  }
+}
+
 export class NetworkError extends Error {
   constructor(
     readonly path: string,
@@ -52,12 +60,12 @@ export class ApiClient {
     method: Method,
     path: string,
     decode: (body: unknown) => T,
-    { body, signal }: RequestOptions = {},
+    { body, signal, token }: RequestOptions = {},
   ): Promise<T> {
     const attempts = method === 'GET' ? GET_ATTEMPTS : 1;
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.send(method, path, decode, body, signal);
+        return await this.send(method, path, decode, body, signal, token);
       } catch (error) {
         if (attempt >= attempts || signal?.aborted || !isRetryable(error)) throw error;
         await delay(backoffMs(attempt), signal);
@@ -71,6 +79,7 @@ export class ApiClient {
     decode: (body: unknown) => T,
     body: unknown,
     signal: AbortSignal | undefined,
+    token: string | undefined,
   ): Promise<T> {
     signal?.throwIfAborted();
     const controller = new AbortController();
@@ -86,6 +95,7 @@ export class ApiClient {
           Accept: 'application/json',
           'Accept-Language': this.language(),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });

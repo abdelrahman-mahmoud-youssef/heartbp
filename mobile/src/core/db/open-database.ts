@@ -3,7 +3,9 @@ import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { deleteDatabaseSync, openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 
-export type AppDatabase = ExpoSQLiteDatabase & { $client: SQLiteDatabase };
+import * as schema from './schema';
+
+export type AppDatabase = ExpoSQLiteDatabase<typeof schema> & { $client: SQLiteDatabase };
 
 const DATABASE_NAME = 'heartbp.db';
 const KEY_NAME = 'heartbp.databaseKey';
@@ -43,7 +45,7 @@ function openWithKey(keyHex: string): AppDatabase {
     sqlite.closeSync();
     throw error;
   }
-  return drizzle(sqlite);
+  return drizzle(sqlite, { schema });
 }
 
 // Without SQLCipher in the binary, PRAGMA key is silently ignored and data is stored in plain text.
@@ -67,6 +69,13 @@ export function unlock(
 }
 
 let pendingKey: Promise<string> | undefined;
+
+// Sign-out and account deletion: the caller closes the connection first.
+export async function deleteAppDatabase(): Promise<void> {
+  deleteDatabaseSync(DATABASE_NAME);
+  pendingKey = undefined;
+  await SecureStore.deleteItemAsync(KEY_NAME);
+}
 
 function databaseKey(): Promise<string> {
   pendingKey ??= loadOrCreateKey().catch((error: unknown) => {

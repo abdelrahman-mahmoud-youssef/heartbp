@@ -4,6 +4,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/core/i18n/i18n';
 import type { Language } from '@/core/i18n/language';
+import {
+  ServicesProvider,
+  SessionProvider,
+  type Services,
+  type SessionControl,
+} from '@/core/providers';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 
 const safeAreaMetrics = {
@@ -11,11 +17,12 @@ const safeAreaMetrics = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-export async function renderApp(ui: ReactElement, { language }: { language: Language }) {
+type Options = { language: Language; services?: Services; session?: SessionControl };
+
+export async function renderApp(ui: ReactElement, { language, services, session }: Options) {
   await i18n.changeLanguage(language);
-  return render(
-    <SafeAreaProvider initialMetrics={safeAreaMetrics}>
-      <ThemeProvider language={language}>{ui}</ThemeProvider>
-    </SafeAreaProvider>,
-  );
+  let tree = <ThemeProvider language={language}>{ui}</ThemeProvider>;
+  if (session != null) tree = <SessionProvider value={session}>{tree}</SessionProvider>;
+  if (services != null) tree = <ServicesProvider value={services}>{tree}</ServicesProvider>;
+  return render(<SafeAreaProvider initialMetrics={safeAreaMetrics}>{tree}</SafeAreaProvider>);
 }
