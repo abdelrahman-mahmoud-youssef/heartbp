@@ -192,11 +192,17 @@ platform adapters, all created once. Tests pass their own object through `Servic
 The rules are in heartbp-conventions (Data architecture); this is the device side.
 
 - **Push.** Collects the outbox in `seq` order, sends each changed row with its `base_version` in one
-  `POST /v1/sync/push` batch, and applies the response in one transaction: for every row the server
-  accepted, store the returned `version` and delete its outbox entries; for every conflict, replace the
-  local row with the server copy and delete its outbox entries. Pushing the same rows again after a lost
-  response is harmless, because IDs make the push idempotent.
-- **Pull.** `GET /v1/sync/pull?since=<cursor>` page by page. Each page is applied in one transaction
+  `POST /v1/sync/push` batch (`{"changes": [{"entity", "base_version", "row"}]}`, entities `medication`,
+  `medication_schedule`, `dose_event`, at most 500), and applies the response in one transaction. Each
+  result carries the `id` that was sent and a `status`:
+  - `applied`: store the returned row (its `version`) and delete the row's outbox entries.
+  - `conflict`: replace the local row with the returned server copy and delete its outbox entries.
+  - `rejected` with a `code` (`not_found`, `slot_immutable`): set `failed_code` and keep the entries.
+  A dose event whose slot the server already holds under another ID comes back with the stored row's
+  `id`: the device replaces its row with that one. Pushing the same rows again after a lost response is
+  harmless: the server answers `conflict` with the rows it already stored.
+- **Pull.** `GET /v1/sync/pull?since=<cursor>` page by page (`{"changes": [{"entity", "row"}],
+  "next_cursor", "has_more"}`, 500 rows a page). Each page is applied in one transaction
   (upsert by ID, tombstones set `deleted_at`), and the stored cursor advances in that same transaction,
   so a crash mid-pull never skips changes. A pulled row never writes to the outbox. A local row that
   still has outbox entries is kept and pushed again on the next run; the server then decides with the

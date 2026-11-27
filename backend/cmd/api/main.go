@@ -21,6 +21,7 @@ import (
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/httpx"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/jobs"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/logging"
+	medsync "github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/sync"
 )
 
 // Railway sends SIGKILL right after SIGTERM unless RAILWAY_DEPLOYMENT_DRAINING_SECONDS is set.
@@ -68,7 +69,9 @@ func run(logger *slog.Logger) error {
 	authService := auth.NewService(pool, riverClient, cfg.Auth, cfg.OTPKey, time.Now)
 	mux := http.NewServeMux()
 	health.NewHandler(pool, logger).Register(mux)
-	auth.NewHandler(authService, logger).Register(mux)
+	authHandler := auth.NewHandler(authService, logger)
+	authHandler.Register(mux)
+	medsync.NewHandler(medsync.NewService(pool, cfg.Sync, time.Now), authHandler, logger).Register(mux)
 	server := httpx.NewServer(":"+cfg.Port, httpx.NewHandler(mux, logger), logger)
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", server.Addr)

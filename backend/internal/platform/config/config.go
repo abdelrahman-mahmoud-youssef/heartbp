@@ -18,6 +18,7 @@ type Config struct {
 	OTPKey   []byte
 	Sender   Sender
 	Auth     AuthLimits
+	Sync     SyncLimits
 }
 
 type Sender struct {
@@ -59,6 +60,15 @@ func DefaultAuthLimits() AuthLimits {
 	}
 }
 
+type SyncLimits struct {
+	MaxPushChanges int
+	PullPageSize   int32
+}
+
+func DefaultSyncLimits() SyncLimits {
+	return SyncLimits{MaxPushChanges: 500, PullPageSize: 500}
+}
+
 const (
 	EnvDevelopment = "development"
 	EnvStaging     = "staging"
@@ -70,7 +80,7 @@ const (
 
 // Error messages name the variable only: values can hold credentials.
 func Load() (Config, error) {
-	cfg := Config{Auth: DefaultAuthLimits()}
+	cfg := Config{Auth: DefaultAuthLimits(), Sync: DefaultSyncLimits()}
 	var errs []error
 	add := func(err error) {
 		if err != nil {

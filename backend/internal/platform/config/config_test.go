@@ -137,7 +137,7 @@ func TestLoad(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Load() error = %v", err)
 				}
-				if cfg.Database == nil || len(cfg.OTPKey) != 32 || cfg.Auth != DefaultAuthLimits() {
+				if cfg.Database == nil || len(cfg.OTPKey) != 32 || cfg.Auth != DefaultAuthLimits() || cfg.Sync != DefaultSyncLimits() {
 					t.Fatalf("Load() = %+v", cfg)
 				}
 				return

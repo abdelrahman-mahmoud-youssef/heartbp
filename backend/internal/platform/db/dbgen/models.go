@@ -67,6 +67,51 @@ type AccessToken struct {
 	ExpiresAt time.Time
 }
 
+type DoseEvent struct {
+	ID             uuid.UUID
+	PatientID      uuid.UUID
+	MedicationID   uuid.UUID
+	ScheduleID     uuid.UUID
+	ScheduledLocal string
+	ScheduledAt    time.Time
+	Status         string
+	ActedAt        *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	DeletedAt      *time.Time
+	Version        int64
+	ChangeSeq      int64
+}
+
+type Medication struct {
+	ID           uuid.UUID
+	PatientID    uuid.UUID
+	Name         string
+	DoseText     string
+	Instructions *string
+	StartDate    time.Time
+	EndDate      *time.Time
+	Active       bool
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    *time.Time
+	Version      int64
+	ChangeSeq    int64
+}
+
+type MedicationSchedule struct {
+	ID           uuid.UUID
+	PatientID    uuid.UUID
+	MedicationID uuid.UUID
+	TimeOfDay    string
+	Weekdays     int16
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    *time.Time
+	Version      int64
+	ChangeSeq    int64
+}
+
 type OtpChallenge struct {
 	ID         uuid.UUID
 	PhoneE164  string
