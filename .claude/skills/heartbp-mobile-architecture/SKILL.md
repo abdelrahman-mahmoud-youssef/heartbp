@@ -1,6 +1,6 @@
 ---
 name: heartbp-mobile-architecture
-description: Structure and rules for the HeartBP mobile app in mobile/ (Expo SDK 58, React Native, TypeScript strict) — feature-first folders, expo-router routes and guards, server data with TanStack Query, offline-first local storage with expo-sqlite and Drizzle plus a sync outbox, Arabic-first i18n and native RTL, EAS development builds, platform permissions (exact-alarm medication reminders, HealthKit/Health Connect, Bluetooth cuffs, emergency location and calling) and Jest testing. Use for any TypeScript/React Native work under mobile/ that is not purely visual styling, including builds, SDK upgrades and store releases. Supersedes expo-project-structure, expo-router, expo-data-fetching, expo-dev-client, expo-upgrade, eas-app-stores and react-native-best-practices where they conflict (rulings in heartbp-conventions). For a new screen load heartbp-ui-design too (it owns colors, type, spacing and screen design). Load heartbp-clinical-safety too when the work touches readings, targets, symptoms, alerts, notifications or the emergency flow.
+description: Structure and rules for the HeartBP mobile app in mobile/ (Expo SDK 58, React Native, TypeScript strict) — feature-first folders, expo-router routes and guards, server data with TanStack Query, an encrypted local copy (expo-sqlite, Drizzle) synced with the server through an outbox, Arabic-first i18n and native RTL, EAS development builds, platform permissions (exact-alarm medication reminders, HealthKit/Health Connect, Bluetooth cuffs, emergency location and calling) and Jest testing. Use for any TypeScript/React Native work under mobile/ that is not purely visual styling, including builds, SDK upgrades and store releases. Supersedes expo-project-structure, expo-router, expo-data-fetching, expo-dev-client, expo-upgrade, eas-app-stores and react-native-best-practices where they conflict (rulings in heartbp-conventions). For a new screen load heartbp-ui-design too (it owns colors, type, spacing and screen design). Load heartbp-clinical-safety too when the work touches readings, targets, symptoms, alerts, notifications or the emergency flow.
 ---
 
 # HeartBP mobile architecture
@@ -27,7 +27,7 @@ one light token set (heartbp-ui-design).
 | expo-constants, expo-linking, expo-splash-screen, expo-status-bar | 58.x | MIT | expo-router peers, splash, status bar |
 | expo-dev-client | 58.x | MIT | EAS development builds |
 | expo-build-properties | 58.x | MIT | `minSdkVersion: 26` |
-| expo-sqlite | 58.x | MIT | local database (source of truth), built with SQLCipher (`useSQLCipher: true`), and `expo-sqlite/kv-store` for small settings |
+| expo-sqlite | 58.x | MIT | encrypted local copy of the patient's server data, built with SQLCipher (`useSQLCipher: true`), and `expo-sqlite/kv-store` for small settings |
 | expo-crypto | 58.x | MIT | random bytes for the database key and for UUIDv7 |
 | uuid | 14.x | MIT | `v7()` for device-generated IDs, fed with expo-crypto bytes |
 | drizzle-orm / drizzle-kit | 0.45.x / 0.31.x | Apache-2.0 / MIT | typed schema, queries, migrations |
@@ -131,7 +131,7 @@ A feature imports another feature only through its `domain/` types or a hook it 
 
 | Need | Tool |
 |---|---|
-| Data the patient creates or the app must show offline (readings, doses, schedules, targets, symptoms, contacts) | Drizzle on expo-sqlite; repositories expose queries, hooks wrap them in `useLiveQuery` |
+| Patient data, read from the local copy of the server's data (readings, doses, schedules, targets, symptoms, contacts) | Drizzle on expo-sqlite; repositories expose queries, hooks wrap them in `useLiveQuery` |
 | Online-only server reads (education articles, doctor search, sharing status) | TanStack Query hooks, one `queryKeys` factory |
 | App-wide state (session, locale, onboarding done) | one React context each, in `core/providers.tsx` |
 | Screen state | `useState` / `useReducer` in the screen |
@@ -151,30 +151,42 @@ A feature imports another feature only through its `domain/` types or a hook it 
 - SecureStore holds the access and refresh tokens and the database key, nothing else. User and profile objects go in
   SQLite: some iOS releases reject SecureStore values above about 2 KB.
 
-## Offline-first
+## Data, sync and offline
 
-SQLite is the source of truth for every screen. The UI reads the database and never waits on the
-network to show data. The database is encrypted with SQLCipher from the first launch, with a key kept
-in expo-secure-store (setup in the state-and-data reference).
+**The server is the source of truth** (heartbp-conventions, Data architecture). The Go API and Postgres
+hold all patient data, tied to the patient's account. The phone keeps an encrypted local copy (SQLCipher,
+key in expo-secure-store; setup in the state-and-data reference) for offline reads and for reminders,
+plus an outbox of local changes. Screens read the local copy and never wait on the network to show
+data.
 
-1. **Write locally first.** A user action writes the row and a `sync_outbox` row in one Drizzle
-   transaction. `useLiveQuery` re-renders the screen from the database.
-2. **Sync queue.** `SyncEngine` in `core/network` drains `sync_outbox` in order on app start, on
-   return to foreground, after each local write and after a failure with exponential backoff. Each entry
-   is sent with its device-generated UUIDv7 as the idempotency key, so a retry never duplicates a
-   record. Only one run at a time.
-3. **Conflict policy:**
-   - Readings, symptom logs and dose confirmations are append-only facts created on the device. They
-     never conflict. The server keeps the first copy of each UUID and answers 409 `already_exists` to
-     a repeat, which sync treats as success.
-   - Medication schedules: the server copy wins (newer server `updated_at`). The app pulls it and
-     reschedules reminders.
-   - Doctor targets and doctor-authored data are server-owned and read-only on the device.
-4. Pull uses a per-table `updated_since` cursor stored in SQLite.
+1. **Write locally first.** A user action writes the row and an outbox row in one Drizzle transaction.
+   `useLiveQuery` re-renders the screen from the local copy.
+2. **Push, then pull.** `SyncEngine` in `core/network` pushes the outbox, then pulls, on app open, on
+   return to the foreground, after a local change once online, and on reconnect. A pull also follows
+   every push. Only one run at a time; failures retry with exponential backoff.
+3. **Sync rules** (the same on both sides; the server enforces them):
+   - IDs are client-generated UUIDv7, so a repeated push of the same row is idempotent.
+   - Every row carries the server's `version`. A push sends each changed row with the version it was
+     based on (0 for a new row). If the server row has moved on, that is a conflict: the server copy
+     wins and comes back in the response, and the app replaces its local row with it.
+   - The one exception is dose status: `taken` or `skipped` always beats `pending` or `missed`, in
+     either direction.
+   - Deletes are soft (`deleted_at`), so deletions travel as tombstones.
+   - The server assigns a monotonic change cursor to every change. A pull asks for all changes since
+     the stored cursor, page by page, and stores the new cursor only after the page is applied.
+   - Server copies replace local rows. A pulled row never creates an outbox entry.
+4. **Dose events.** Pending dose rows for future times are a projection of the schedules, rebuilt on the
+   device by the reminder scheduler. A dose event is pushed only once it is a fact: taken, skipped or
+   missed. Its server identity is the pair (medication, scheduled local time), so two devices that
+   projected the same dose under different IDs converge on the server's row.
+5. **Reminders are always scheduled from the local copy**, never fetched at reminder time, and the
+   rolling window is refilled after every pull.
+6. **Sign-out** deletes the local database file, its SecureStore key and the outbox, so nothing of the
+   patient stays on the device. Account deletion does the same after the server confirms.
 
-Why not Qistak's approach (the TanStack Query cache persisted and encrypted on the device): that suits
-screens that mirror the server. Here the device creates the records, must keep them while offline for
-days, and must evaluate them for the emergency flow, so they need real tables, queries and migrations.
+Why a local copy at all, and not just a cache (Qistak persists its TanStack Query cache): the patient
+must see and act on doses and reminders while offline for days, and the emergency flow cannot wait for
+the network, so the copy needs real tables, queries and migrations.
 
 Code shapes are in the state-and-data reference.
 

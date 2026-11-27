@@ -40,12 +40,14 @@ export const syncOutbox = sqliteTable('sync_outbox', {
   seq: integer('seq').primaryKey({ autoIncrement: true }),
   entity: text('entity').notNull(),
   entityId: text('entity_id').notNull(),
-  operation: text('operation', { enum: ['create', 'update', 'delete'] }).notNull(),
-  payload: text('payload').notNull(),
-  attempts: integer('attempts').notNull().default(0),
+  baseVersion: integer('base_version').notNull(),
   failedCode: text('failed_code'),
 });
 ```
+
+Every synced table also has `version` (the server's version of the row, 0 until the server has it),
+`updated_at` and `deleted_at`. The outbox records which row changed and the version it was based on;
+the push sends the row as it is at push time, so several local edits to one row become one push.
 
 IDs are UUIDv7 generated on the device (time-ordered, so they also sort by creation). They double as
 the server's idempotency key. They are created by one function, `newId()` in `core/db/ids.ts`:
@@ -134,12 +136,7 @@ export class ReadingsRepository {
     const reading = { ...input, id: this.newId() };
     this.db.transaction((tx) => {
       tx.insert(readings).values(toRow(reading)).run();
-      tx.insert(syncOutbox).values({
-        entity: 'reading',
-        entityId: reading.id,
-        operation: 'create',
-        payload: JSON.stringify(toDto(reading)),
-      }).run();
+      tx.insert(syncOutbox).values({ entity: 'reading', entityId: reading.id, baseVersion: 0 }).run();
     });
     return reading;
   }
@@ -192,26 +189,37 @@ platform adapters, all created once. Tests pass their own object through `Servic
 
 ## Sync engine
 
-- Drains `sync_outbox` ordered by `seq`. On success it deletes the row.
+The rules are in heartbp-conventions (Data architecture); this is the device side.
+
+- **Push.** Collects the outbox in `seq` order, sends each changed row with its `base_version` in one
+  `POST /v1/sync/push` batch, and applies the response in one transaction: for every row the server
+  accepted, store the returned `version` and delete its outbox entries; for every conflict, replace the
+  local row with the server copy and delete its outbox entries. Pushing the same rows again after a lost
+  response is harmless, because IDs make the push idempotent.
+- **Pull.** `GET /v1/sync/pull?since=<cursor>` page by page. Each page is applied in one transaction
+  (upsert by ID, tombstones set `deleted_at`), and the stored cursor advances in that same transaction,
+  so a crash mid-pull never skips changes. A pulled row never writes to the outbox. A local row that
+  still has outbox entries is kept and pushed again on the next run; the server then decides with the
+  conflict rules.
+- After every pull the reminder scheduler refills the window from the local copy.
 
   | Response | Action |
   |---|---|
-  | 2xx | delete the outbox row |
-  | 409 with `code == already_exists` | delete the row, because the server already has this UUID |
-  | 409 with any other code | mark failed, then pull and resolve with the conflict policy |
+  | 2xx | apply as above |
   | 401 | refresh the session once and retry. If that fails, stop and ask the patient to sign in |
   | 429, 5xx, timeout, no network | stop the run and retry later with backoff |
-  | other 4xx | set `failed_code`, keep the row, and show it in a settings screen |
+  | other 4xx on push | set `failed_code` on the outbox rows, keep them, and show them on the sync status screen |
 
   A failed row is never dropped silently. It does not block rows for other records. Later rows for the
   same `entity_id` wait behind it, because they may depend on it.
-- Pull runs after push. It upserts server-owned tables (targets, schedules) and advances the stored
-  `updated_since` cursor. When medication schedules change, reminders are rescheduled.
 - One class with one `run(): Promise<void>`, guarded so only one run is active. `kick()` starts a run if
-  none is active. No background fetch task until a measured need exists.
+  none is active, or asks the active run to go once more. No background fetch task until a measured need
+  exists.
 - A refresh failure caused by the network is not a sign-out. Only a 401 or 403 from the refresh call
   ends the session. (KeepComing's refresh cleared the session on any error, network failures included;
   that is not reused.)
+- **Sign-out** closes the database, deletes the database file (`deleteDatabaseSync`) and its key from
+  SecureStore, and deletes the tokens. The outbox lives in the same file, so it goes with it.
 
 ## API client
 
@@ -277,6 +285,6 @@ test('records a reading and queues it for sync', () => {
   repo.record(validReading);
 
   expect(db.select().from(readings).all()).toHaveLength(1);
-  expect(db.select().from(syncOutbox).all()).toEqual([expect.objectContaining({ entityId: fixedId, operation: 'create' })]);
+  expect(db.select().from(syncOutbox).all()).toEqual([expect.objectContaining({ entityId: fixedId, baseVersion: 0 })]);
 });
 ```

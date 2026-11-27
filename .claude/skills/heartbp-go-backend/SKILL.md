@@ -1,6 +1,6 @@
 ---
 name: heartbp-go-backend
-description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Expo app (heartbp-mobile-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
+description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, phone sign-in with WhatsApp codes, the sync API (Postgres is the source of truth for patient data), the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Expo app (heartbp-mobile-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
 ---
 
 # HeartBP Go backend
@@ -15,7 +15,7 @@ backend/
 ├── cmd/api/main.go             wiring only: config, pool, migrations, River, server, shutdown
 ├── internal/
 │   ├── health/                 GET /healthz (liveness) and GET /readyz (database ping)
-│   ├── patients/  readings/  medications/  alerts/  emergency/  doctors/
+│   ├── auth/  sync/  patients/  readings/  medications/  alerts/  emergency/  doctors/
 │   │   ├── <domain>.go         domain types and errors
 │   │   ├── service.go          business logic
 │   │   ├── repository.go       wraps the generated queries, maps rows to domain types
@@ -163,6 +163,53 @@ err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
   only prevents duplicate inserts. It does not stop a job from running twice after a retry.
 - Emergency fan-out jobs go on their own queue so a backlog of reminders cannot delay them, and set an
   explicit `MaxAttempts` with a short `NextRetry`, so a stale emergency message is never sent late.
+
+## Patient data and sync
+
+Postgres is the source of truth for all patient data, tied to the patient's account (heartbp-conventions,
+Data architecture). The phone holds an encrypted copy and syncs it through two endpoints.
+
+- Every patient table has `patient_id`, a client-generated UUIDv7 primary key, `version` (incremented
+  on every change), `updated_at`, `deleted_at` (soft delete, so tombstones sync) and `change_seq`, set
+  from one Postgres sequence on every insert or update. `change_seq` is the pull cursor: it only grows,
+  across all tables.
+- **Every query is scoped by the patient ID from the access token.** The patient ID never comes from
+  the request body or URL. A row whose ID exists for another patient is treated as not found, never
+  overwritten.
+- `POST /v1/sync/push`: a batch of rows, each with the `base_version` it was edited from (0 for new).
+  Idempotent by ID. If the stored `version` equals the base, the row is applied and gets the next
+  version. If not, that is a conflict: the stored row wins and is returned in the response. Exception:
+  a dose event's status `taken` or `skipped` always beats a stored `pending` or `missed`.
+- Dose events are unique on `(patient_id, medication_id, scheduled_local)`. A pushed dose event whose
+  pair already exists under another ID is merged into the stored row (status rule above), and the stored
+  row is returned so the device adopts its ID.
+- `GET /v1/sync/pull?since=<cursor>`: every row of the patient with `change_seq` greater than the
+  cursor, tombstones included, ordered by `change_seq`, one page at a time, with the next cursor.
+- Validation happens once in the push decoder: required fields, enum values and length limits on free
+  text. Dose text is stored exactly as entered.
+
+## Sign-in
+
+Patients sign in with a phone number and a one-time code sent as a WhatsApp authentication template
+through the Meta WhatsApp Cloud API (heartbp-conventions, Sign-in).
+
+- `POST /v1/auth/otp/request`: normalizes the number to E.164, applies rate limits per phone number
+  and per client IP (stored in Postgres so they survive restarts), stores only an HMAC-SHA256 of the
+  6-digit code under a server secret, with its expiry and an attempt counter, and enqueues the send as a
+  River job in the same transaction. The response is identical whether or not the number is registered.
+- `POST /v1/auth/otp/verify`: constant-time comparison, the code locks after a fixed number of failed
+  attempts, and success creates the patient if new and issues a short-lived access token and a rotating
+  refresh token.
+- Refresh tokens are stored hashed. Each refresh rotates the token. Reusing an already-rotated refresh
+  token revokes the whole token family.
+- `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `DELETE /v1/me`, which deletes the patient's
+  account, all their data and all their tokens. In-app account deletion is required.
+- Code lifetime, attempt limit, rate windows and token lifetimes live in one config block with
+  defaults.
+- Code senders: the WhatsApp Cloud API sender, tested against an `httptest` fake of the Graph API, and a
+  development sender that writes the code to the server console. Config refuses to start with the
+  development sender unless `APP_ENV` is `development`.
+- Logs never contain phone numbers, codes or tokens. Only IDs.
 
 ## Design patterns in this service
 

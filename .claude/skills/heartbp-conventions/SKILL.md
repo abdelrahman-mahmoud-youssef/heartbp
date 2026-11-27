@@ -22,13 +22,36 @@ the `heartbp-*` rule wins.
 
 | Area | Decision |
 |---|---|
-| Mobile | Expo SDK 58 (React Native, TypeScript strict) on EAS development builds, expo-router, expo-sqlite with Drizzle (offline-first), TanStack Query for online-only reads, i18next with native RTL, expo-notifications, @kingstinct/react-native-healthkit and react-native-health-connect (behind one adapter), react-native-ble-manager (Bluetooth cuffs, behind one adapter), Jest with jest-expo and React Native Testing Library. Versions, licenses and sources: heartbp-mobile-architecture |
+| Mobile | Expo SDK 58 (React Native, TypeScript strict) on EAS development builds, expo-router, expo-sqlite with Drizzle as the encrypted local copy of server data, TanStack Query for online-only reads, i18next with native RTL, expo-notifications, @kingstinct/react-native-healthkit and react-native-health-connect (behind one adapter), react-native-ble-manager (Bluetooth cuffs, behind one adapter), Jest with jest-expo and React Native Testing Library. Versions, licenses and sources: heartbp-mobile-architecture |
 | Backend | Go, `net/http` ServeMux (the brief allowed chi; ServeMux was chosen, and chi needs the user's approval), PostgreSQL via pgx and sqlc, goose, River on the same Postgres (no Redis), log/slog, SSE for live doctor alerts |
 | Hosting | Railway with Railpack, private networking to Postgres |
 
 **Go UUIDs (decided).** The backend uses the Go 1.27 standard library `uuid` package, with
 `uuid.NewV7()` for database keys. `github.com/google/uuid` is not added. pgx v5.13 handles the standard
 type without a custom codec. heartbp-go-backend records the sqlc mapping and how it was verified.
+
+**Data architecture (decided 2026-11-27).** The server is the source of truth. The Go API and Postgres
+hold all patient data, tied to the patient's account. The phone keeps an encrypted local copy (SQLCipher)
+for offline reads and for reminders, plus an outbox of local changes that uploads when online. The app
+pulls server changes on app open, on return to the foreground and after every push. Sync rules, the
+same on both sides:
+- IDs are client-generated UUIDv7, so pushes are idempotent.
+- The server assigns a monotonic change cursor to every change, and a pull asks for the changes since
+  the last cursor it applied.
+- Deletes are soft (`deleted_at`), so tombstones sync.
+- Each pushed row carries the version it was based on. If the server row has moved on, that is a
+  conflict: the server copy wins and is returned to the device. The one exception is dose status:
+  `taken` or `skipped` always beats `pending` or `missed`.
+- A dose event is identified on the server by its medication and scheduled local time, so two devices
+  that projected the same dose converge on one row.
+- Local notifications are always scheduled from the local copy, never fetched at reminder time.
+- On sign-out, the local database, its key and the outbox are deleted from the device.
+heartbp-go-backend and heartbp-mobile-architecture hold each side's details.
+
+**Sign-in (decided 2026-11-27).** Patients sign in with their phone number and a one-time code delivered
+as a WhatsApp authentication template through the Meta WhatsApp Cloud API. In-app account deletion is
+required: it deletes the account and all of the patient's data on the server, then everything on the
+device. How doctors sign in is decided with the doctor features.
 
 **Mobile decisions (decided 2026-11-25).**
 - **UUIDv7 on the device:** `uuid` 14.x (MIT, `v7()`). React Native has no global
@@ -57,7 +80,6 @@ type without a custom codec. heartbp-go-backend records the sqlc mapping and how
 - Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
   attempts and send window.
 - Whether Arabic text shows Western or Arabic-Indic digits.
-- Authentication for patients and doctors.
 - SMS or voice provider for the server-side emergency fan-out.
 - Data provider for "nearest suitable hospital".
 - Which clinical default category set applies (see heartbp-clinical-safety).
@@ -206,7 +228,7 @@ flags or configuration for needs that do not exist yet.
 | expo-router | expo-router API: layouts, groups, Stack, modals, headers | heartbp-mobile-architecture (guards, emergency route) and heartbp-ui-design (no glass, no context menus) |
 | expo-native-ui | native components and platform behaviour | heartbp-ui-design (tokens, banned looks) |
 | expo-design-system | token and component technique | heartbp-ui-design |
-| expo-data-fetching | fetch, TanStack Query and SecureStore API detail | heartbp-mobile-architecture (offline-first, API client) |
+| expo-data-fetching | fetch, TanStack Query and SecureStore API detail | heartbp-mobile-architecture (local copy and sync, API client) |
 | expo-dev-client | how development builds work | heartbp-mobile-architecture; builds only when asked |
 | eas-app-stores | eas.json, signing, store submission steps | this skill: never build in the cloud or submit unless asked |
 | expo-upgrade | SDK upgrade steps when an upgrade is the task | this skill: never upgrade as a side effect |
