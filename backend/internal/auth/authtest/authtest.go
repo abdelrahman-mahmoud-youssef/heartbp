@@ -53,6 +53,23 @@ func (c console) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+type logBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *logBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *logBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
 type Harness struct {
 	Pool    *pgxpool.Pool
 	Mux     *http.ServeMux
@@ -60,28 +77,45 @@ type Harness struct {
 	Auth    *auth.Handler
 	Clock   *Clock
 	Limits  config.AuthLimits
+	Key     []byte
 	codes   <-chan string
+	logs    *logBuffer
 }
+
+func (h *Harness) Logs() string { return h.logs.String() }
 
 // The development sender's console output is read back, so tests exercise the real sender.
 func New(t *testing.T) *Harness {
 	t.Helper()
+	return NewWithLimits(t, config.DefaultAuthLimits())
+}
+
+func NewWithLimits(t *testing.T, limits config.AuthLimits) *Harness {
+	t.Helper()
 	codes := make(chan string, 16)
-	return NewWithSender(t, auth.ConsoleSender{Out: console{codes}}, codes)
+	return build(t, auth.ConsoleSender{Out: console{codes}}, codes, limits)
 }
 
 // codes receives each code the sender delivers.
 func NewWithSender(t *testing.T, sender auth.CodeSender, codes <-chan string) *Harness {
 	t.Helper()
+	return build(t, sender, codes, config.DefaultAuthLimits())
+}
+
+func build(t *testing.T, sender auth.CodeSender, codes <-chan string, limits config.AuthLimits) *Harness {
+	t.Helper()
 	pool := dbtest.NewPool(t)
-	logger := slog.New(slog.DiscardHandler)
-	clock := &Clock{now: time.Now().UTC().Truncate(time.Microsecond)}
-	limits := config.DefaultAuthLimits()
+	logs := &logBuffer{}
+	logger := slog.New(slog.NewJSONHandler(logs, nil))
+	clock := &Clock{now: time.Now()}
 	key := bytes.Repeat([]byte{7}, 32)
 
 	workers := river.NewWorkers()
-	auth.RegisterWorkers(workers, auth.NewSendCodeWorker(pool, sender, limits, key, clock.Now))
-	client, err := jobs.New(pool, logger, workers)
+	auth.RegisterWorkers(workers,
+		auth.NewSendCodeWorker(pool, sender, limits, key, clock.Now),
+		auth.NewPurgeWorker(pool, limits, clock.Now, logger),
+	)
+	client, err := jobs.New(pool, logger, workers, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,9 +129,9 @@ func NewWithSender(t *testing.T, sender auth.CodeSender, codes <-chan string) *H
 	})
 
 	mux := http.NewServeMux()
-	handler := auth.NewHandler(auth.NewService(pool, client, limits, key, clock.Now), logger)
+	handler := auth.NewHandler(auth.NewService(pool, client, limits, key, clock.Now, logger), logger)
 	handler.Register(mux)
-	return &Harness{Pool: pool, Mux: mux, Handler: httpx.NewHandler(mux, logger), Auth: handler, Clock: clock, Limits: limits, codes: codes}
+	return &Harness{Pool: pool, Mux: mux, Handler: httpx.NewHandler(mux, logger), Auth: handler, Clock: clock, Limits: limits, Key: key, codes: codes, logs: logs}
 }
 
 func (h *Harness) Code(t *testing.T) string {

@@ -98,6 +98,9 @@ func TestRefreshOutcome(t *testing.T) {
 	now := time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
 	earlier, later := now.Add(-time.Minute), now.Add(time.Hour)
 
+	grace := config.DefaultAuthLimits().RefreshReuseGrace
+	halfway, justInside, justOutside := now.Add(-grace/2), now.Add(-grace), now.Add(-grace-time.Second)
+
 	tests := []struct {
 		name              string
 		usedAt, revokedAt *time.Time
@@ -105,7 +108,10 @@ func TestRefreshOutcome(t *testing.T) {
 		want              refreshOutcome
 	}{
 		{"fresh token rotates", nil, nil, later, refreshRotate},
-		{"used token is reuse", &earlier, nil, later, refreshReused},
+		{"used within the grace window is replayed", &halfway, nil, later, refreshReplayed},
+		{"used within the window but expired is rejected", &halfway, nil, now, refreshRejected},
+		{"used exactly at the end of the window is replayed", &justInside, nil, later, refreshReplayed},
+		{"used before the window is reuse", &justOutside, nil, later, refreshReused},
 		{"revoked family is rejected", nil, &earlier, later, refreshRejected},
 		{"used token of a revoked family is rejected", &earlier, &earlier, later, refreshRejected},
 		{"expired token is rejected", nil, nil, now, refreshRejected},
@@ -113,10 +119,47 @@ func TestRefreshOutcome(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := refreshOutcomeFor(tc.usedAt, tc.revokedAt, tc.expiresAt, now); got != tc.want {
+			if got := refreshOutcomeFor(tc.usedAt, tc.revokedAt, tc.expiresAt, now, grace); got != tc.want {
 				t.Errorf("outcome = %d, want %d", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestSuccessorTokensNeedTheSeed(t *testing.T) {
+	seed, otherSeed := newSeed(), newSeed()
+	refresh, access := successorTokens(testKey, seed, "token-a")
+	again, accessAgain := successorTokens(testKey, seed, "token-a")
+	withoutSeed, _ := successorTokens(testKey, nil, "token-a")
+	other, _ := successorTokens(testKey, otherSeed, "token-a")
+	otherToken, _ := successorTokens(testKey, seed, "token-b")
+	otherKey, _ := successorTokens([]byte(strings.Repeat("x", 32)), seed, "token-a")
+
+	if refresh != again || access != accessAgain {
+		t.Error("the same seed and token derived different successors")
+	}
+	for name, v := range map[string]string{"access": access, "no seed": withoutSeed, "other seed": other, "other token": otherToken, "other key": otherKey} {
+		if v == refresh {
+			t.Errorf("%s gives the same successor", name)
+		}
+	}
+	if len(refresh) < 43 {
+		t.Errorf("successor %q is short", refresh)
+	}
+}
+
+func TestRateLimitAddressGroupsIPv6ByPrefix(t *testing.T) {
+	tests := map[string]string{
+		"203.0.113.9":          "203.0.113.9",
+		"2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff::1": "2001:db8:1:2::/64",
+		"::ffff:203.0.113.9":   "::ffff:203.0.113.9",
+		"not-an-address":       "not-an-address",
+	}
+	for in, want := range tests {
+		if got := rateLimitAddress(in); got != want {
+			t.Errorf("rateLimitAddress(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 

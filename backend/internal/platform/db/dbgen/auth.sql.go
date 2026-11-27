@@ -36,6 +36,18 @@ func (q *Queries) AuthenticateAccessToken(ctx context.Context, arg AuthenticateA
 	return i, err
 }
 
+const clearSuccessorSeeds = `-- name: ClearSuccessorSeeds :execrows
+UPDATE refresh_tokens SET successor_seed = NULL WHERE successor_seed IS NOT NULL AND used_at < $1
+`
+
+func (q *Queries) ClearSuccessorSeeds(ctx context.Context, usedAt *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, clearSuccessorSeeds, usedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const closeOlderChallenges = `-- name: CloseOlderChallenges :exec
 UPDATE otp_challenges SET consumed_at = $3
 WHERE phone_hash = $1 AND created_at < $2 AND consumed_at IS NULL
@@ -98,6 +110,37 @@ func (q *Queries) CountChallengesByPhoneSince(ctx context.Context, arg CountChal
 	return count, err
 }
 
+const countChallengesSince = `-- name: CountChallengesSince :one
+SELECT count(*) FROM otp_challenges WHERE created_at > $1
+`
+
+func (q *Queries) CountChallengesSince(ctx context.Context, createdAt time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, countChallengesSince, createdAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteExpiredChallenges = `-- name: DeleteExpiredChallenges :execrows
+DELETE FROM otp_challenges
+WHERE phone_e164 IS NOT NULL
+  AND ((expires_at IS NOT NULL AND expires_at < $1)
+    OR (expires_at IS NULL AND created_at < $2))
+`
+
+type DeleteExpiredChallengesParams struct {
+	ExpiredBefore       *time.Time
+	UnsentCreatedBefore time.Time
+}
+
+func (q *Queries) DeleteExpiredChallenges(ctx context.Context, arg DeleteExpiredChallengesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredChallenges, arg.ExpiredBefore, arg.UnsentCreatedBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteFamilyAccessTokens = `-- name: DeleteFamilyAccessTokens :exec
 DELETE FROM access_tokens WHERE family_id = $1
 `
@@ -114,6 +157,29 @@ DELETE FROM patients WHERE id = $1
 func (q *Queries) DeletePatient(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deletePatient, id)
 	return err
+}
+
+const deleteScrubbedChallenges = `-- name: DeleteScrubbedChallenges :execrows
+DELETE FROM otp_challenges WHERE phone_e164 IS NULL AND created_at < $1
+`
+
+func (q *Queries) DeleteScrubbedChallenges(ctx context.Context, createdAt time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteScrubbedChallenges, createdAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getAccessTokenExpiry = `-- name: GetAccessTokenExpiry :one
+SELECT expires_at FROM access_tokens WHERE token_hash = $1
+`
+
+func (q *Queries) GetAccessTokenExpiry(ctx context.Context, tokenHash []byte) (time.Time, error) {
+	row := q.db.QueryRow(ctx, getAccessTokenExpiry, tokenHash)
+	var expires_at time.Time
+	err := row.Scan(&expires_at)
+	return expires_at, err
 }
 
 const getChallengeForSend = `-- name: GetChallengeForSend :one
@@ -151,7 +217,7 @@ func (q *Queries) GetPatientPhone(ctx context.Context, id uuid.UUID) (string, er
 }
 
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
-SELECT r.family_id, r.expires_at, r.used_at, f.patient_id, f.revoked_at
+SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.revoked_at
 FROM refresh_tokens r
 JOIN token_families f ON f.id = r.family_id
 WHERE r.token_hash = $1
@@ -159,11 +225,12 @@ FOR UPDATE OF r, f
 `
 
 type GetRefreshTokenForUpdateRow struct {
-	FamilyID  uuid.UUID
-	ExpiresAt time.Time
-	UsedAt    *time.Time
-	PatientID uuid.UUID
-	RevokedAt *time.Time
+	FamilyID      uuid.UUID
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+	SuccessorSeed []byte
+	PatientID     uuid.UUID
+	RevokedAt     *time.Time
 }
 
 func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetRefreshTokenForUpdateRow, error) {
@@ -173,9 +240,26 @@ func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte
 		&i.FamilyID,
 		&i.ExpiresAt,
 		&i.UsedAt,
+		&i.SuccessorSeed,
 		&i.PatientID,
 		&i.RevokedAt,
 	)
+	return i, err
+}
+
+const getSuccessorRefreshToken = `-- name: GetSuccessorRefreshToken :one
+SELECT expires_at, used_at FROM refresh_tokens WHERE token_hash = $1
+`
+
+type GetSuccessorRefreshTokenRow struct {
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+}
+
+func (q *Queries) GetSuccessorRefreshToken(ctx context.Context, tokenHash []byte) (GetSuccessorRefreshTokenRow, error) {
+	row := q.db.QueryRow(ctx, getSuccessorRefreshToken, tokenHash)
+	var i GetSuccessorRefreshTokenRow
+	err := row.Scan(&i.ExpiresAt, &i.UsedAt)
 	return i, err
 }
 
@@ -294,35 +378,27 @@ func (q *Queries) LatestOpenChallengeForUpdate(ctx context.Context, phoneHash []
 	return i, err
 }
 
-const lockIP = `-- name: LockIP :exec
-SELECT pg_advisory_xact_lock(hashtextextended(encode($1::bytea, 'hex'), 2))
+const lockCodeRequests = `-- name: LockCodeRequests :exec
+SELECT pg_advisory_xact_lock(hashtextextended('otp_code_requests', 0))
 `
 
-func (q *Queries) LockIP(ctx context.Context, ipHash []byte) error {
-	_, err := q.db.Exec(ctx, lockIP, ipHash)
-	return err
-}
-
-const lockPhone = `-- name: LockPhone :exec
-SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
-`
-
-func (q *Queries) LockPhone(ctx context.Context, phoneE164 string) error {
-	_, err := q.db.Exec(ctx, lockPhone, phoneE164)
+func (q *Queries) LockCodeRequests(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockCodeRequests)
 	return err
 }
 
 const markRefreshTokenUsed = `-- name: MarkRefreshTokenUsed :exec
-UPDATE refresh_tokens SET used_at = $2 WHERE token_hash = $1
+UPDATE refresh_tokens SET used_at = $2, successor_seed = $3 WHERE token_hash = $1
 `
 
 type MarkRefreshTokenUsedParams struct {
-	TokenHash []byte
-	UsedAt    *time.Time
+	TokenHash     []byte
+	UsedAt        *time.Time
+	SuccessorSeed []byte
 }
 
 func (q *Queries) MarkRefreshTokenUsed(ctx context.Context, arg MarkRefreshTokenUsedParams) error {
-	_, err := q.db.Exec(ctx, markRefreshTokenUsed, arg.TokenHash, arg.UsedAt)
+	_, err := q.db.Exec(ctx, markRefreshTokenUsed, arg.TokenHash, arg.UsedAt, arg.SuccessorSeed)
 	return err
 }
 
@@ -371,6 +447,15 @@ func (q *Queries) SetChallengeCode(ctx context.Context, arg SetChallengeCodePara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setCodeRequestLockTimeout = `-- name: SetCodeRequestLockTimeout :exec
+SET LOCAL lock_timeout = '2s'
+`
+
+func (q *Queries) SetCodeRequestLockTimeout(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, setCodeRequestLockTimeout)
+	return err
 }
 
 const upsertPatient = `-- name: UpsertPatient :one

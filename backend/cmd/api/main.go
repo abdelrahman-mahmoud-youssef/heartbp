@@ -56,8 +56,11 @@ func run(logger *slog.Logger) error {
 
 	sender := codeSender(cfg)
 	workers := river.NewWorkers()
-	auth.RegisterWorkers(workers, auth.NewSendCodeWorker(pool, sender, cfg.Auth, cfg.OTPKey, time.Now))
-	riverClient, err := jobs.New(pool, logger, workers)
+	auth.RegisterWorkers(workers,
+		auth.NewSendCodeWorker(pool, sender, cfg.Auth, cfg.OTPKey, time.Now),
+		auth.NewPurgeWorker(pool, cfg.Auth, time.Now, logger),
+	)
+	riverClient, err := jobs.New(pool, logger, workers, auth.PeriodicJobs())
 	if err != nil {
 		return err
 	}
@@ -66,7 +69,7 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("start river: %w", err)
 	}
 
-	authService := auth.NewService(pool, riverClient, cfg.Auth, cfg.OTPKey, time.Now)
+	authService := auth.NewService(pool, riverClient, cfg.Auth, cfg.OTPKey, time.Now, logger)
 	mux := http.NewServeMux()
 	health.NewHandler(pool, logger).Register(mux)
 	authHandler := auth.NewHandler(authService, logger)

@@ -4,15 +4,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/db/dbgen"
+)
+
+const (
+	busyRetryAfter   = 5 * time.Second
+	lockNotAvailable = "55P03"
 )
 
 var (
@@ -47,24 +54,28 @@ type Service struct {
 	limits config.AuthLimits
 	key    []byte
 	now    func() time.Time
+	logger *slog.Logger
 }
 
-func NewService(pool *pgxpool.Pool, jobs *river.Client[pgx.Tx], limits config.AuthLimits, key []byte, now func() time.Time) *Service {
-	return &Service{pool: pool, q: dbgen.New(pool), jobs: jobs, limits: limits, key: key, now: now}
+func NewService(pool *pgxpool.Pool, jobs *river.Client[pgx.Tx], limits config.AuthLimits, key []byte, now func() time.Time, logger *slog.Logger) *Service {
+	return &Service{pool: pool, q: dbgen.New(pool), jobs: jobs, limits: limits, key: key, now: now, logger: logger}
 }
 
 // The response is the same whether or not the number belongs to a patient.
 func (s *Service) RequestCode(ctx context.Context, phone, ip string) (time.Duration, error) {
 	now := s.now()
-	ipKey, phoneKey := ipHash(s.key, ip), phoneHash(s.key, phone)
+	ipKey, phoneKey := ipHash(s.key, rateLimitAddress(ip)), phoneHash(s.key, phone)
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		// Always IP before phone, so two requests never wait on each other's locks.
-		if err := q.LockIP(ctx, ipKey); err != nil {
-			return fmt.Errorf("lock ip: %w", err)
+		// One lock keeps every count exact; the timeout stops a burst from holding every pooled connection.
+		if err := q.SetCodeRequestLockTimeout(ctx); err != nil {
+			return fmt.Errorf("set lock timeout: %w", err)
 		}
-		if err := q.LockPhone(ctx, phone); err != nil {
-			return fmt.Errorf("lock phone: %w", err)
+		if err := q.LockCodeRequests(ctx); err != nil {
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == lockNotAvailable {
+				return &RateLimitedError{RetryAfter: busyRetryAfter}
+			}
+			return fmt.Errorf("lock code requests: %w", err)
 		}
 		history, err := s.history(ctx, q, phoneKey, ipKey, now)
 		if err != nil {
@@ -72,6 +83,14 @@ func (s *Service) RequestCode(ctx context.Context, phone, ip string) (time.Durat
 		}
 		if wait := waitBeforeRequest(history, now, s.limits); wait > 0 {
 			return &RateLimitedError{RetryAfter: wait}
+		}
+		sent, err := q.CountChallengesSince(ctx, now.Add(-s.limits.SendCapWindow))
+		if err != nil {
+			return fmt.Errorf("count recent sends: %w", err)
+		}
+		if sent >= int64(s.limits.SendsPerHour) {
+			s.logger.WarnContext(ctx, "code send cap reached", "sends_last_hour", sent, "cap", s.limits.SendsPerHour)
+			return nil
 		}
 		id := uuid.NewV7()
 		if err := q.InsertChallenge(ctx, dbgen.InsertChallengeParams{ID: id, PhoneE164: &phone, PhoneHash: phoneKey, IpHash: ipKey, CreatedAt: now}); err != nil {
@@ -109,7 +128,7 @@ func (s *Service) history(ctx context.Context, q *dbgen.Queries, phoneKey, ipKey
 }
 
 func (s *Service) VerifyCode(ctx context.Context, phone, code string) (Session, error) {
-	now := s.now()
+	now := s.now().UTC().Truncate(time.Microsecond)
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return Session{}, fmt.Errorf("begin: %w", err)
@@ -164,9 +183,11 @@ func (s *Service) VerifyCode(ctx context.Context, phone, code string) (Session, 
 	return session, nil
 }
 
-// A refresh token works once. Presenting a used one means it was copied, so the whole family ends.
+// A refresh token works once. Presenting a used one outside the grace window means it was copied, so
+// the whole family ends.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, error) {
-	now := s.now()
+	// Postgres keeps microseconds; a replayed pair must match the first response to the digit.
+	now := s.now().UTC().Truncate(time.Microsecond)
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return Session{}, fmt.Errorf("begin: %w", err)
@@ -182,9 +203,11 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, er
 	if err != nil {
 		return Session{}, fmt.Errorf("load refresh token: %w", err)
 	}
-	switch refreshOutcomeFor(row.UsedAt, row.RevokedAt, row.ExpiresAt, now) {
+	switch refreshOutcomeFor(row.UsedAt, row.RevokedAt, row.ExpiresAt, now, s.limits.RefreshReuseGrace) {
 	case refreshRejected:
 		return Session{}, ErrRefreshInvalid
+	case refreshReplayed:
+		return s.replay(ctx, q, row.PatientID, row.SuccessorSeed, refreshToken)
 	case refreshReused:
 		if err := s.revoke(ctx, q, row.FamilyID, now); err != nil {
 			return Session{}, err
@@ -195,10 +218,12 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, er
 		return Session{}, ErrRefreshInvalid
 	case refreshRotate:
 	}
-	if err := q.MarkRefreshTokenUsed(ctx, dbgen.MarkRefreshTokenUsedParams{TokenHash: hash, UsedAt: &now}); err != nil {
+	seed := newSeed()
+	if err := q.MarkRefreshTokenUsed(ctx, dbgen.MarkRefreshTokenUsedParams{TokenHash: hash, UsedAt: &now, SuccessorSeed: seed}); err != nil {
 		return Session{}, fmt.Errorf("mark refresh token used: %w", err)
 	}
-	session, err := s.issue(ctx, q, row.PatientID, row.FamilyID, now)
+	refresh, access := successorTokens(s.key, seed, refreshToken)
+	session, err := s.store(ctx, q, row.PatientID, row.FamilyID, refresh, access, now)
 	if err != nil {
 		return Session{}, err
 	}
@@ -206,6 +231,40 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, er
 		return Session{}, fmt.Errorf("commit refresh: %w", err)
 	}
 	return session, nil
+}
+
+// A client that lost the response retries with the same token and gets the same pair, but only while
+// that pair is still the newest: handing out an already-rotated successor would let a copy walk the chain.
+func (s *Service) replay(ctx context.Context, q *dbgen.Queries, patientID uuid.UUID, seed []byte, refreshToken string) (Session, error) {
+	if seed == nil {
+		return Session{}, ErrRefreshInvalid
+	}
+	refresh, access := successorTokens(s.key, seed, refreshToken)
+	successor, err := q.GetSuccessorRefreshToken(ctx, hashToken(refresh))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, ErrRefreshInvalid
+	}
+	if err != nil {
+		return Session{}, fmt.Errorf("load successor refresh token: %w", err)
+	}
+	if successor.UsedAt != nil {
+		return Session{}, ErrRefreshInvalid
+	}
+	refreshExpires := successor.ExpiresAt
+	accessExpires, err := q.GetAccessTokenExpiry(ctx, hashToken(access))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, ErrRefreshInvalid
+	}
+	if err != nil {
+		return Session{}, fmt.Errorf("load successor access token: %w", err)
+	}
+	return Session{
+		PatientID:        patientID,
+		AccessToken:      access,
+		AccessExpiresAt:  accessExpires,
+		RefreshToken:     refresh,
+		RefreshExpiresAt: refreshExpires,
+	}, nil
 }
 
 func (s *Service) Logout(ctx context.Context, p Principal) error {
@@ -245,8 +304,13 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (Princip
 }
 
 func (s *Service) issue(ctx context.Context, q *dbgen.Queries, patientID, familyID uuid.UUID, now time.Time) (Session, error) {
-	refresh, refreshHash := newToken()
-	access, accessHash := newToken()
+	refresh, _ := newToken()
+	access, _ := newToken()
+	return s.store(ctx, q, patientID, familyID, refresh, access, now)
+}
+
+func (s *Service) store(ctx context.Context, q *dbgen.Queries, patientID, familyID uuid.UUID, refresh, access string, now time.Time) (Session, error) {
+	refreshHash, accessHash := hashToken(refresh), hashToken(access)
 	session := Session{
 		PatientID:        patientID,
 		AccessToken:      access,
@@ -278,14 +342,17 @@ type refreshOutcome int
 const (
 	refreshRotate refreshOutcome = iota
 	refreshRejected
+	refreshReplayed
 	refreshReused
 )
 
 // Revocation and expiry are checked first: a reused token of an already-ended family needs no action.
-func refreshOutcomeFor(usedAt, revokedAt *time.Time, expiresAt, now time.Time) refreshOutcome {
+func refreshOutcomeFor(usedAt, revokedAt *time.Time, expiresAt, now time.Time, grace time.Duration) refreshOutcome {
 	switch {
 	case revokedAt != nil, !now.Before(expiresAt):
 		return refreshRejected
+	case usedAt != nil && now.Sub(*usedAt) <= grace:
+		return refreshReplayed
 	case usedAt != nil:
 		return refreshReused
 	default:

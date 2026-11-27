@@ -44,6 +44,11 @@ type AuthLimits struct {
 	IPMaxRequests        int
 	AccessTokenLifetime  time.Duration
 	RefreshTokenLifetime time.Duration
+	RefreshReuseGrace    time.Duration
+	SendsPerHour         int
+	SendCapWindow        time.Duration
+	CodeRecordRetention  time.Duration
+	ScrubbedRetention    time.Duration
 }
 
 func DefaultAuthLimits() AuthLimits {
@@ -54,9 +59,14 @@ func DefaultAuthLimits() AuthLimits {
 		PhoneWindow:          time.Hour,
 		PhoneMaxRequests:     5,
 		IPWindow:             time.Hour,
-		IPMaxRequests:        30,
+		IPMaxRequests:        200,
 		AccessTokenLifetime:  15 * time.Minute,
 		RefreshTokenLifetime: 30 * 24 * time.Hour,
+		RefreshReuseGrace:    60 * time.Second,
+		SendsPerHour:         500,
+		SendCapWindow:        time.Hour,
+		CodeRecordRetention:  24 * time.Hour,
+		ScrubbedRetention:    30 * 24 * time.Hour,
 	}
 }
 

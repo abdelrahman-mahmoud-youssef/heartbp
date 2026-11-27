@@ -201,11 +201,27 @@ through the Meta WhatsApp Cloud API (heartbp-conventions, Sign-in).
   attempts, and success creates the patient if new and issues a short-lived access token and a rotating
   refresh token.
 - Refresh tokens are stored hashed. Each refresh rotates the token. Reusing an already-rotated refresh
-  token revokes the whole token family.
+  token revokes the whole token family, except inside the refresh grace window (decided 2026-11-27):
+  a token rotated within the last 60 seconds that is presented again returns the same successor pair,
+  so a client that lost the response is not signed out. The successor pair is derived with an HMAC from
+  the presented token and a random seed stored on the used token row, so it can be returned again
+  without storing tokens in plain text, and the key plus one old token cannot compute the chain. The
+  daily purge clears seeds once the window has passed. A retry is refused (without revoking) once the
+  successor has itself been rotated. Outside the window, reuse still revokes the family.
+- Limits (decided 2026-11-27): per phone 5 an hour, per client IP 200 an hour (mobile carriers put
+  many patients behind shared addresses; an IPv6 client counts by its /64), and a global cap of 500
+  WhatsApp sends an hour as cost protection. Over the cap, the request gets the same generic response,
+  nothing is sent, and the event is logged with counts only. One advisory lock serializes code requests,
+  so every count is exact; it waits at most 2 seconds, then the request gets 429 so a burst cannot hold
+  every pooled connection.
+- Retention (decided 2026-11-27): a daily River periodic job (`RunOnStart`, because River keeps the
+  schedule in memory and restarts it with each deploy) deletes code records 24 hours after they expire,
+  including the phone number of anyone who never signed in, and deletes scrubbed rate-limit records
+  older than 30 days.
 - `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `DELETE /v1/me`, which deletes the patient's
   account, all their data and all their tokens. In-app account deletion is required.
-- Code lifetime, attempt limit, rate windows and token lifetimes live in one config block with
-  defaults.
+- Code lifetime, attempt limit, rate windows, the send cap, the refresh grace window, token lifetimes
+  and both retention periods live in one config block with defaults (`config.AuthLimits`).
 - Code senders: the WhatsApp Cloud API sender, tested against an `httptest` fake of the Graph API, and a
   development sender that writes the code to the server console. Config refuses to start with the
   development sender unless `APP_ENV` is `development`.

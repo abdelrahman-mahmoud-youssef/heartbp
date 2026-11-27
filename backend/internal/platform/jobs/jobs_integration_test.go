@@ -35,7 +35,7 @@ func TestClientRunsRegisteredWorkers(t *testing.T) {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, worker)
 
-	client, err := jobs.New(pool, slog.New(slog.DiscardHandler), workers)
+	client, err := jobs.New(pool, slog.New(slog.DiscardHandler), workers, nil)
 	if err != nil {
 		t.Fatalf("jobs.New: %v", err)
 	}

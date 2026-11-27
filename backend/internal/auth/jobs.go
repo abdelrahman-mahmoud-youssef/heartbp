@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 	"uuid"
 
@@ -98,6 +99,60 @@ func (w *SendCodeWorker) Work(ctx context.Context, job *river.Job[SendCodeArgs])
 	return nil
 }
 
-func RegisterWorkers(workers *river.Workers, worker *SendCodeWorker) {
-	river.AddWorker(workers, worker)
+type PurgeSignInRecordsArgs struct{}
+
+func (PurgeSignInRecordsArgs) Kind() string { return "auth.purge_sign_in_records" }
+
+type PurgeWorker struct {
+	river.WorkerDefaults[PurgeSignInRecordsArgs]
+	q      *dbgen.Queries
+	limits config.AuthLimits
+	now    func() time.Time
+	logger *slog.Logger
+}
+
+func NewPurgeWorker(pool *pgxpool.Pool, limits config.AuthLimits, now func() time.Time, logger *slog.Logger) *PurgeWorker {
+	return &PurgeWorker{q: dbgen.New(pool), limits: limits, now: now, logger: logger}
+}
+
+// A code that was never sent has no expiry; it counts as expiring one code lifetime after creation.
+func (w *PurgeWorker) Work(ctx context.Context, _ *river.Job[PurgeSignInRecordsArgs]) error {
+	expiredBefore := w.now().Add(-w.limits.CodeRecordRetention)
+	codes, err := w.q.DeleteExpiredChallenges(ctx, dbgen.DeleteExpiredChallengesParams{
+		ExpiredBefore:       &expiredBefore,
+		UnsentCreatedBefore: expiredBefore.Add(-w.limits.CodeLifetime),
+	})
+	if err != nil {
+		return fmt.Errorf("delete expired challenges: %w", err)
+	}
+	scrubbed, err := w.q.DeleteScrubbedChallenges(ctx, w.now().Add(-w.limits.ScrubbedRetention))
+	if err != nil {
+		return fmt.Errorf("delete scrubbed challenges: %w", err)
+	}
+	seeds, err := w.q.ClearSuccessorSeeds(ctx, ptrTime(w.now().Add(-w.limits.RefreshReuseGrace)))
+	if err != nil {
+		return fmt.Errorf("clear successor seeds: %w", err)
+	}
+	w.logger.InfoContext(ctx, "purged sign-in records", "codes", codes, "scrubbed", scrubbed, "seeds", seeds)
+	return nil
+}
+
+func ptrTime(t time.Time) *time.Time { return &t }
+
+const purgeInterval = 24 * time.Hour
+
+// River keeps the periodic schedule in memory, so RunOnStart makes sure frequent deploys still purge.
+func PeriodicJobs() []*river.PeriodicJob {
+	return []*river.PeriodicJob{
+		river.NewPeriodicJob(
+			river.PeriodicInterval(purgeInterval),
+			func() (river.JobArgs, *river.InsertOpts) { return PurgeSignInRecordsArgs{}, nil },
+			&river.PeriodicJobOpts{ID: PurgeSignInRecordsArgs{}.Kind(), RunOnStart: true},
+		),
+	}
+}
+
+func RegisterWorkers(workers *river.Workers, send *SendCodeWorker, purge *PurgeWorker) {
+	river.AddWorker(workers, send)
+	river.AddWorker(workers, purge)
 }

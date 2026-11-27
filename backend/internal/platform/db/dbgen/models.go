@@ -131,11 +131,12 @@ type Patient struct {
 }
 
 type RefreshToken struct {
-	TokenHash []byte
-	FamilyID  uuid.UUID
-	ExpiresAt time.Time
-	UsedAt    *time.Time
-	CreatedAt time.Time
+	TokenHash     []byte
+	FamilyID      uuid.UUID
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+	CreatedAt     time.Time
+	SuccessorSeed []byte
 }
 
 type RiverJob struct {

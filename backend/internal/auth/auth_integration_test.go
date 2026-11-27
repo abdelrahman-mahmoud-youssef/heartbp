@@ -3,17 +3,24 @@
 package auth_test
 
 import (
+	"context"
 	"encoding/json/v2"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/riverqueue/river"
 
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/auth"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/auth/authtest"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/db/dbtest"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/jobs"
 )
 
 const phone = "+201001234567"
@@ -25,7 +32,7 @@ func TestSignInFlow(t *testing.T) {
 	if first.PatientID == "" || first.AccessToken == "" || first.RefreshToken == "" {
 		t.Fatalf("session = %+v", first)
 	}
-	if got := first.AccessExpiresAt.Sub(h.Clock.Now()); got != h.Limits.AccessTokenLifetime {
+	if got := first.AccessExpiresAt.Sub(h.Clock.Now().Truncate(time.Microsecond)); got != h.Limits.AccessTokenLifetime {
 		t.Errorf("access lifetime = %v", got)
 	}
 
@@ -271,6 +278,7 @@ func TestRefreshRotatesAndReuseRevokesTheFamily(t *testing.T) {
 	}
 
 	a, b := next, refresh2(t, h, next.RefreshToken)
+	h.Clock.Advance(h.Limits.RefreshReuseGrace + time.Second)
 	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+a.RefreshToken+`"}`); res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"refresh_invalid"`) {
 		t.Fatalf("reused refresh token = %d %s", res.Code, res.Body)
 	}
@@ -386,3 +394,220 @@ func TestMalformedRequests(t *testing.T) {
 		}
 	}
 }
+
+func TestRefreshRetryInsideTheGraceWindowReturnsTheSamePair(t *testing.T) {
+	h := authtest.New(t)
+	s := h.SignIn(t, phone)
+
+	first := refresh2(t, h, s.RefreshToken)
+	h.Clock.Advance(h.Limits.RefreshReuseGrace)
+	retry := refresh2(t, h, s.RefreshToken)
+
+	if retry != first {
+		t.Fatalf("retry returned a different pair:\n first %+v\n retry %+v", first, retry)
+	}
+	h.Mux.Handle("GET /test/authorized", h.Auth.Require(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})))
+	if res := h.Do(t, http.MethodGet, "/test/authorized", retry.AccessToken, ""); res.Code != http.StatusNoContent {
+		t.Fatalf("the replayed access token = %d", res.Code)
+	}
+	if next := refresh2(t, h, first.RefreshToken); next.RefreshToken == first.RefreshToken {
+		t.Fatal("the replayed refresh token did not rotate")
+	}
+}
+
+func TestRefreshReuseAfterTheGraceWindowRevokesTheFamily(t *testing.T) {
+	h := authtest.New(t)
+	s := h.SignIn(t, phone)
+	next := refresh2(t, h, s.RefreshToken)
+
+	h.Clock.Advance(h.Limits.RefreshReuseGrace + time.Second)
+	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`); res.Code != http.StatusUnauthorized {
+		t.Fatalf("reuse after the window = %d %s", res.Code, res.Body)
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+next.RefreshToken+`"}`); res.Code != http.StatusUnauthorized {
+		t.Fatalf("the successor survived the reuse = %d", res.Code)
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", next.AccessToken, ""); res.Code != http.StatusUnauthorized {
+		t.Fatalf("the successor access token survived the reuse = %d", res.Code)
+	}
+}
+
+func TestAnInWindowRetryLeavesLaterTokensInTheChainValid(t *testing.T) {
+	h := authtest.New(t)
+	a := h.SignIn(t, phone)
+	b := refresh2(t, h, a.RefreshToken)
+	c := refresh2(t, h, b.RefreshToken)
+
+	res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+a.RefreshToken+`"}`)
+	if res.Code != http.StatusUnauthorized {
+		t.Fatalf("a stale retry handed out an already-rotated pair: %d %s", res.Code, res.Body)
+	}
+	if d := refresh2(t, h, c.RefreshToken); d.PatientID != a.PatientID {
+		t.Fatalf("the third token stopped working: %+v", d)
+	}
+}
+
+func TestConcurrentRetriesAllGetTheSamePair(t *testing.T) {
+	h := authtest.New(t)
+	s := h.SignIn(t, phone)
+
+	results := make(chan authtest.Response, 4)
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			results <- h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`)
+		})
+	}
+	wg.Wait()
+	close(results)
+	var bodies []string
+	for res := range results {
+		if res.Code != http.StatusOK {
+			t.Fatalf("concurrent retry = %d %s", res.Code, res.Body)
+		}
+		bodies = append(bodies, res.Body)
+	}
+	for _, body := range bodies[1:] {
+		if body != bodies[0] {
+			t.Fatalf("concurrent retries returned different pairs:\n%s\n%s", bodies[0], body)
+		}
+	}
+}
+
+func TestARetryAfterLogoutReturnsNothing(t *testing.T) {
+	h := authtest.New(t)
+	s := h.SignIn(t, phone)
+	next := refresh2(t, h, s.RefreshToken)
+	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", next.AccessToken, ""); res.Code != http.StatusNoContent {
+		t.Fatalf("logout = %d", res.Code)
+	}
+
+	res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`)
+	if res.Code != http.StatusUnauthorized || strings.Contains(res.Body, "access_token") {
+		t.Fatalf("retry after logout = %d %s", res.Code, res.Body)
+	}
+}
+
+func TestSendCapGivesTheSameResponseAndLogsNoPhoneNumber(t *testing.T) {
+	limits := config.DefaultAuthLimits()
+	limits.SendsPerHour = 3
+	h := authtest.NewWithLimits(t, limits)
+
+	var bodies []string
+	for i := range 4 {
+		res := h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", fmt.Sprintf(`{"phone":"+20100123%04d"}`, i))
+		if res.Code != http.StatusAccepted {
+			t.Fatalf("request %d = %d %s", i, res.Code, res.Body)
+		}
+		bodies = append(bodies, res.Body)
+	}
+	if bodies[3] != bodies[0] {
+		t.Errorf("capped response %q differs from %q", bodies[3], bodies[0])
+	}
+	var challenges, jobsQueued int
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges`).Scan(&challenges); err != nil || challenges != 3 {
+		t.Errorf("challenges = %d, %v; want 3", challenges, err)
+	}
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM river_job WHERE kind = 'auth.send_code'`).Scan(&jobsQueued); err != nil || jobsQueued != 3 {
+		t.Errorf("send jobs = %d, %v; want 3", jobsQueued, err)
+	}
+	logs := h.Logs()
+	if !strings.Contains(logs, "code send cap reached") {
+		t.Errorf("no cap event in the log: %s", logs)
+	}
+	if strings.Contains(logs, "100123") || strings.Contains(logs, "+20") {
+		t.Errorf("the log holds a phone number: %s", logs)
+	}
+
+	h.Clock.Advance(time.Hour)
+	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"+201001239999"}`)
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges`).Scan(&challenges); err != nil || challenges != 4 {
+		t.Errorf("after the hour, challenges = %d, %v; want 4", challenges, err)
+	}
+}
+
+func TestPurgeDeletesOldSignInRecordsAndKeepsRecentOnes(t *testing.T) {
+	h := authtest.New(t)
+	s := h.SignIn(t, "+201000000009")
+	refresh2(t, h, s.RefreshToken)
+	h.Clock.Advance(h.Limits.RefreshReuseGrace + time.Second)
+	now := h.Clock.Now()
+	day, lifetime := 24*time.Hour, h.Limits.CodeLifetime
+	rows := []struct {
+		name      string
+		phone     *string
+		expiresAt *time.Time
+		createdAt time.Time
+		purged    bool
+	}{
+		{"code expired more than a day ago", ptr("+201000000001"), ptr(now.Add(-day - time.Minute)), now.Add(-day - lifetime - time.Minute), true},
+		{"code expired less than a day ago", ptr("+201000000002"), ptr(now.Add(-day + time.Minute)), now.Add(-day), false},
+		{"code never sent, created long ago", ptr("+201000000003"), nil, now.Add(-day - lifetime - time.Minute), true},
+		{"code never sent, created recently", ptr("+201000000004"), nil, now.Add(-time.Hour), false},
+		{"code used to sign in two days ago", ptr("+201000000005"), ptr(now.Add(-2 * day)), now.Add(-2*day - lifetime), true},
+		{"scrubbed record older than the retention", nil, ptr(now.Add(-31 * day)), now.Add(-31 * day), true},
+		{"scrubbed record within the retention", nil, ptr(now.Add(-29 * day)), now.Add(-29 * day), false},
+	}
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		err := h.Pool.QueryRow(t.Context(), `
+			INSERT INTO otp_challenges (id, phone_e164, phone_hash, ip_hash, expires_at, created_at, consumed_at)
+			VALUES (gen_random_uuid(), $1::text, '\x01', '\x02', $2::timestamptz, $3::timestamptz,
+				CASE WHEN $1::text IS NULL THEN $3::timestamptz END)
+			RETURNING id::text`, r.phone, r.expiresAt, r.createdAt).Scan(&ids[i])
+		if err != nil {
+			t.Fatalf("insert %s: %v", r.name, err)
+		}
+	}
+
+	worker := auth.NewPurgeWorker(h.Pool, h.Limits, h.Clock.Now, slog.New(slog.DiscardHandler))
+	if err := worker.Work(t.Context(), &river.Job[auth.PurgeSignInRecordsArgs]{}); err != nil {
+		t.Fatal(err)
+	}
+
+	var seeds int
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM refresh_tokens WHERE successor_seed IS NOT NULL`).Scan(&seeds); err != nil || seeds != 0 {
+		t.Errorf("successor seeds left after the grace window: %d, %v", seeds, err)
+	}
+	for i, r := range rows {
+		var exists bool
+		if err := h.Pool.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM otp_challenges WHERE id = $1::uuid)`, ids[i]).Scan(&exists); err != nil {
+			t.Fatal(err)
+		}
+		if exists == r.purged {
+			t.Errorf("%s: still there = %v, want purged = %v", r.name, exists, r.purged)
+		}
+	}
+}
+
+// A database of its own: only River's elected leader schedules periodic jobs.
+func TestPurgeRunsAsAPeriodicJobOnStart(t *testing.T) {
+	pool := dbtest.NewPool(t)
+	workers := river.NewWorkers()
+	river.AddWorker(workers, auth.NewPurgeWorker(pool, config.DefaultAuthLimits(), time.Now, slog.New(slog.DiscardHandler)))
+	client, err := jobs.New(pool, slog.New(slog.DiscardHandler), workers, auth.PeriodicJobs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = client.Stop(context.Background()) })
+
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		var state string
+		err := pool.QueryRow(t.Context(), `SELECT state FROM river_job WHERE kind = 'auth.purge_sign_in_records' ORDER BY id DESC LIMIT 1`).Scan(&state)
+		if err == nil && state == "completed" {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("purge job state = %q, %v", state, err)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
