@@ -38,6 +38,7 @@ const surface = '#FFFFFF';
 const config: ExpoConfig = {
   name: 'HeartBP',
   slug: 'heartbp',
+  owner: 'bedonassef02',
   scheme: 'heartbp',
   version: '1.0.0',
   orientation: 'portrait',
@@ -97,6 +98,7 @@ const config: ExpoConfig = {
   },
   extra: {
     apiBaseUrl: resolveApiBaseUrl(process.env),
+    eas: { projectId: '9d9932c6-2365-4b56-872f-e3d10bf74b3f' },
   },
 };
 
