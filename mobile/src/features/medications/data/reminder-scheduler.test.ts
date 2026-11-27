@@ -1,10 +1,9 @@
-import { eq } from 'drizzle-orm';
 import { Platform } from 'react-native';
+
+import type { Db } from '@/core/db/db';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { fakeNotifications } from '../../../../test/fakes/expo-notifications';
-import type { Db } from '@/core/db/db';
-
 import { MISSED_DOSE_WINDOW_MINUTES } from '../domain/medication';
 import { validateMedication, type MedicationDraft } from '../domain/medication-input';
 import { EVERY_DAY, weekdayMask } from '../domain/weekdays';
@@ -47,7 +46,7 @@ function valid(change: Partial<MedicationDraft> = {}) {
     instructions: '',
     times: ['08:00'],
     weekdays: EVERY_DAY,
-    startDate: '2026-04-20',
+    startDate: '2026-04-01',
     endDate: null,
     ...change,
   });
@@ -55,16 +54,8 @@ function valid(change: Partial<MedicationDraft> = {}) {
   return result.value;
 }
 
-function scheduledFor(db: Db, medicationId: string): string[] {
-  return db
-    .select({ id: doseEvents.id })
-    .from(doseEvents)
-    .where(eq(doseEvents.medicationId, medicationId))
-    .all()
-    .map((row) => row.id)
-    .filter((id) => fakeNotifications.scheduled.has(id))
-    .sort();
-}
+const scheduled = () => [...fakeNotifications.scheduled.values()];
+const triggers = () => scheduled().map((n) => n.trigger);
 
 beforeEach(() => {
   fakeNotifications.reset();
@@ -72,208 +63,295 @@ beforeEach(() => {
   ids = 0;
 });
 
-test('schedules one reminder per dose over the horizon, with generic text and the dose id', async () => {
+test('an everyday dose time is one daily trigger at its local hour and minute', async () => {
   const { medications, scheduler } = await setup();
-  medications.create(valid({ times: ['08:00', '20:00'] }));
+  medications.create(valid({ times: ['08:00', '20:30'] }));
 
   await scheduler.sync();
 
-  expect(fakeNotifications.scheduled.size).toBe(14 * 2);
-  const first = [...fakeNotifications.scheduled.values()].sort(
-    (a, b) => a.trigger.date.getTime() - b.trigger.date.getTime(),
-  )[0];
+  expect(triggers()).toEqual([
+    {
+      type: 'daily',
+      hour: 8,
+      minute: 0,
+      channelId: 'medication-reminders',
+      delivery: 'alarmClock',
+    },
+    {
+      type: 'daily',
+      hour: 20,
+      minute: 30,
+      channelId: 'medication-reminders',
+      delivery: 'alarmClock',
+    },
+  ]);
+  const first = scheduled()[0];
   expect(first.content.title).toBe('Time for your medicine');
-  expect(JSON.stringify(first.content)).not.toMatch(/Amlodipine|5 mg/);
-  expect(first.content.data).toEqual({ doseEventId: first.identifier, delivery: 'alarmClock' });
-  expect(first.trigger).toMatchObject({ type: 'date', channelId: 'medication-reminders' });
-  expect(first.trigger.date.getHours()).toBe(8);
+  expect(JSON.stringify(first.content)).not.toMatch(/Amlodipine|tablet|5 mg/);
+  expect(first.content.data).toMatchObject({ timeOfDay: '08:00' });
+  expect(first.content.data).not.toHaveProperty('scheduledLocal');
+  expect(scheduler.getLimit()).toEqual({ needed: 2, limit: 200 });
 });
 
-test('the rolling window keeps only the soonest reminders up to the platform cap', async () => {
-  const { medications, doses, scheduler } = await setup(60);
-  medications.create(valid({ times: ['08:00', '14:00', '20:00'] }));
-  medications.create(valid({ name: 'Bisoprolol', times: ['09:00', '21:00'] }));
-
-  await scheduler.sync();
-
-  expect(fakeNotifications.scheduled.size).toBe(60);
-  const soonest = doses.upcoming(60).map((d) => d.id);
-  expect([...fakeNotifications.scheduled.keys()].sort()).toEqual([...soonest].sort());
-});
-
-test('the window is refilled on the next run as time moves on', async () => {
-  const { medications, scheduler } = await setup(10);
-  medications.create(valid({ times: ['08:00', '20:00'] }));
-  await scheduler.sync();
-  const before = new Set(fakeNotifications.scheduled.keys());
-
-  clock = new Date(2026, 3, 22, 21, 0);
-  await scheduler.sync();
-
-  expect(fakeNotifications.scheduled.size).toBe(10);
-  const dates = [...fakeNotifications.scheduled.values()].map((n) => n.trigger.date.getTime());
-  expect(Math.min(...dates)).toBeGreaterThan(clock.getTime());
-  expect([...fakeNotifications.scheduled.keys()].some((id) => !before.has(id))).toBe(true);
-});
-
-test('weekday schedules and end dates limit the reminders', async () => {
+test('a dose on chosen weekdays is one weekly trigger per day, Sunday being 1', async () => {
   const { medications, scheduler } = await setup();
-  medications.create(valid({ weekdays: weekdayMask([1]), endDate: '2026-04-28' }));
+  medications.create(valid({ weekdays: weekdayMask([1, 3]) }));
 
   await scheduler.sync();
 
-  const dates = [...fakeNotifications.scheduled.values()].map((n) => n.trigger.date);
-  expect(dates.map((d) => d.getDay())).toEqual([1, 1]);
-  expect(dates.map((d) => d.getDate()).sort()).toEqual([20, 27]);
+  expect(triggers().map((t) => [t.type, t.weekday, t.hour, t.minute])).toEqual([
+    ['weekly', 2, 8, 0],
+    ['weekly', 4, 8, 0],
+  ]);
 });
 
-test('a reminder across the DST change still fires at 08:00 local', async () => {
+test('an end date inside the window uses one-off dates that stop on the end date', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid({ endDate: '2026-04-23' }));
+
+  await scheduler.sync();
+
+  expect(triggers().every((t) => t.type === 'date')).toBe(true);
+  expect(triggers().map((t) => t.date!.getDate())).toEqual([20, 21, 22, 23]);
+});
+
+test('a start date still ahead uses one-off dates from that day, never earlier', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid({ startDate: '2026-04-30' }));
+
+  await scheduler.sync();
+
+  const dates = triggers().map((t) => t.date!);
+  expect(dates[0]).toEqual(new Date(2026, 3, 30, 8, 0));
+  expect(dates.every((d) => d >= new Date(2026, 3, 30))).toBe(true);
+});
+
+test('once the start date arrives, one-offs become a single repeating trigger', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid({ startDate: '2026-04-21' }));
+  await scheduler.sync();
+  expect(triggers().every((t) => t.type === 'date')).toBe(true);
+
+  clock = new Date(2026, 3, 21, 6, 0);
+  await scheduler.sync();
+
+  expect(triggers()).toEqual([expect.objectContaining({ type: 'daily', hour: 8, minute: 0 })]);
+});
+
+test('across the DST change, repeating triggers keep wall-clock time and one-offs follow local 08:00', async () => {
   clock = new Date(2026, 3, 22, 6, 0);
   const { medications, scheduler } = await setup();
-  medications.create(valid({ endDate: '2026-04-25' }));
+  medications.create(valid());
+  medications.create(valid({ name: 'Bisoprolol', times: ['09:00'], endDate: '2026-04-26' }));
 
   await scheduler.sync();
 
-  const dates = [...fakeNotifications.scheduled.values()]
-    .map((n) => n.trigger.date)
-    .sort((a, b) => a.getTime() - b.getTime());
-  expect(dates.map((d) => d.getHours())).toEqual([8, 8, 8, 8]);
-  expect(dates[2].getTime() - dates[1].getTime()).toBe(23 * 3_600_000);
+  expect(triggers().filter((t) => t.type === 'daily')).toEqual([
+    expect.objectContaining({ hour: 8, minute: 0 }),
+  ]);
+  const oneOffs = triggers()
+    .filter((t) => t.type === 'date')
+    .map((t) => t.date!);
+  expect(oneOffs.map((d) => [d.getDate(), d.getHours(), d.getMinutes()])).toEqual([
+    [22, 9, 0],
+    [23, 9, 0],
+    [24, 9, 0],
+    [25, 9, 0],
+    [26, 9, 0],
+  ]);
+  expect(oneOffs[0].getTimezoneOffset()).not.toBe(oneOffs[4].getTimezoneOffset());
 });
 
-test('editing one medication cancels and reschedules only its own reminders', async () => {
-  const { db, medications, scheduler } = await setup();
-  const a = medications.create(valid({ name: 'A', times: ['08:00'] }));
-  const b = medications.create(valid({ name: 'B', times: ['09:00'] }));
+test('over the platform limit, the soonest reminders are kept and the shortfall is reported', async () => {
+  const { medications, scheduler } = await setup(60);
+  for (let i = 0; i < 10; i++) {
+    medications.create(
+      valid({
+        name: `Med ${i}`,
+        times: [`${String(10 + i).padStart(2, '0')}:00`],
+        weekdays: weekdayMask([0, 1, 2, 3, 4, 5, 6].filter((d) => d !== 6)),
+      }),
+    );
+  }
+  medications.create(valid({ name: 'Extra', times: ['07:00', '21:00'], endDate: '2026-04-24' }));
+
   await scheduler.sync();
-  const bBefore = scheduledFor(db, b);
-  fakeNotifications.calls.scheduled = [];
+
+  expect(scheduler.getLimit()).toEqual({ needed: 60 + 10, limit: 60 });
+  expect(fakeNotifications.scheduled.size).toBe(60);
+  expect(fakeNotifications.scheduled.has('reminder-id-0022-2026-04-20T07:00')).toBe(true);
+});
+
+test('editing a time replaces only that medication’s reminder', async () => {
+  const { medications, scheduler } = await setup();
+  const kept = medications.create(valid({ name: 'Bisoprolol', times: ['09:00'] }));
+  const edited = medications.create(valid());
+  await scheduler.sync();
+  const keptIds = scheduled()
+    .filter((n) => n.content.data.medicationId === kept)
+    .map((n) => n.identifier);
   fakeNotifications.calls.cancelled = [];
+  fakeNotifications.calls.scheduled = [];
 
-  medications.update(a, valid({ name: 'A', times: ['10:00'] }));
+  medications.update(edited, valid({ times: ['08:30'] }));
   await scheduler.sync();
 
-  const touched = [...fakeNotifications.calls.scheduled, ...fakeNotifications.calls.cancelled];
-  expect(touched.length).toBeGreaterThan(0);
-  expect(touched.every((id) => !bBefore.includes(id))).toBe(true);
-  expect(scheduledFor(db, b)).toEqual(bBefore);
-  expect(
-    [...fakeNotifications.scheduled.values()]
-      .filter((n) => scheduledFor(db, a).includes(n.identifier))
-      .every((n) => n.trigger.date.getHours() === 10),
-  ).toBe(true);
+  expect(fakeNotifications.calls.cancelled).toHaveLength(1);
+  expect(fakeNotifications.calls.scheduled).toHaveLength(1);
+  expect(keptIds.every((id) => fakeNotifications.scheduled.has(id))).toBe(true);
+  expect(triggers()).toContainEqual(
+    expect.objectContaining({ type: 'daily', hour: 8, minute: 30 }),
+  );
 });
 
 test('stopping a medication cancels exactly its reminders', async () => {
-  const { db, medications, scheduler } = await setup();
-  const a = medications.create(valid({ name: 'A' }));
-  const b = medications.create(valid({ name: 'B', times: ['09:00'] }));
-  await scheduler.sync();
-  const aBefore = scheduledFor(db, a);
-  const bBefore = scheduledFor(db, b);
-  fakeNotifications.calls.cancelled = [];
-
-  medications.stop(b);
+  const { medications, scheduler } = await setup();
+  const stopped = medications.create(valid());
+  medications.create(valid({ name: 'Bisoprolol', times: ['09:00'] }));
   await scheduler.sync();
 
-  expect(fakeNotifications.calls.cancelled.sort()).toEqual([...bBefore].sort());
-  expect(scheduledFor(db, a)).toEqual(aBefore);
-  expect(scheduledFor(db, b)).toEqual([]);
-});
-
-test('a dose marked taken keeps its identity when the medication is edited', async () => {
-  clock = new Date(2026, 3, 20, 7, 0);
-  const { medications, doses, scheduler } = await setup();
-  const id = medications.create(valid({ times: ['08:00'] }));
-  await scheduler.sync();
-  clock = new Date(2026, 3, 20, 8, 5);
-  const [dose] = doses.todayQuery('2026-04-20').all();
-  expect(doses.mark(dose.id, 'taken')).toBe(true);
-
-  medications.update(id, valid({ name: 'Amlodipine 5', times: ['08:00', '20:00'] }));
+  medications.stop(stopped);
   await scheduler.sync();
 
-  const today = doses.todayQuery('2026-04-20').all();
-  expect(today.map((d) => [d.scheduledLocal, d.status])).toEqual([
-    ['2026-04-20T08:00', 'taken'],
-    ['2026-04-20T20:00', 'pending'],
-  ]);
-  expect(fakeNotifications.scheduled.has(dose.id)).toBe(false);
+  expect(scheduled().map((n) => n.content.data.medicationId)).not.toContain(stopped);
+  expect(fakeNotifications.scheduled.size).toBe(1);
 });
 
 test('a pending dose becomes missed once its window passes, and cannot then be marked taken', async () => {
-  clock = new Date(2026, 3, 20, 7, 0);
-  const { medications, doses, scheduler } = await setup();
+  const { db, medications, doses, scheduler } = await setup();
   medications.create(valid());
   await scheduler.sync();
-  const [dose] = doses.todayQuery('2026-04-20').all();
+  const dose = db
+    .select()
+    .from(doseEvents)
+    .all()
+    .find((d) => d.scheduledLocal === '2026-04-20T08:00')!;
 
   clock = new Date(2026, 3, 20, 8, MISSED_DOSE_WINDOW_MINUTES);
   await scheduler.sync();
 
-  expect(doses.todayQuery('2026-04-20').all()[0].status).toBe('missed');
+  expect(
+    db
+      .select()
+      .from(doseEvents)
+      .all()
+      .find((d) => d.id === dose.id)?.status,
+  ).toBe('missed');
   expect(doses.mark(dose.id, 'taken')).toBe(false);
 });
 
 test('without notification permission, doses are still recorded but nothing is scheduled', async () => {
   fakeNotifications.permission = 'denied';
-  const { medications, doses, scheduler } = await setup();
+  const { db, medications, scheduler } = await setup();
   medications.create(valid());
 
   await scheduler.sync();
 
-  expect(doses.upcoming(100).length).toBe(14);
   expect(fakeNotifications.scheduled.size).toBe(0);
+  expect(db.select().from(doseEvents).all().length).toBeGreaterThan(0);
 });
 
-test.each([
-  [true, 'alarmClock'],
-  [false, 'bestEffort'],
-] as const)(
-  'on Android, exact alarms allowed=%s schedules with %s delivery',
-  async (exact, delivery) => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    fakeNotifications.exactAlarm = exact;
-    const { medications, scheduler } = await setup();
-    medications.create(valid());
-
-    await scheduler.sync();
-
-    const deliveries = new Set(
-      [...fakeNotifications.scheduled.values()].map((n) => n.trigger.delivery),
-    );
-    expect(deliveries).toEqual(new Set([delivery]));
-    expect(fakeNotifications.channels.get('medication-reminders')?.name).toBe(
-      'Medication reminders',
-    );
-  },
-);
-
-test('overlapping runs never schedule a dose twice', async () => {
+test('on Android with exact alarms granted, reminders use alarm-clock delivery', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
   const { medications, scheduler } = await setup();
-  medications.create(valid({ times: ['08:00', '20:00'] }));
+  medications.create(valid());
 
-  await Promise.all([scheduler.sync(), scheduler.sync(), scheduler.sync()]);
+  await scheduler.sync();
 
-  expect(fakeNotifications.calls.scheduled.length).toBe(
-    new Set(fakeNotifications.calls.scheduled).size,
-  );
-  expect(fakeNotifications.scheduled.size).toBe(28);
+  expect(triggers()[0].delivery).toBe('alarmClock');
 });
 
 test('granting exact alarms later moves already scheduled reminders to alarm-clock delivery', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const { medications, scheduler } = await setup();
-  medications.create(valid());
+  medications.create(valid({ times: ['08:00', '20:00'] }));
   fakeNotifications.exactAlarm = false;
   await scheduler.sync();
-  const before = [...fakeNotifications.scheduled.values()];
-  expect(before.every((n) => n.trigger.delivery === 'bestEffort')).toBe(true);
+  expect(triggers().every((t) => t.delivery === 'bestEffort')).toBe(true);
 
   fakeNotifications.exactAlarm = true;
   await scheduler.sync();
 
-  const after = [...fakeNotifications.scheduled.values()];
-  expect(after).toHaveLength(before.length);
-  expect(after.every((n) => n.trigger.delivery === 'alarmClock')).toBe(true);
+  expect(triggers()).toHaveLength(2);
+  expect(triggers().every((t) => t.delivery === 'alarmClock')).toBe(true);
+});
+
+test('overlapping runs never schedule a reminder twice', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid());
+
+  await Promise.all([scheduler.sync(), scheduler.sync(), scheduler.sync()]);
+
+  expect(fakeNotifications.calls.scheduled).toHaveLength(1);
+});
+
+test('a time zone change reschedules repeating reminders, which Android would keep at the old time', async () => {
+  let zone = 'Africa/Cairo';
+  const db: Db = await createMigratedDb();
+  const now = () => clock;
+  const newId = () => `id-${String(++ids).padStart(4, '0')}`;
+  const medications = new MedicationsRepository(db, newId, now);
+  const scheduler = new ReminderScheduler(
+    medications,
+    new DoseEventsRepository(db, newId, now),
+    new ReminderNotifications(text, () => zone),
+    now,
+    200,
+  );
+  medications.create(valid());
+  await scheduler.sync();
+  fakeNotifications.calls.scheduled = [];
+
+  await scheduler.sync();
+  expect(fakeNotifications.calls.scheduled).toEqual([]);
+
+  zone = 'Asia/Riyadh';
+  await scheduler.sync();
+  expect(fakeNotifications.calls.scheduled).toHaveLength(1);
+});
+
+test('a one-off reminder for a dose already taken is not scheduled', async () => {
+  const { db, medications, doses, scheduler } = await setup();
+  medications.create(valid({ endDate: '2026-04-23' }));
+  await scheduler.sync();
+  const dose = db
+    .select()
+    .from(doseEvents)
+    .all()
+    .find((d) => d.scheduledLocal === '2026-04-21T08:00')!;
+  clock = new Date(2026, 3, 21, 7, 30);
+  expect(doses.mark(dose.id, 'taken')).toBe(true);
+
+  await scheduler.sync();
+
+  expect(
+    [...fakeNotifications.scheduled.keys()].some((id) => id.endsWith('2026-04-21T08:00')),
+  ).toBe(false);
+  expect(
+    [...fakeNotifications.scheduled.keys()].some((id) => id.endsWith('2026-04-22T08:00')),
+  ).toBe(true);
+});
+
+test('one reminder the system refuses does not stop the others', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid({ endDate: '2026-04-23' }));
+  fakeNotifications.refuse.add('reminder-id-0002-2026-04-20T08:00');
+
+  await expect(scheduler.sync()).resolves.toBeUndefined();
+
+  expect(fakeNotifications.scheduled.size).toBe(3);
+});
+
+test('an end date beyond the window keeps a repeating trigger until the window reaches it', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid({ endDate: '2026-05-10' }));
+
+  await scheduler.sync();
+  expect(triggers()).toEqual([expect.objectContaining({ type: 'daily' })]);
+
+  clock = new Date(2026, 3, 28, 6, 0);
+  await scheduler.sync();
+  const dates = triggers().map((t) => t.date!);
+  expect(triggers().every((t) => t.type === 'date')).toBe(true);
+  expect(dates.at(-1)).toEqual(new Date(2026, 4, 10, 8, 0));
 });

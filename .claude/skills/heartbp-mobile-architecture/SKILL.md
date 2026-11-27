@@ -36,7 +36,8 @@ one light token set (heartbp-ui-design).
 | expo-localization | 58.x | MIT | device locale, RTL config plugin |
 | i18next / react-i18next | 27.x / 18.x | MIT | translations, Arabic plural forms, typed keys |
 | expo-font | 58.x | MIT | fonts embedded at build time |
-| @expo/vector-icons | 15.x | MIT | the one icon family, always with a text label |
+| @expo/vector-icons | 15.x | MIT | the one icon family (Ionicons), always with a text label |
+| @react-native-community/datetimepicker | 9.2.x (SDK 58 bundled) | MIT | native time and date pickers; its config plugin applies the token colors to the Android dialogs |
 | expo-secure-store | 58.x | MIT | auth tokens and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |
 | @kingstinct/react-native-healthkit | 16.x | MIT | HealthKit (iOS), needs `react-native-nitro-modules` (MIT) |
@@ -241,10 +242,12 @@ Code shapes are in the state-and-data reference.
 - Layout uses logical properties: `marginStart`/`marginEnd`, `paddingStart`/`paddingEnd`,
   `start`/`end`, `borderStartWidth`. `left`/`right` styles swap under RTL, which is never relied on.
 - Pointing icons (back, next, send) mirror with `transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }]`.
-- Numbers, dates and times go through `core/i18n/format.ts`, built on `Intl`. Whether Arabic shows
-  Western (0-9) or Arabic-Indic (٠-٩) digits is an open decision, set in that one file. Hermes ignores
-  `numberingSystem` in `Intl.DateTimeFormat` on iOS, so `format.ts` maps digits itself where needed. A
-  unit test asserts the chosen digits for numbers, dates and times in Arabic.
+- Numbers, dates and times go through `core/i18n/format.ts`, built on `Intl` with
+  `numberingSystem: 'latn'` and the `-u-nu-latn` locale extension: Western digits in every language
+  (heartbp-conventions). Hermes ignores `numberingSystem` in `Intl.DateTimeFormat` on iOS, so
+  `format.ts` also maps any Arabic-Indic digits to Western. Times are 12-hour (ص/م in Arabic, AM/PM in
+  English). Unit tests assert the digits and markers, and that no translation holds Arabic-Indic
+  digits. A time with its marker follows the paragraph direction; it is not forced LTR.
 - LTR fragments inside Arabic text (phone numbers, codes, `120/80`) are wrapped in Unicode isolates
   (U+2066 … U+2069) by one helper, `isolateLtr()`. Blood pressure values and charts render in an LTR
   `View` (`style={{ direction: 'ltr' }}`).
@@ -253,8 +256,9 @@ Code shapes are in the state-and-data reference.
 
 - **Medication reminders:** expo-notifications local schedules. Declare `SCHEDULE_EXACT_ALARM`, never
   `USE_EXACT_ALARM`. Use `delivery: 'alarmClock'` when the exact-alarm permission is granted, and
-  `bestEffort` with a visible notice when it is not. Reschedule everything from SQLite on start, on
-  return to foreground and after a timezone change. On iOS schedule only the next 64.
+  `bestEffort` with a visible notice when it is not. One repeating trigger per dose time (details and
+  limit math in the platform reference). Reconcile from SQLite on start, on return to foreground and
+  after a timezone change.
 - **Health data:** one `HealthStore` adapter over @kingstinct/react-native-healthkit (iOS) and
   react-native-health-connect (Android). Imported readings pass the same entry validation as manual ones.
 - **Bluetooth:** one `BloodPressureCuff` adapter over react-native-ble-manager. Blood Pressure Service

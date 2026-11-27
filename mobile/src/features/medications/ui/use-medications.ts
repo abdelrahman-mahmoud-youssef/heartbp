@@ -39,6 +39,13 @@ export function useTodayDoses(date: LocalDate) {
   return useLiveQuery(doses.todayQuery(date), [date]);
 }
 
+// A reminder tapped late can point at a dose from another day; Today shows it too.
+export function useSlotDose(slot: string | undefined) {
+  const { doses } = useData();
+  const [medicationId = '', scheduledLocal = ''] = slot?.split('|') ?? [];
+  return useLiveQuery(doses.slotQuery(medicationId, scheduledLocal), [slot]);
+}
+
 export function useDoseHistory(today: LocalDate) {
   const { doses } = useData();
   return useLiveQuery(doses.historyQuery(addDays(today, -HISTORY_DAYS), new Date()), [today]);
@@ -113,6 +120,11 @@ export function useMedication(id: string | undefined) {
 export function useSyncState(): SyncState {
   const { syncEngine } = useData();
   return useSyncExternalStore(syncEngine.subscribe, syncEngine.getState);
+}
+
+export function useReminderLimit() {
+  const { scheduler } = useData();
+  return useSyncExternalStore(scheduler.subscribe, scheduler.getLimit);
 }
 
 export function useRetryFailedSync() {

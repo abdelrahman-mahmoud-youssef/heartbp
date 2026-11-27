@@ -1,22 +1,24 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { createDataServices, type DataServices } from '@/core/data-services';
 import type { Db } from '@/core/db/db';
 import { syncOutbox } from '@/core/db/sync-tables';
 import ar from '@/core/i18n/ar.json';
+import { formatTime } from '@/core/i18n/format';
 import i18n from '@/core/i18n/i18n';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
 import { light } from '@/core/theme/tokens';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
+import { fakePicker } from '../../../../test/fakes/datetimepicker';
 import { fakeNotifications } from '../../../../test/fakes/expo-notifications';
 import { physicalStyleKeys } from '../../../../test/layout';
 import { renderApp } from '../../../../test/render-app';
 import { ReminderNotifications } from '../data/reminder-notifications';
-import { doseEvents, medications } from '../data/tables';
+import { doseEvents, medications, medicationSchedules } from '../data/tables';
 import { localDateOf, toInstant } from '../domain/local-time';
 import { validateMedication } from '../domain/medication-input';
 import { EVERY_DAY } from '../domain/weekdays';
@@ -25,6 +27,7 @@ import { MedicationFormScreen } from './medication-form-screen';
 import { MedicationsScreen } from './medications-screen';
 import { RemindersScreen } from './reminders-screen';
 import { TodayScreen } from './today-screen';
+import { useOpenDoseFromReminder } from './use-open-dose-from-reminder';
 
 // useLiveQuery subscribes to table changes; the jest-expo stub returns no subscription to remove.
 jest.mock('expo-sqlite', () => ({
@@ -83,10 +86,38 @@ function expectAccessible(testID: string) {
   }
 }
 
+afterEach(() => jest.restoreAllMocks());
+
 beforeEach(() => {
   jest.clearAllMocks();
   fakeNotifications.reset();
   jest.mocked(useLocalSearchParams).mockReturnValue({});
+});
+
+function ReminderTap() {
+  useOpenDoseFromReminder();
+  return null;
+}
+
+test('tapping a repeating reminder opens Today at that day’s dose', async () => {
+  const fired = new Date(2026, 10, 27, 8, 0).getTime();
+  fakeNotifications.lastResponse = {
+    actionIdentifier: 'expo.modules.notifications.actions.DEFAULT',
+    notification: {
+      date: fired,
+      request: {
+        identifier: 'reminder-s1-daily',
+        content: { data: { medicationId: 'med-1', timeOfDay: '08:00', scheduledLocal: null } },
+      },
+    },
+  };
+
+  await renderApp(<ReminderTap />, { language: 'en' });
+
+  expect(router.navigate).toHaveBeenCalledWith({
+    pathname: '/',
+    params: { slot: 'med-1|2026-11-27T08:00' },
+  });
 });
 
 describe.each(['ar', 'en'] as const)('in %s', (language) => {
@@ -139,7 +170,9 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       .from(doseEvents)
       .all()
       .find((d) => d.scheduledLocal.endsWith('T23:59'))!;
-    jest.mocked(useLocalSearchParams).mockReturnValue({ dose: dose.id });
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      slot: `${dose.medicationId}|${dose.scheduledLocal}`,
+    });
 
     await renderApp(<TodayScreen />, { language, data });
 
@@ -191,21 +224,53 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     const { db, data } = await setup();
 
     await renderApp(<MedicationFormScreen />, { language, data });
-    await fireEvent.changeText(
-      screen.getByLabelText(text(language, 'form.timeLabel').replace('{{number}}', '1')),
-      '8',
-    );
     await fireEvent.press(screen.getByTestId('save-medication'));
-    expect(screen.getByText(text(language, 'form.errors.timeInvalid'))).toBeOnTheScreen();
 
-    await fireEvent.changeText(
-      screen.getByLabelText(text(language, 'form.timeLabel').replace('{{number}}', '1')),
-      '٠٨:٣٠',
-    );
-    await fireEvent.press(screen.getByTestId('save-medication'));
     expect(screen.getAllByText(text(language, 'form.errors.required'))).toHaveLength(2);
     expect(db.select().from(medications).all()).toEqual([]);
     expectAccessible('medication-form-screen');
+  });
+
+  test('a time chosen in the native picker is shown in 12-hour time and saved', async () => {
+    const { db, data } = await setup();
+
+    await renderApp(<MedicationFormScreen />, { language, data });
+    await fireEvent.press(screen.getByTestId('time-0'));
+    await fireEvent(
+      screen.getByTestId('time-0-picker'),
+      'change',
+      { type: 'set' },
+      new Date(2000, 0, 1, 21, 15),
+    );
+
+    expect(screen.getByText(formatTime('21:15', language))).toBeOnTheScreen();
+    expect(formatTime('21:15', language)).toMatch(language === 'ar' ? /^9:15 م$/ : /^9:15 PM$/);
+    await fireEvent.changeText(screen.getByLabelText(text(language, 'form.name')), 'Bisoprolol');
+    await fireEvent.changeText(screen.getByLabelText(text(language, 'form.doseText')), '5 mg');
+    await fireEvent.press(screen.getByTestId('save-medication'));
+
+    expect(
+      db
+        .select()
+        .from(medicationSchedules)
+        .all()
+        .map((s) => s.timeOfDay),
+    ).toEqual(['21:15']);
+  });
+
+  test('on Android the picker is the system dialog, and cancelling changes nothing', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const { data } = await setup();
+
+    await renderApp(<MedicationFormScreen />, { language, data });
+    await fireEvent.press(screen.getByTestId('time-0'));
+    const dialog = fakePicker.opened.at(-1)!;
+    expect(dialog).toMatchObject({ mode: 'time', is24Hour: false });
+
+    await act(async () => dialog.onChange({ type: 'dismissed' }));
+    expect(screen.getByText(formatTime('08:00', language))).toBeOnTheScreen();
+    await act(async () => dialog.onChange({ type: 'set' }, new Date(2000, 0, 1, 7, 45)));
+    expect(screen.getByText(formatTime('07:45', language))).toBeOnTheScreen();
   });
 
   test('saving a new medication stores it, queues it and asks about reminders first', async () => {
@@ -268,4 +333,68 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     expect(router.back).toHaveBeenCalled();
     expectAccessible('reminders-screen');
   });
+});
+
+test.each([
+  [
+    'an iOS fire date in seconds',
+    new Date(2026, 10, 27, 8, 0).getTime() / 1000,
+    'med-1|2026-11-27T08:00',
+  ],
+  [
+    'a tap after midnight for a late-night dose',
+    new Date(2026, 10, 28, 0, 10).getTime(),
+    'med-1|2026-11-27T23:30',
+  ],
+])('tapping a reminder with %s opens the right dose', async (_, date, slot) => {
+  fakeNotifications.lastResponse = {
+    actionIdentifier: 'expo.modules.notifications.actions.DEFAULT',
+    notification: {
+      date,
+      request: {
+        identifier: `reminder-${slot}`,
+        content: { data: { medicationId: 'med-1', timeOfDay: slot.slice(-5) } },
+      },
+    },
+  };
+
+  await renderApp(<ReminderTap />, { language: 'en' });
+
+  expect(router.navigate).toHaveBeenCalledWith({ pathname: '/', params: { slot } });
+});
+
+test('a reminder tapped the next day still shows its dose on Today', async () => {
+  const { db, data } = await setup();
+  const id = addMedication(data, '5 mg');
+  const yesterday = localDateOf(new Date(Date.now() - 24 * 60 * 60_000));
+  const local = `${yesterday}T23:30`;
+  db.insert(doseEvents)
+    .values({
+      id: 'late-dose',
+      medicationId: id,
+      scheduleId: 'schedule',
+      scheduledLocal: local,
+      scheduledAt: toInstant(local),
+      status: 'pending',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .run();
+  jest.mocked(useLocalSearchParams).mockReturnValue({ slot: `${id}|${local}` });
+
+  await renderApp(<TodayScreen />, { language: 'en', data });
+
+  expect(await screen.findByTestId('dose-late-dose')).toBeOnTheScreen();
+  expect(screen.getByText(text('en', 'today.fromReminder'))).toBeOnTheScreen();
+});
+
+test('with reminders off and too many reminders, both notices show', async () => {
+  const { data } = await setup();
+  fakeNotifications.permission = 'denied';
+  jest.spyOn(data.scheduler, 'getLimit').mockReturnValue({ needed: 70, limit: 60 });
+
+  await renderApp(<TodayScreen />, { language: 'en', data });
+
+  expect(await screen.findByTestId('reminders-off-notice')).toBeOnTheScreen();
+  expect(screen.getByTestId('reminders-over-limit-notice')).toBeOnTheScreen();
 });

@@ -36,6 +36,7 @@ type Shared = {
   elevation: { flat: ViewStyle; raised: ViewStyle };
   motion: { quick: number; standard: number; easing: EasingFunction };
   touchTarget: number;
+  iconSize: number;
   pressedOpacity: number;
   primaryButtonHeight: number;
   emergencyButtonHeight: number;
@@ -112,6 +113,7 @@ export const light = {
   },
   motion: { quick: 150, standard: 250, easing: Easing.out(Easing.cubic) },
   touchTarget: Platform.select({ ios: 44, default: 48 }),
+  iconSize: 24,
   pressedOpacity: 0.85,
   primaryButtonHeight: 56,
   emergencyButtonHeight: 72,

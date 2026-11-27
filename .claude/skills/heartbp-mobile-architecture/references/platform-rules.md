@@ -48,11 +48,27 @@ Rules:
    scheduling run. Granted: `delivery: 'alarmClock'`. Not granted: `bestEffort`, and the medications
    screen shows a persistent, dismissible notice that reminders may arrive late, with a button to the
    settings screen.
-5. Reschedule everything from the SQLite schedule on app start, on return to foreground (the
-   permission may have changed) and after a timezone change. The list of pending notifications is never
-   the source of truth.
-6. iOS: schedule only the next 64 occurrences across all medications, nearest first, and top up on
-   every start and return to foreground.
+5. Reconcile from the SQLite schedule on app start, on return to foreground (the permission may have
+   changed) and after a timezone change. Each scheduled notification carries a signature of its trigger
+   and delivery mode; exactly the ones whose signature changed are redone. The list of pending
+   notifications is never the source of truth.
+6. Repeating triggers (decided 2026-11-27). A dose time taken every day is one `DAILY` trigger
+   (`hour`, `minute`); a dose time on chosen weekdays is one `WEEKLY` trigger per weekday (1 = Sunday).
+   Both match local wall-clock time across DST, checked in the SDK 58 source: Android recomputes the next
+   fire from `Calendar.getInstance()` (device zone) after every delivery, and iOS uses
+   `UNCalendarNotificationTrigger(dateMatching:repeats: true)` with no fixed time zone. One-off `DATE`
+   triggers are used only where repeating would be wrong: an end date inside the 14-day window, or a
+   start date still ahead (no reminder before the patient starts). Limit: iOS keeps 64 pending, the app
+   uses at most 60 (Android 200). A schedule needs 1 per daily time, 1 per chosen weekday per weekly
+   time, and up to 14 per time for a bounded schedule. Over the limit, the soonest are kept and the
+   patient sees a notice with the numbers, never a silent drop. A repeating reminder still fires for a
+   dose already marked taken; a one-off for a taken or skipped dose is not scheduled. The device time
+   zone is part of a repeating reminder's signature, because Android keeps the absolute alarm time
+   after a zone change. Tapping a reminder opens Today at that dose (`slot` = medication and local
+   time; iOS reports the fire date in seconds, Android in milliseconds; a tap more than an hour before
+   the dose time belongs to the previous day, and Today shows that dose too). Known limit: an end date
+   beyond the window keeps a repeating trigger, so if the app is not opened in the last 14 days before
+   the end date, reminders continue past it.
 7. Reminder text never names the medication or dose on the lock screen (heartbp-clinical-safety §7).
 8. Escalation (dose not confirmed after N minutes) is sent by the server as a push, so it still works
    when local scheduling is degraded. N is a per-patient setting.

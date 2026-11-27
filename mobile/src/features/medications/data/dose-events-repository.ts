@@ -1,4 +1,19 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, like, lt, lte } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  ne,
+  or,
+} from 'drizzle-orm';
 
 import type { Db } from '@/core/db/db';
 import { enqueue } from '@/core/db/outbox';
@@ -8,8 +23,6 @@ import { MISSED_DOSE_WINDOW_MINUTES } from '../domain/medication';
 import type { Occurrence } from '../domain/occurrences';
 import { DOSE_EVENT } from './entities';
 import { doseEvents, medications } from './tables';
-
-export type UpcomingDose = { id: string; scheduledAt: Date };
 
 const withMedication = {
   id: doseEvents.id,
@@ -54,6 +67,34 @@ export class DoseEventsRepository {
       .orderBy(desc(doseEvents.scheduledLocal), asc(medications.name));
   }
 
+  actedSlots(from: LocalDate): Set<string> {
+    const rows = this.db
+      .select({ medicationId: doseEvents.medicationId, scheduledLocal: doseEvents.scheduledLocal })
+      .from(doseEvents)
+      .where(
+        and(
+          gte(doseEvents.scheduledLocal, `${from}T00:00`),
+          or(ne(doseEvents.status, 'pending'), isNotNull(doseEvents.deletedAt)),
+        ),
+      )
+      .all();
+    return new Set(rows.map((r) => `${r.medicationId}|${r.scheduledLocal}`));
+  }
+
+  slotQuery(medicationId: string, scheduledLocal: string) {
+    return this.db
+      .select(withMedication)
+      .from(doseEvents)
+      .innerJoin(medications, eq(medications.id, doseEvents.medicationId))
+      .where(
+        and(
+          eq(doseEvents.medicationId, medicationId),
+          eq(doseEvents.scheduledLocal, scheduledLocal),
+          isNull(doseEvents.deletedAt),
+        ),
+      );
+  }
+
   // Only a dose still within its window can be marked; a missed dose is never turned into taken here.
   mark(id: string, status: 'taken' | 'skipped'): boolean {
     const now = this.now();
@@ -81,9 +122,8 @@ export class DoseEventsRepository {
   }
 
   // Pending rows are a projection, rebuilt each run and never pushed; acted-on and missed rows are facts.
-  project(desired: readonly Occurrence[], from: LocalDate): { retimed: string[] } {
+  project(desired: readonly Occurrence[], from: LocalDate): void {
     const now = this.now();
-    const retimed: string[] = [];
     this.db.transaction((tx) => {
       const existing = tx
         .select()
@@ -125,7 +165,6 @@ export class DoseEventsRepository {
             })
             .where(eq(doseEvents.id, row.id))
             .run();
-          retimed.push(row.id);
         }
       }
 
@@ -155,23 +194,6 @@ export class DoseEventsRepository {
         enqueue(tx, DOSE_EVENT, dose.id, dose.version);
       }
     });
-    return { retimed };
-  }
-
-  upcoming(limit: number): UpcomingDose[] {
-    return this.db
-      .select({ id: doseEvents.id, scheduledAt: doseEvents.scheduledAt })
-      .from(doseEvents)
-      .where(
-        and(
-          eq(doseEvents.status, 'pending'),
-          isNull(doseEvents.deletedAt),
-          gt(doseEvents.scheduledAt, this.now()),
-        ),
-      )
-      .orderBy(asc(doseEvents.scheduledAt))
-      .limit(limit)
-      .all();
   }
 }
 

@@ -2,10 +2,12 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { isolateLtr } from '@/core/i18n/isolate';
-import { useThemedStyles } from '@/core/theme/theme-provider';
+import { formatList, formatTime } from '@/core/i18n/format';
+import { toLanguage } from '@/core/i18n/language';
+import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { PrimaryButton } from '@/core/ui/primary-button';
+import { Icon } from '@/core/ui/icon';
 import { Screen } from '@/core/ui/screen';
 
 import { ReminderNotices } from './reminder-notices';
@@ -13,8 +15,10 @@ import { SyncStatus } from './sync-status';
 import { useMedicationList } from './use-medications';
 
 export function MedicationsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = toLanguage(i18n.language);
   const styles = useThemedStyles(makeStyles);
+  const tokens = useTokens();
   const { medications, schedules } = useMedicationList();
 
   return (
@@ -30,10 +34,12 @@ export function MedicationsScreen() {
       ) : (
         <View style={styles.list}>
           {medications.map((medication) => {
-            const times = schedules
-              .filter((s) => s.medicationId === medication.id)
-              .map((s) => isolateLtr(s.timeOfDay))
-              .join('، ');
+            const times = formatList(
+              schedules
+                .filter((s) => s.medicationId === medication.id)
+                .map((s) => formatTime(s.timeOfDay, language)),
+              language,
+            );
             return (
               <Pressable
                 key={medication.id}
@@ -44,14 +50,17 @@ export function MedicationsScreen() {
                 }
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
-                <Text style={styles.name}>{medication.name}</Text>
-                <Text style={styles.dose}>{medication.doseText}</Text>
-                {times !== '' && (
-                  <Text style={styles.meta}>{t('medications.times', { times })}</Text>
-                )}
-                <Text style={styles.meta}>
-                  {medication.active ? t('medications.active') : t('medications.stopped')}
-                </Text>
+                <View style={styles.rowText}>
+                  <Text style={styles.name}>{medication.name}</Text>
+                  <Text style={styles.dose}>{medication.doseText}</Text>
+                  {times !== '' && (
+                    <Text style={styles.meta}>{t('medications.times', { times })}</Text>
+                  )}
+                  <Text style={styles.meta}>
+                    {medication.active ? t('medications.active') : t('medications.stopped')}
+                  </Text>
+                </View>
+                <Icon name="chevron-forward" color={tokens.color.inkMuted} directional />
               </Pressable>
             );
           })}
@@ -74,11 +83,14 @@ const makeStyles = (tokens: Tokens) =>
     list: { borderTopWidth: 1, borderColor: tokens.color.outline },
     row: {
       minHeight: tokens.touchTarget,
-      gap: tokens.space.xs,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.sm,
       paddingVertical: tokens.space.md,
       borderBottomWidth: 1,
       borderColor: tokens.color.outline,
     },
+    rowText: { flex: 1, gap: tokens.space.xs },
     pressed: { opacity: tokens.pressedOpacity },
     name: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
     dose: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },

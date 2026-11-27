@@ -1,7 +1,15 @@
 type Request = {
   identifier: string;
   content: { title: string; body: string; data: Record<string, unknown> };
-  trigger: { type: string; date: Date; channelId?: string; delivery?: string };
+  trigger: {
+    type: string;
+    date?: Date;
+    hour?: number;
+    minute?: number;
+    weekday?: number;
+    channelId?: string;
+    delivery?: string;
+  };
 };
 
 export const fakeNotifications = {
@@ -11,7 +19,9 @@ export const fakeNotifications = {
   exactAlarm: true,
   channels: new Map<string, { name: string; importance: number }>(),
   lastResponse: null as unknown,
+  refuse: new Set<string>(),
   reset() {
+    this.refuse.clear();
     this.lastResponse = null;
     this.scheduled.clear();
     this.channels.clear();
@@ -22,7 +32,11 @@ export const fakeNotifications = {
   },
 };
 
-export const SchedulableTriggerInputTypes = { DATE: 'date' } as const;
+export const SchedulableTriggerInputTypes = {
+  DATE: 'date',
+  DAILY: 'daily',
+  WEEKLY: 'weekly',
+} as const;
 export const AndroidImportance = { HIGH: 4 } as const;
 export const DEFAULT_ACTION_IDENTIFIER = 'expo.modules.notifications.actions.DEFAULT';
 
@@ -64,6 +78,7 @@ export async function cancelScheduledNotificationAsync(identifier: string) {
 }
 
 export async function scheduleNotificationAsync(request: Request) {
+  if (fakeNotifications.refuse.has(request.identifier)) throw new Error('refused');
   fakeNotifications.calls.scheduled.push(request.identifier);
   fakeNotifications.scheduled.set(request.identifier, request);
   return request.identifier;

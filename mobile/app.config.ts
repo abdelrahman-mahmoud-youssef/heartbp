@@ -30,6 +30,10 @@ export function resolveApiBaseUrl(env: Record<string, string | undefined>): stri
 
 // Splash and icon backgrounds are the `paper` token; app config cannot import from src/.
 const paper = '#F4F6F3';
+// Token colors for the native picker dialogs, which cannot read the theme at runtime.
+const primary = '#1D5C52';
+const ink = '#15302C';
+const surface = '#FFFFFF';
 
 const config: ExpoConfig = {
   name: 'HeartBP',
@@ -67,6 +71,25 @@ const config: ExpoConfig = {
     ['expo-font', { fonts }],
     'expo-secure-store',
     'expo-notifications',
+    [
+      '@react-native-community/datetimepicker',
+      {
+        android: {
+          datePicker: {
+            colorAccent: { light: primary },
+            colorControlActivated: { light: primary },
+            textColorPrimary: { light: ink },
+            windowBackground: { light: surface },
+          },
+          timePicker: {
+            background: { light: surface },
+            headerBackground: { light: primary },
+            numbersSelectorColor: { light: primary },
+            numbersTextColor: { light: ink },
+          },
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

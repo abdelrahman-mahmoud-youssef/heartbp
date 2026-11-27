@@ -3,15 +3,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { formatDate, formatTime } from '@/core/i18n/format';
+import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { PickerField } from '@/core/ui/picker-field';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
-import { westernDigits } from '@/features/account/domain/sign-in-input';
 
-import { isLocalDate, localDateOf } from '../domain/local-time';
+import { addDays, localDateOf, splitTime, timeOfDay } from '../domain/local-time';
 import type { MedicationErrors } from '../domain/medication-input';
 import { EVERY_DAY, includesWeekday, weekdayNumbers } from '../domain/weekdays';
 import {
@@ -21,18 +23,22 @@ import {
   useStopMedication,
 } from './use-medications';
 
-const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+const SUGGESTED_TIMES = ['08:00', '14:00', '20:00', '12:00'];
 
-type FieldErrors = MedicationErrors & {
-  timeAt?: number;
-  timeFormat?: boolean;
-  startDateFormat?: boolean;
-  endDateFormat?: boolean;
+const timeValue = (time: string) => {
+  const { hours, minutes } = splitTime(time);
+  return new Date(2000, 0, 1, hours, minutes);
+};
+
+const dateValue = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
 };
 
 export function MedicationFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = toLanguage(i18n.language);
   const styles = useThemedStyles(makeStyles);
   const existing = useMedication(id);
   const save = useSaveMedication();
@@ -43,36 +49,15 @@ export function MedicationFormScreen() {
   const [doseText, setDoseText] = useState(existing?.doseText ?? '');
   const [instructions, setInstructions] = useState(existing?.instructions ?? '');
   const [times, setTimes] = useState<string[]>(
-    existing?.schedules.map((s) => s.timeOfDay) ?? ['08:00'],
+    existing?.schedules.map((s) => s.timeOfDay) ?? [SUGGESTED_TIMES[0]],
   );
   const [weekdays, setWeekdays] = useState(existing?.schedules[0]?.weekdays ?? EVERY_DAY);
   const [startDate, setStartDate] = useState(existing?.startDate ?? localDateOf(new Date()));
-  const [endDate, setEndDate] = useState(existing?.endDate ?? '');
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [endDate, setEndDate] = useState<string | null>(existing?.endDate ?? null);
+  const [errors, setErrors] = useState<MedicationErrors>({});
 
   const submit = () => {
-    const normalizedTimes = times.map((time) => westernDigits(time).trim());
-    const start = westernDigits(startDate).trim();
-    const end = westernDigits(endDate).trim();
-    const badTime = normalizedTimes.findIndex((time) => !TIME.test(time));
-    const formatErrors: FieldErrors = {
-      ...(badTime >= 0 && { timeAt: badTime, timeFormat: true }),
-      ...(!isLocalDate(start) && { startDateFormat: true }),
-      ...(end !== '' && !isLocalDate(end) && { endDateFormat: true }),
-    };
-    if (Object.keys(formatErrors).length > 0) {
-      setErrors(formatErrors);
-      return;
-    }
-    const result = save(id, {
-      name,
-      doseText,
-      instructions,
-      times: normalizedTimes,
-      weekdays,
-      startDate: start,
-      endDate: end === '' ? null : end,
-    });
+    const result = save(id, { name, doseText, instructions, times, weekdays, startDate, endDate });
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -117,20 +102,19 @@ export function MedicationFormScreen() {
         <Text style={styles.groupLabel}>{t('form.times')}</Text>
         {times.map((time, index) => (
           <View key={index} style={styles.group}>
-            <TextField
+            <PickerField
               label={t('form.timeLabel', { number: index + 1 })}
-              hint={t('form.timeHint')}
-              value={time}
-              onChangeText={(value) =>
-                setTimes((all) => all.map((v, i) => (i === index ? value : v)))
+              value={timeValue(time)}
+              displayValue={formatTime(time, language)}
+              mode="time"
+              onChange={(date) =>
+                setTimes((all) =>
+                  all.map((v, i) =>
+                    i === index ? timeOfDay(date.getHours(), date.getMinutes()) : v,
+                  ),
+                )
               }
-              keyboardType="numbers-and-punctuation"
-              error={
-                errors.timeFormat && errors.timeAt === index
-                  ? t('form.errors.timeInvalid')
-                  : undefined
-              }
-              ltr
+              testID={`time-${index}`}
             />
             {times.length > 1 && (
               <SecondaryButton
@@ -143,7 +127,9 @@ export function MedicationFormScreen() {
         {errors.times != null && <Text style={styles.error}>{message(errors.times)}</Text>}
         <SecondaryButton
           label={t('form.addTime')}
-          onPress={() => setTimes((all) => [...all, ''])}
+          onPress={() =>
+            setTimes((all) => [...all, SUGGESTED_TIMES.find((s) => !all.includes(s)) ?? '12:00'])
+          }
         />
       </View>
 
@@ -176,24 +162,36 @@ export function MedicationFormScreen() {
         )}
       </View>
 
-      <TextField
+      <PickerField
         label={t('form.startDate')}
-        hint={t('form.dateHint')}
-        value={startDate}
-        onChangeText={setStartDate}
-        keyboardType="numbers-and-punctuation"
-        error={errors.startDateFormat ? t('form.errors.dateInvalid') : undefined}
-        ltr
+        value={dateValue(startDate)}
+        displayValue={formatDate(startDate, language)}
+        mode="date"
+        onChange={(date) => setStartDate(localDateOf(date))}
+        testID="start-date"
       />
-      <TextField
-        label={t('form.endDate')}
-        hint={t('form.dateHint')}
-        value={endDate}
-        onChangeText={setEndDate}
-        keyboardType="numbers-and-punctuation"
-        error={errors.endDateFormat ? t('form.errors.dateInvalid') : message(errors.endDate)}
-        ltr
-      />
+      {errors.startDate != null && <Text style={styles.error}>{message(errors.startDate)}</Text>}
+
+      {endDate == null ? (
+        <SecondaryButton
+          label={t('form.addEndDate')}
+          onPress={() => setEndDate(addDays(startDate, 30))}
+        />
+      ) : (
+        <View style={styles.group}>
+          <PickerField
+            label={t('form.endDate')}
+            value={dateValue(endDate)}
+            displayValue={formatDate(endDate, language)}
+            mode="date"
+            minimumDate={dateValue(startDate)}
+            onChange={(date) => setEndDate(localDateOf(date))}
+            testID="end-date"
+          />
+          {errors.endDate != null && <Text style={styles.error}>{message(errors.endDate)}</Text>}
+          <SecondaryButton label={t('form.removeEndDate')} onPress={() => setEndDate(null)} />
+        </View>
+      )}
 
       <PrimaryButton label={t('form.save')} onPress={submit} testID="save-medication" />
       {existing != null && existing.active && (

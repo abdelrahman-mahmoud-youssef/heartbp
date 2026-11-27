@@ -7,36 +7,52 @@ import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
-import { useReminderPermission } from './use-medications';
+import { useReminderLimit, useReminderPermission } from './use-medications';
 
 export function ReminderNotices() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { permission, requestExactAlarm } = useReminderPermission();
+  const { needed, limit } = useReminderLimit();
   const [lateHidden, setLateHidden] = useState(false);
 
-  if (permission == null) return null;
+  const overLimit = needed > limit && (
+    <View style={styles.notice} testID="reminders-over-limit-notice">
+      <Text style={styles.text}>
+        {t('reminders.overLimit', { count: needed - limit, needed, limit })}
+      </Text>
+    </View>
+  );
+  if (permission == null) return overLimit || null;
   if (permission.notifications !== 'granted') {
     return (
-      <View style={styles.notice} testID="reminders-off-notice">
-        <Text style={styles.text}>{t('reminders.offNotice')}</Text>
-        <SecondaryButton label={t('reminders.turnOn')} onPress={() => router.push('/reminders')} />
-      </View>
+      <>
+        <View style={styles.notice} testID="reminders-off-notice">
+          <Text style={styles.text}>{t('reminders.offNotice')}</Text>
+          <SecondaryButton
+            label={t('reminders.turnOn')}
+            onPress={() => router.push('/reminders')}
+          />
+        </View>
+        {overLimit}
+      </>
     );
   }
-  if (!permission.exactAlarm && !lateHidden) {
-    return (
-      <View style={styles.notice} testID="reminders-late-notice">
-        <Text style={styles.text}>{t('reminders.lateNotice')}</Text>
-        <SecondaryButton
-          label={t('reminders.allowExact')}
-          onPress={() => void requestExactAlarm()}
-        />
-        <SecondaryButton label={t('reminders.hideNotice')} onPress={() => setLateHidden(true)} />
-      </View>
-    );
-  }
-  return null;
+  return (
+    <>
+      {!permission.exactAlarm && !lateHidden && (
+        <View style={styles.notice} testID="reminders-late-notice">
+          <Text style={styles.text}>{t('reminders.lateNotice')}</Text>
+          <SecondaryButton
+            label={t('reminders.allowExact')}
+            onPress={() => void requestExactAlarm()}
+          />
+          <SecondaryButton label={t('reminders.hideNotice')} onPress={() => setLateHidden(true)} />
+        </View>
+      )}
+      {overLimit}
+    </>
+  );
 }
 
 const makeStyles = (tokens: Tokens) =>

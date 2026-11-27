@@ -93,13 +93,11 @@
     "instructionsHint": "For example: after food",
     "times": "Dose times",
     "timeLabel": "Time {{number}}",
-    "timeHint": "24-hour time, for example 08:00",
     "addTime": "Add a time",
     "removeTime": "Remove time {{number}}",
     "weekdays": "Days",
     "startDate": "Start date",
     "endDate": "End date (optional)",
-    "dateHint": "Year-month-day, for example 2026-11-27",
     "save": "Save",
     "stop": "I stopped this medication",
     "stopHint": "Reminders stop. The dose history stays.",
@@ -108,11 +106,13 @@
       "tooLong": "This is longer than allowed.",
       "duplicateTime": "Enter each time only once.",
       "endBeforeStart": "The end date is before the start date.",
-      "timeInvalid": "Type the time as hours and minutes, for example 08:00.",
-      "dateInvalid": "Type the date as year-month-day, for example 2026-11-27.",
       "weekdaysRequired": "Choose at least one day.",
-      "invalidDate": "Type the date as year-month-day, for example 2026-11-27."
-    }
+      "invalidDate": "Choose a valid date."
+    },
+    "pickerHint": "Opens the picker to change it.",
+    "done": "Done",
+    "addEndDate": "Add an end date",
+    "removeEndDate": "Remove the end date"
   },
   "weekday": {
     "0": "Sunday",
@@ -167,6 +167,8 @@
     "exactTitle": "Reminders on time",
     "exactBody": "On this phone, reminders can arrive late unless the app may set exact alarms. Your phone settings will open: turn on Alarms & reminders for the app.",
     "openSettings": "Open settings",
-    "denied": "Reminders are off. You can turn them on later in your phone settings."
+    "denied": "Reminders are off. You can turn them on later in your phone settings.",
+    "overLimit_one": "Your schedule needs {{needed}} reminders, but this phone keeps at most {{limit}}. {{count}} reminder is not set yet. It is set as earlier reminders pass and you open the app. Open the app every day, or reduce the dose times.",
+    "overLimit_other": "Your schedule needs {{needed}} reminders, but this phone keeps at most {{limit}}. {{count}} reminders are not set yet. They are set as earlier reminders pass and you open the app. Open the app every day, or reduce the dose times."
   }
 }

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { isolateLtr } from '@/core/i18n/isolate';
+import { formatDate, formatTime } from '@/core/i18n/format';
+import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { PrimaryButton } from '@/core/ui/primary-button';
@@ -13,14 +14,19 @@ import { SecondaryButton } from '@/core/ui/secondary-button';
 import type { DoseStatus } from '../domain/medication';
 import { ReminderNotices } from './reminder-notices';
 import { SyncStatus } from './sync-status';
-import { useMarkDose, useToday, useTodayDoses } from './use-medications';
+import { useMarkDose, useSlotDose, useToday, useTodayDoses } from './use-medications';
 
 export function TodayScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = toLanguage(i18n.language);
   const styles = useThemedStyles(makeStyles);
-  const { dose: highlighted } = useLocalSearchParams<{ dose?: string }>();
+  const { slot } = useLocalSearchParams<{ slot?: string }>();
   const today = useToday();
-  const { data: doses } = useTodayDoses(today);
+  const { data: todayDoses } = useTodayDoses(today);
+  const { data: slotDoses } = useSlotDose(slot);
+  const doses = slotDoses.some((d) => !d.scheduledLocal.startsWith(today))
+    ? [...slotDoses, ...todayDoses]
+    : todayDoses;
   const mark = useMarkDose();
   const [tooLate, setTooLate] = useState<string>();
 
@@ -47,9 +53,9 @@ export function TodayScreen() {
       ) : (
         <View style={styles.rail}>
           {doses.map((dose) => {
-            const time = dose.scheduledLocal.slice(11);
+            const time = formatTime(dose.scheduledLocal.slice(11), language);
             const statusLabel = t(`today.status.${dose.status}`);
-            const isHighlighted = dose.id === highlighted;
+            const isHighlighted = `${dose.medicationId}|${dose.scheduledLocal}` === slot;
             return (
               <View
                 key={dose.id}
@@ -66,9 +72,12 @@ export function TodayScreen() {
                   })}
                   style={styles.summary}
                 >
-                  <View style={styles.ltr}>
-                    <Text style={styles.time}>{isolateLtr(time)}</Text>
-                  </View>
+                  {!dose.scheduledLocal.startsWith(today) && (
+                    <Text style={styles.instructions}>
+                      {formatDate(dose.scheduledLocal.slice(0, 10), language)}
+                    </Text>
+                  )}
+                  <Text style={styles.time}>{time}</Text>
                   <Text style={styles.name}>{dose.name}</Text>
                   <Text style={styles.dose}>{dose.doseText}</Text>
                   {dose.instructions != null && (
@@ -125,8 +134,12 @@ const makeStyles = (tokens: Tokens) =>
     row: { gap: tokens.space.sm, paddingStart: tokens.space.md, paddingVertical: tokens.space.sm },
     rowHighlighted: { backgroundColor: tokens.color.nowSoft },
     summary: { gap: tokens.space.xs },
-    ltr: { direction: 'ltr', alignSelf: 'flex-start' },
-    time: { ...tokens.type.heading, color: tokens.color.nowMark, fontVariant: ['tabular-nums'] },
+    time: {
+      ...tokens.type.heading,
+      color: tokens.color.nowMark,
+      fontVariant: ['tabular-nums'],
+      textAlign: 'auto',
+    },
     name: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
     dose: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
     instructions: { ...tokens.type.body, color: tokens.color.inkMuted, textAlign: 'auto' },

@@ -63,6 +63,11 @@ device. How doctors sign in is decided with the doctor features.
   (expo-localization `getLocales()[0].regionCode`), and the user confirms it during onboarding.
 - **Push delivery:** Expo's push service. No health data in any push payload, title or body
   (heartbp-clinical-safety §7).
+- **Digits and time format (decided 2026-11-27):** Western digits (0-9) in every language, set
+  explicitly in all Intl formatting so no device setting can switch them. Times show in 12-hour form
+  with the Arabic markers ص and م in Arabic and AM/PM in English.
+- **Time and date entry (decided 2026-11-27):** native pickers through
+  @react-native-community/datetimepicker (MIT, the version SDK 58 bundles), never typed text.
 - **On-device database encrypted from the start:** expo-sqlite with SQLCipher. The key is generated on
   first launch with expo-crypto and kept in expo-secure-store. The verified setup is in
   heartbp-mobile-architecture (state-and-data reference).
@@ -79,7 +84,6 @@ device. How doctors sign in is decided with the doctor features.
 - Moving Drizzle to 1.0 once it ships stable.
 - Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
   attempts and send window.
-- Whether Arabic text shows Western or Arabic-Indic digits.
 - SMS or voice provider for the server-side emergency fan-out.
 - Data provider for "nearest suitable hospital".
 - Which clinical default category set applies (see heartbp-clinical-safety).

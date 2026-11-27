@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import type { UpcomingDose } from './dose-events-repository';
+import type { ReminderRequest, ReminderTrigger } from '../domain/reminder-plan';
 
 export const REMINDER_CHANNEL_ID = 'medication-reminders';
 
@@ -28,7 +28,11 @@ export function showRemindersWhileOpen(): void {
 export class ReminderNotifications {
   private generation = 0;
 
-  constructor(private readonly text: () => ReminderText) {}
+  constructor(
+    private readonly text: () => ReminderText,
+    private readonly timeZone: () => string = () =>
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+  ) {}
 
   async permission(): Promise<PermissionState> {
     const { status } = await Notifications.getPermissionsAsync();
@@ -52,38 +56,47 @@ export class ReminderNotifications {
     return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
   }
 
-  // Scheduled notifications are matched to dose events by identifier, so only differences change.
-  async reconcile(desired: readonly UpcomingDose[], retimed: ReadonlySet<string>): Promise<void> {
+  // Each notification stores a signature of its trigger and delivery, so exactly the changed ones are redone.
+  async reconcile(requests: readonly ReminderRequest[]): Promise<void> {
     const generation = this.generation;
     if ((await this.permission()) !== 'granted') return;
     await this.ensureChannel();
     const delivery = (await this.exactAlarmGranted()) ? 'alarmClock' : 'bestEffort';
-    const wanted = new Map(desired.map((dose) => [dose.id, dose]));
+    const zone = this.timeZone();
+    const wanted = new Map(
+      requests.map((r) => [r.id, { request: r, signature: signature(r, delivery, zone) }]),
+    );
     const all = await Notifications.getAllScheduledNotificationsAsync();
-    const scheduled = new Set(all.map((n) => n.identifier));
     const current = new Set(
-      all.filter((n) => n.content.data?.delivery === delivery).map((n) => n.identifier),
+      all
+        .filter((n) => wanted.get(n.identifier)?.signature === n.content.data?.signature)
+        .map((n) => n.identifier),
     );
 
-    for (const id of scheduled) {
-      if (!wanted.has(id) || retimed.has(id) || !current.has(id)) {
-        await Notifications.cancelScheduledNotificationAsync(id);
+    for (const n of all) {
+      if (!current.has(n.identifier)) {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
       }
     }
     const { title, body } = this.text();
-    for (const dose of desired) {
-      if (current.has(dose.id) && !retimed.has(dose.id)) continue;
+    for (const { request, signature: sig } of wanted.values()) {
+      if (current.has(request.id)) continue;
       if (generation !== this.generation) return;
+      // One reminder the OS refuses must not leave every later one unscheduled.
       await Notifications.scheduleNotificationAsync({
-        identifier: dose.id,
-        content: { title, body, data: { doseEventId: dose.id, delivery } },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: dose.scheduledAt,
-          channelId: REMINDER_CHANNEL_ID,
-          delivery,
+        identifier: request.id,
+        content: {
+          title,
+          body,
+          data: {
+            medicationId: request.medicationId,
+            timeOfDay: request.timeOfDay,
+            ...(request.scheduledLocal != null && { scheduledLocal: request.scheduledLocal }),
+            signature: sig,
+          },
         },
-      });
+        trigger: toTrigger(request.trigger, delivery),
+      }).catch(() => undefined);
     }
   }
 
@@ -102,5 +115,41 @@ export class ReminderNotifications {
       // eslint-disable-next-line import/namespace -- re-exported through export * from a compiled enum the plugin cannot parse
       importance: Notifications.AndroidImportance.HIGH,
     });
+  }
+}
+
+type Delivery = 'alarmClock' | 'bestEffort';
+
+// Android keeps a repeating alarm's absolute time after a zone change, so the zone is part of it.
+function signature(request: ReminderRequest, delivery: Delivery, zone: string): string {
+  const t = request.trigger;
+  return t.kind === 'date'
+    ? `date:${t.at.toISOString()}:${delivery}`
+    : `${JSON.stringify(t)}:${zone}:${delivery}`;
+}
+
+function toTrigger(
+  trigger: ReminderTrigger,
+  delivery: Delivery,
+): Notifications.NotificationTriggerInput {
+  const common = { channelId: REMINDER_CHANNEL_ID, delivery };
+  switch (trigger.kind) {
+    case 'daily':
+      return {
+        ...common,
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: trigger.hour,
+        minute: trigger.minute,
+      };
+    case 'weekly':
+      return {
+        ...common,
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+        weekday: trigger.weekday,
+        hour: trigger.hour,
+        minute: trigger.minute,
+      };
+    case 'date':
+      return { ...common, type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger.at };
   }
 }
