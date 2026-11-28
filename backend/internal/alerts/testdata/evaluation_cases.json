@@ -1,0 +1,353 @@
+{
+  "description": "Shared reading evaluation cases (heartbp-clinical-safety §10). The Go alerts tests and the mobile domain tests both run every case. A rule change updates this table first. Category and severe-range numbers come from mobile/assets/clinical/default_categories.json; the targets here are test values, not clinical defaults.",
+  "cases": [
+    {
+      "name": "normal",
+      "reading": {
+        "systolic_mmhg": 119,
+        "diastolic_mmhg": 79
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:normal"
+      ]
+    },
+    {
+      "name": "elevated starts at systolic 120",
+      "reading": {
+        "systolic_mmhg": 120,
+        "diastolic_mmhg": 79
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:elevated"
+      ]
+    },
+    {
+      "name": "elevated up to 129",
+      "reading": {
+        "systolic_mmhg": 129,
+        "diastolic_mmhg": 79
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:elevated"
+      ]
+    },
+    {
+      "name": "stage 1 by systolic 130",
+      "reading": {
+        "systolic_mmhg": 130,
+        "diastolic_mmhg": 79
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage1"
+      ]
+    },
+    {
+      "name": "stage 1 by diastolic 80",
+      "reading": {
+        "systolic_mmhg": 119,
+        "diastolic_mmhg": 80
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage1"
+      ]
+    },
+    {
+      "name": "stage 1 upper edge",
+      "reading": {
+        "systolic_mmhg": 139,
+        "diastolic_mmhg": 89
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage1"
+      ]
+    },
+    {
+      "name": "the higher row wins across measures",
+      "reading": {
+        "systolic_mmhg": 125,
+        "diastolic_mmhg": 85
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage1"
+      ]
+    },
+    {
+      "name": "stage 2 by systolic 140",
+      "reading": {
+        "systolic_mmhg": 140,
+        "diastolic_mmhg": 70
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage2"
+      ]
+    },
+    {
+      "name": "stage 2 by diastolic 90",
+      "reading": {
+        "systolic_mmhg": 110,
+        "diastolic_mmhg": 90
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage2"
+      ]
+    },
+    {
+      "name": "180/120 is not above the crisis level",
+      "reading": {
+        "systolic_mmhg": 180,
+        "diastolic_mmhg": 120
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:stage2"
+      ]
+    },
+    {
+      "name": "systolic 181 is severe",
+      "reading": {
+        "systolic_mmhg": 181,
+        "diastolic_mmhg": 100
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:severe",
+        "severeRange"
+      ]
+    },
+    {
+      "name": "diastolic 121 is severe",
+      "reading": {
+        "systolic_mmhg": 150,
+        "diastolic_mmhg": 121
+      },
+      "targets": null,
+      "findings": [
+        "guidelineCategory:severe",
+        "severeRange"
+      ]
+    },
+    {
+      "name": "within all targets",
+      "reading": {
+        "systolic_mmhg": 125,
+        "diastolic_mmhg": 78,
+        "pulse_bpm": 70
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "withinTarget"
+      ]
+    },
+    {
+      "name": "a value equal to a limit is within",
+      "reading": {
+        "systolic_mmhg": 130,
+        "diastolic_mmhg": 80,
+        "pulse_bpm": 100
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "withinTarget"
+      ]
+    },
+    {
+      "name": "systolic above target",
+      "reading": {
+        "systolic_mmhg": 131,
+        "diastolic_mmhg": 80
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "aboveTarget:systolic"
+      ]
+    },
+    {
+      "name": "diastolic above target",
+      "reading": {
+        "systolic_mmhg": 128,
+        "diastolic_mmhg": 81
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "aboveTarget:diastolic"
+      ]
+    },
+    {
+      "name": "both above target",
+      "reading": {
+        "systolic_mmhg": 135,
+        "diastolic_mmhg": 85
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "aboveTarget:diastolic",
+        "aboveTarget:systolic"
+      ]
+    },
+    {
+      "name": "both below target",
+      "reading": {
+        "systolic_mmhg": 95,
+        "diastolic_mmhg": 58
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "belowTarget:diastolic",
+        "belowTarget:systolic"
+      ]
+    },
+    {
+      "name": "pulse below target",
+      "reading": {
+        "systolic_mmhg": 120,
+        "diastolic_mmhg": 75,
+        "pulse_bpm": 45
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "belowTarget:pulse"
+      ]
+    },
+    {
+      "name": "pulse above target",
+      "reading": {
+        "systolic_mmhg": 120,
+        "diastolic_mmhg": 75,
+        "pulse_bpm": 105
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "aboveTarget:pulse"
+      ]
+    },
+    {
+      "name": "no pulse in the reading leaves the pulse range unjudged",
+      "reading": {
+        "systolic_mmhg": 120,
+        "diastolic_mmhg": 75
+      },
+      "targets": {
+        "systolic_upper_mmhg": 130,
+        "systolic_lower_mmhg": 100,
+        "diastolic_upper_mmhg": 80,
+        "diastolic_lower_mmhg": 60,
+        "pulse_lower_bpm": 50,
+        "pulse_upper_bpm": 100
+      },
+      "findings": [
+        "withinTarget"
+      ]
+    },
+    {
+      "name": "upper limits only: a low reading is within",
+      "reading": {
+        "systolic_mmhg": 90,
+        "diastolic_mmhg": 50,
+        "pulse_bpm": 40
+      },
+      "targets": {
+        "systolic_upper_mmhg": 140,
+        "diastolic_upper_mmhg": 90
+      },
+      "findings": [
+        "withinTarget"
+      ]
+    },
+    {
+      "name": "severe range applies with targets too",
+      "reading": {
+        "systolic_mmhg": 185,
+        "diastolic_mmhg": 110
+      },
+      "targets": {
+        "systolic_upper_mmhg": 140,
+        "diastolic_upper_mmhg": 90
+      },
+      "findings": [
+        "aboveTarget:diastolic",
+        "aboveTarget:systolic",
+        "severeRange"
+      ]
+    },
+    {
+      "name": "severe by diastolic with targets",
+      "reading": {
+        "systolic_mmhg": 139,
+        "diastolic_mmhg": 121
+      },
+      "targets": {
+        "systolic_upper_mmhg": 140,
+        "diastolic_upper_mmhg": 90
+      },
+      "findings": [
+        "aboveTarget:diastolic",
+        "severeRange"
+      ]
+    }
+  ]
+}

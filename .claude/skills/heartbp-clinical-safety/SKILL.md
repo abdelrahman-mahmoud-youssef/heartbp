@@ -9,11 +9,15 @@ These rules exist because a wrong number, a reassuring sentence or a leaked read
 patient. If a task conflicts with a rule here, stop and ask the user. Do not find a workaround.
 Sources, citations and the pending default values are in [references/sources.md](references/sources.md).
 
-## 1. Targets belong to the doctor
+## 1. Targets come from the doctor
 
-- A patient's target ranges (systolic, diastolic, pulse; each with a lower and an upper bound) are set
-  by their doctor and stored per patient on the server, with `set_by_doctor_id` and `set_at`. The app
-  syncs them read-only.
+- A patient's target ranges (systolic and diastolic upper limits, optional lower limits, optional pulse
+  range) are the ones their doctor gave them (decided 2026-11-28). Until doctor features exist, the
+  patient types them in on the targets screen, stored in `bp_targets` with `set_by = 'patient'` and
+  `effective_from`. A row with `set_by = 'doctor'` comes only from the doctor's side: the API refuses a
+  patient push that claims it, or that changes or deletes such a row (`doctor_set`), and on the device it
+  wins over the patient's own row and is shown read-only.
+- A value equal to a limit is within target.
 - No clinical threshold appears as a literal in code, in either codebase. Evaluation code receives
   targets and the default set as data.
 
@@ -76,7 +80,7 @@ Wording describes the reading against the target and tells the person who to con
 
 | Bad | Good |
 |---|---|
-| "You have stage 2 hypertension." | "This reading is above the target your doctor set. Contact your doctor." |
+| "You have stage 2 hypertension." | "This reading is above your target. Contact your doctor." (with a doctor-set row: "the target your doctor set") |
 | "Your heart is fine." | "This reading is within your target." |
 | "This is not an emergency." | (never shown) |
 | "Possible heart attack detected." | "Your symptoms need urgent help. Call an ambulance now." |
@@ -126,7 +130,12 @@ location.
 Every alert raised, alert delivered, emergency started, contact notified, call launched, emergency
 ended and target change is an append-only `audit_events` row: `id`, `patient_id`, `kind`, `ref_id`,
 `actor`, `occurred_at`. It is written in the same transaction as the event (server) or the same SQLite
-transaction (device, then synced). Audit rows are never updated or deleted by application code.
+transaction (device, then synced). Audit rows are never updated or deleted by application code; a
+repeated push of a stored row returns it unchanged. They hold the kind and `ref_id` only, never values.
+The one deletion is account deletion, which removes everything of the patient (the in-app deletion the
+stores require). In this slice the device writes `alert_raised` (a reading in the severe range, same
+transaction as the reading), `emergency_started` (a red flag selected), `call_launched` (before the
+dialer opens) and `target_changed` (same transaction as setting or clearing targets).
 
 ## 9. The emergency flow works offline
 
@@ -151,3 +160,15 @@ The device evaluates a reading for immediate feedback, and the server evaluates 
 alerts. Both implement the same rules and are tested against one case table:
 `backend/internal/alerts/testdata/evaluation_cases.json`. The mobile domain test (Jest) reads the same file
 by relative path. A rule change updates the table first.
+
+- The Go side is `internal/alerts` (one Strategy type per rule), written 2026-11-28 and run only by its
+  tests until doctor alerts exist. Its tests load the default set from
+  `mobile/assets/clinical/default_categories.json`; seeding the set into Postgres comes with the first
+  server-side evaluation.
+- Both sides return the findings sorted by their string form (`aboveTarget:systolic`,
+  `guidelineCategory:stage1`, `severeRange`, `withinTarget`), the form the case table uses.
+- The crisis level is "higher than 180/120" (systolic above 180 or diastolic above 120), as the AHA
+  pages say; 180/120 itself is not severe.
+- Pending-review constants without a published source (the trend notice and parts of the
+  plausibility tiers) live in the same data file; Go mirrors the reject tier in `internal/readings` and
+  a test fails if the two differ.

@@ -87,3 +87,69 @@ SELECT * FROM dose_events
 WHERE patient_id = $1 AND change_seq > $2
 ORDER BY change_seq
 LIMIT $3;
+
+-- name: GetReadingForUpdate :one
+SELECT * FROM bp_readings WHERE id = $1 FOR UPDATE;
+
+-- name: InsertReading :one
+INSERT INTO bp_readings (
+    id, patient_id, systolic_mmhg, diastolic_mmhg, pulse_bpm, measured_at, time_zone, arm, position, source, note,
+    created_at, updated_at, deleted_at, version, change_seq
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, nextval('sync_change_seq')
+)
+RETURNING *;
+
+-- name: UpdateReading :one
+UPDATE bp_readings SET
+    systolic_mmhg = $2, diastolic_mmhg = $3, pulse_bpm = $4, measured_at = $5, time_zone = $6, arm = $7,
+    position = $8, source = $9, note = $10, updated_at = $11, deleted_at = $12,
+    version = version + 1, change_seq = nextval('sync_change_seq')
+WHERE id = $1
+RETURNING *;
+
+-- name: ReadingsSince :many
+SELECT * FROM bp_readings
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3;
+
+-- name: GetTargetForUpdate :one
+SELECT * FROM bp_targets WHERE id = $1 FOR UPDATE;
+
+-- name: InsertTarget :one
+INSERT INTO bp_targets (
+    id, patient_id, systolic_upper_mmhg, systolic_lower_mmhg, diastolic_upper_mmhg, diastolic_lower_mmhg,
+    pulse_lower_bpm, pulse_upper_bpm, set_by, effective_from, created_at, updated_at, deleted_at, version, change_seq
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, nextval('sync_change_seq')
+)
+RETURNING *;
+
+-- name: UpdateTarget :one
+UPDATE bp_targets SET
+    systolic_upper_mmhg = $2, systolic_lower_mmhg = $3, diastolic_upper_mmhg = $4, diastolic_lower_mmhg = $5,
+    pulse_lower_bpm = $6, pulse_upper_bpm = $7, effective_from = $8, updated_at = $9, deleted_at = $10,
+    version = version + 1, change_seq = nextval('sync_change_seq')
+WHERE id = $1
+RETURNING *;
+
+-- name: TargetsSince :many
+SELECT * FROM bp_targets
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3;
+
+-- name: GetAuditEvent :one
+SELECT * FROM audit_events WHERE id = $1;
+
+-- name: InsertAuditEvent :one
+INSERT INTO audit_events (id, patient_id, kind, ref_id, actor, occurred_at, created_at, change_seq)
+VALUES ($1, $2, $3, $4, $5, $6, $7, nextval('sync_change_seq'))
+RETURNING *;
+
+-- name: AuditEventsSince :many
+SELECT * FROM audit_events
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3;

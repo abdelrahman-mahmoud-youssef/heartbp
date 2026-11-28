@@ -188,6 +188,19 @@ Data architecture). The phone holds an encrypted copy and syncs it through two e
 - Validation happens once in the push decoder: required fields, enum values and length limits on free
   text. Dose text is stored exactly as entered.
 
+## Readings, targets and audit (sync)
+
+`bp_readings`, `bp_targets` and `audit_events` sync through the same push and pull as medications
+(migration 00012), with the same patient scoping and version rule.
+- Readings: `systolic_mmhg`, `diastolic_mmhg`, optional `pulse_bpm`, `measured_at` plus the IANA
+  `time_zone` it was taken in (checked with `time.LoadLocation`; the binary embeds `time/tzdata`
+  because the runtime image may not ship it), optional `arm`, `position`, `note`, and `source`.
+  The decoder enforces only the reject tier from `internal/readings`; a confirm-tier value the patient
+  chose to keep is accepted.
+- Targets: patients push only `set_by = 'patient'`; a stored doctor row is rejected with `doctor_set`
+  (heartbp-clinical-safety §1).
+- Audit events: insert only; a repeated push returns the stored row (§8).
+
 ## Sign-in
 
 Patients sign in with a phone number and a one-time code sent as a WhatsApp authentication template

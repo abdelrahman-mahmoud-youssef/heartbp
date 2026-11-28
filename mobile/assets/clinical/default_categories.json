@@ -1,0 +1,48 @@
+{
+  "categories": {
+    "source": "American Heart Association, Understanding Blood Pressure Readings, heart.org, last reviewed 2025-08-14",
+    "citation": "Jones DW et al. 2025 AHA/ACC High Blood Pressure Guideline. Hypertension 2025;82:e212-e316. doi:10.1161/HYP.0000000000000249",
+    "url": "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings",
+    "clinical_review_status": "pending",
+    "rows": [
+      { "name": "severe", "systolic_above_mmhg": 180, "diastolic_above_mmhg": 120 },
+      { "name": "stage2", "systolic_at_least_mmhg": 140, "diastolic_at_least_mmhg": 90 },
+      { "name": "stage1", "systolic_at_least_mmhg": 130, "diastolic_at_least_mmhg": 80 },
+      { "name": "elevated", "systolic_at_least_mmhg": 120 },
+      { "name": "normal" }
+    ]
+  },
+  "severe_range": {
+    "source": "American Heart Association, When To Call 911 About High Blood Pressure, heart.org, last reviewed 2025-08-14",
+    "citation": "Jones DW et al. 2025 AHA/ACC High Blood Pressure Guideline. Hypertension 2025;82:e212-e316. doi:10.1161/HYP.0000000000000249",
+    "url": "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/hypertensive-crisis-when-you-should-call-911-for-high-blood-pressure",
+    "clinical_review_status": "pending",
+    "systolic_above_mmhg": 180,
+    "diastolic_above_mmhg": 120,
+    "recheck_wait_seconds": 60
+  },
+  "red_flags": [
+    { "id": "chest_pain", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "shortness_of_breath", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "back_pain", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "numbness", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "weakness", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "vision_change", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "difficulty_speaking", "source": "AHA, When To Call 911 About High Blood Pressure, 2025-08-14", "clinical_review_status": "pending" },
+    { "id": "fainting", "source": "HeartBP product brief (not on the AHA crisis page)", "clinical_review_status": "pending" },
+    { "id": "sweating_with_dizziness", "source": "HeartBP product brief; closest published signs: AHA heart attack warning signs, cold sweat and lightheadedness, 2024-12-12", "clinical_review_status": "pending" }
+  ],
+  "plausibility": {
+    "source": "Confirm tier and the pressure cap: Omron BP7100 (HEM-7121-Z2) instruction manual, specifications. Pulse cap and both minimums: no published source.",
+    "clinical_review_status": "pending",
+    "reject": { "pressure_min_mmhg": 1, "pressure_max_mmhg": 299, "pulse_min_bpm": 1, "pulse_max_bpm": 299 },
+    "confirm": { "pressure_min_mmhg": 20, "pressure_max_mmhg": 280, "pulse_min_bpm": 40, "pulse_max_bpm": 180 }
+  },
+  "trend": {
+    "source": "No published source",
+    "clinical_review_status": "pending",
+    "window_days": 7,
+    "min_readings": 3,
+    "categories_without_targets": ["stage2", "severe"]
+  }
+}

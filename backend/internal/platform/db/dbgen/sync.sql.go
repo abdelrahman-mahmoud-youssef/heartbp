@@ -12,6 +12,48 @@ import (
 	"uuid"
 )
 
+const auditEventsSince = `-- name: AuditEventsSince :many
+SELECT id, patient_id, kind, ref_id, actor, occurred_at, created_at, change_seq FROM audit_events
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3
+`
+
+type AuditEventsSinceParams struct {
+	PatientID uuid.UUID
+	ChangeSeq int64
+	Limit     int32
+}
+
+func (q *Queries) AuditEventsSince(ctx context.Context, arg AuditEventsSinceParams) ([]AuditEvent, error) {
+	rows, err := q.db.Query(ctx, auditEventsSince, arg.PatientID, arg.ChangeSeq, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AuditEvent{}
+	for rows.Next() {
+		var i AuditEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.PatientID,
+			&i.Kind,
+			&i.RefID,
+			&i.Actor,
+			&i.OccurredAt,
+			&i.CreatedAt,
+			&i.ChangeSeq,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const doseEventsSince = `-- name: DoseEventsSince :many
 SELECT id, patient_id, medication_id, schedule_id, scheduled_local, scheduled_at, status, acted_at, created_at, updated_at, deleted_at, version, change_seq FROM dose_events
 WHERE patient_id = $1 AND change_seq > $2
@@ -57,6 +99,26 @@ func (q *Queries) DoseEventsSince(ctx context.Context, arg DoseEventsSinceParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const getAuditEvent = `-- name: GetAuditEvent :one
+SELECT id, patient_id, kind, ref_id, actor, occurred_at, created_at, change_seq FROM audit_events WHERE id = $1
+`
+
+func (q *Queries) GetAuditEvent(ctx context.Context, id uuid.UUID) (AuditEvent, error) {
+	row := q.db.QueryRow(ctx, getAuditEvent, id)
+	var i AuditEvent
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.Kind,
+		&i.RefID,
+		&i.Actor,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.ChangeSeq,
+	)
+	return i, err
 }
 
 const getDoseEventBySlotForUpdate = `-- name: GetDoseEventBySlotForUpdate :one
@@ -142,6 +204,34 @@ func (q *Queries) GetMedicationForUpdate(ctx context.Context, id uuid.UUID) (Med
 	return i, err
 }
 
+const getReadingForUpdate = `-- name: GetReadingForUpdate :one
+SELECT id, patient_id, systolic_mmhg, diastolic_mmhg, pulse_bpm, measured_at, time_zone, arm, position, source, note, created_at, updated_at, deleted_at, version, change_seq FROM bp_readings WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetReadingForUpdate(ctx context.Context, id uuid.UUID) (BpReading, error) {
+	row := q.db.QueryRow(ctx, getReadingForUpdate, id)
+	var i BpReading
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.SystolicMmhg,
+		&i.DiastolicMmhg,
+		&i.PulseBpm,
+		&i.MeasuredAt,
+		&i.TimeZone,
+		&i.Arm,
+		&i.Position,
+		&i.Source,
+		&i.Note,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
 const getScheduleForUpdate = `-- name: GetScheduleForUpdate :one
 SELECT id, patient_id, medication_id, time_of_day, weekdays, created_at, updated_at, deleted_at, version, change_seq FROM medication_schedules WHERE id = $1 FOR UPDATE
 `
@@ -159,6 +249,73 @@ func (q *Queries) GetScheduleForUpdate(ctx context.Context, id uuid.UUID) (Medic
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const getTargetForUpdate = `-- name: GetTargetForUpdate :one
+SELECT id, patient_id, systolic_upper_mmhg, systolic_lower_mmhg, diastolic_upper_mmhg, diastolic_lower_mmhg, pulse_lower_bpm, pulse_upper_bpm, set_by, effective_from, created_at, updated_at, deleted_at, version, change_seq FROM bp_targets WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetTargetForUpdate(ctx context.Context, id uuid.UUID) (BpTarget, error) {
+	row := q.db.QueryRow(ctx, getTargetForUpdate, id)
+	var i BpTarget
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.SystolicUpperMmhg,
+		&i.SystolicLowerMmhg,
+		&i.DiastolicUpperMmhg,
+		&i.DiastolicLowerMmhg,
+		&i.PulseLowerBpm,
+		&i.PulseUpperBpm,
+		&i.SetBy,
+		&i.EffectiveFrom,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const insertAuditEvent = `-- name: InsertAuditEvent :one
+INSERT INTO audit_events (id, patient_id, kind, ref_id, actor, occurred_at, created_at, change_seq)
+VALUES ($1, $2, $3, $4, $5, $6, $7, nextval('sync_change_seq'))
+RETURNING id, patient_id, kind, ref_id, actor, occurred_at, created_at, change_seq
+`
+
+type InsertAuditEventParams struct {
+	ID         uuid.UUID
+	PatientID  uuid.UUID
+	Kind       string
+	RefID      *uuid.UUID
+	Actor      string
+	OccurredAt time.Time
+	CreatedAt  time.Time
+}
+
+func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventParams) (AuditEvent, error) {
+	row := q.db.QueryRow(ctx, insertAuditEvent,
+		arg.ID,
+		arg.PatientID,
+		arg.Kind,
+		arg.RefID,
+		arg.Actor,
+		arg.OccurredAt,
+		arg.CreatedAt,
+	)
+	var i AuditEvent
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.Kind,
+		&i.RefID,
+		&i.Actor,
+		&i.OccurredAt,
+		&i.CreatedAt,
 		&i.ChangeSeq,
 	)
 	return i, err
@@ -278,6 +435,72 @@ func (q *Queries) InsertMedication(ctx context.Context, arg InsertMedicationPara
 	return i, err
 }
 
+const insertReading = `-- name: InsertReading :one
+INSERT INTO bp_readings (
+    id, patient_id, systolic_mmhg, diastolic_mmhg, pulse_bpm, measured_at, time_zone, arm, position, source, note,
+    created_at, updated_at, deleted_at, version, change_seq
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, nextval('sync_change_seq')
+)
+RETURNING id, patient_id, systolic_mmhg, diastolic_mmhg, pulse_bpm, measured_at, time_zone, arm, position, source, note, created_at, updated_at, deleted_at, version, change_seq
+`
+
+type InsertReadingParams struct {
+	ID            uuid.UUID
+	PatientID     uuid.UUID
+	SystolicMmhg  int16
+	DiastolicMmhg int16
+	PulseBpm      *int16
+	MeasuredAt    time.Time
+	TimeZone      string
+	Arm           *string
+	Position      *string
+	Source        string
+	Note          *string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     *time.Time
+}
+
+func (q *Queries) InsertReading(ctx context.Context, arg InsertReadingParams) (BpReading, error) {
+	row := q.db.QueryRow(ctx, insertReading,
+		arg.ID,
+		arg.PatientID,
+		arg.SystolicMmhg,
+		arg.DiastolicMmhg,
+		arg.PulseBpm,
+		arg.MeasuredAt,
+		arg.TimeZone,
+		arg.Arm,
+		arg.Position,
+		arg.Source,
+		arg.Note,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+	)
+	var i BpReading
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.SystolicMmhg,
+		&i.DiastolicMmhg,
+		&i.PulseBpm,
+		&i.MeasuredAt,
+		&i.TimeZone,
+		&i.Arm,
+		&i.Position,
+		&i.Source,
+		&i.Note,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
 const insertSchedule = `-- name: InsertSchedule :one
 INSERT INTO medication_schedules (
     id, patient_id, medication_id, time_of_day, weekdays, created_at, updated_at, deleted_at, version, change_seq
@@ -316,6 +539,69 @@ func (q *Queries) InsertSchedule(ctx context.Context, arg InsertScheduleParams) 
 		&i.MedicationID,
 		&i.TimeOfDay,
 		&i.Weekdays,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const insertTarget = `-- name: InsertTarget :one
+INSERT INTO bp_targets (
+    id, patient_id, systolic_upper_mmhg, systolic_lower_mmhg, diastolic_upper_mmhg, diastolic_lower_mmhg,
+    pulse_lower_bpm, pulse_upper_bpm, set_by, effective_from, created_at, updated_at, deleted_at, version, change_seq
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, nextval('sync_change_seq')
+)
+RETURNING id, patient_id, systolic_upper_mmhg, systolic_lower_mmhg, diastolic_upper_mmhg, diastolic_lower_mmhg, pulse_lower_bpm, pulse_upper_bpm, set_by, effective_from, created_at, updated_at, deleted_at, version, change_seq
+`
+
+type InsertTargetParams struct {
+	ID                 uuid.UUID
+	PatientID          uuid.UUID
+	SystolicUpperMmhg  int16
+	SystolicLowerMmhg  *int16
+	DiastolicUpperMmhg int16
+	DiastolicLowerMmhg *int16
+	PulseLowerBpm      *int16
+	PulseUpperBpm      *int16
+	SetBy              string
+	EffectiveFrom      time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          *time.Time
+}
+
+func (q *Queries) InsertTarget(ctx context.Context, arg InsertTargetParams) (BpTarget, error) {
+	row := q.db.QueryRow(ctx, insertTarget,
+		arg.ID,
+		arg.PatientID,
+		arg.SystolicUpperMmhg,
+		arg.SystolicLowerMmhg,
+		arg.DiastolicUpperMmhg,
+		arg.DiastolicLowerMmhg,
+		arg.PulseLowerBpm,
+		arg.PulseUpperBpm,
+		arg.SetBy,
+		arg.EffectiveFrom,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+	)
+	var i BpTarget
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.SystolicUpperMmhg,
+		&i.SystolicLowerMmhg,
+		&i.DiastolicUpperMmhg,
+		&i.DiastolicLowerMmhg,
+		&i.PulseLowerBpm,
+		&i.PulseUpperBpm,
+		&i.SetBy,
+		&i.EffectiveFrom,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -397,6 +683,56 @@ func (q *Queries) MedicationsSince(ctx context.Context, arg MedicationsSincePara
 	return items, nil
 }
 
+const readingsSince = `-- name: ReadingsSince :many
+SELECT id, patient_id, systolic_mmhg, diastolic_mmhg, pulse_bpm, measured_at, time_zone, arm, position, source, note, created_at, updated_at, deleted_at, version, change_seq FROM bp_readings
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3
+`
+
+type ReadingsSinceParams struct {
+	PatientID uuid.UUID
+	ChangeSeq int64
+	Limit     int32
+}
+
+func (q *Queries) ReadingsSince(ctx context.Context, arg ReadingsSinceParams) ([]BpReading, error) {
+	rows, err := q.db.Query(ctx, readingsSince, arg.PatientID, arg.ChangeSeq, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BpReading{}
+	for rows.Next() {
+		var i BpReading
+		if err := rows.Scan(
+			&i.ID,
+			&i.PatientID,
+			&i.SystolicMmhg,
+			&i.DiastolicMmhg,
+			&i.PulseBpm,
+			&i.MeasuredAt,
+			&i.TimeZone,
+			&i.Arm,
+			&i.Position,
+			&i.Source,
+			&i.Note,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.ChangeSeq,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const scheduleOwnedBy = `-- name: ScheduleOwnedBy :one
 SELECT EXISTS (
     SELECT 1 FROM medication_schedules WHERE id = $1 AND patient_id = $2 AND medication_id = $3
@@ -444,6 +780,55 @@ func (q *Queries) SchedulesSince(ctx context.Context, arg SchedulesSinceParams) 
 			&i.MedicationID,
 			&i.TimeOfDay,
 			&i.Weekdays,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.ChangeSeq,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const targetsSince = `-- name: TargetsSince :many
+SELECT id, patient_id, systolic_upper_mmhg, systolic_lower_mmhg, diastolic_upper_mmhg, diastolic_lower_mmhg, pulse_lower_bpm, pulse_upper_bpm, set_by, effective_from, created_at, updated_at, deleted_at, version, change_seq FROM bp_targets
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3
+`
+
+type TargetsSinceParams struct {
+	PatientID uuid.UUID
+	ChangeSeq int64
+	Limit     int32
+}
+
+func (q *Queries) TargetsSince(ctx context.Context, arg TargetsSinceParams) ([]BpTarget, error) {
+	rows, err := q.db.Query(ctx, targetsSince, arg.PatientID, arg.ChangeSeq, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BpTarget{}
+	for rows.Next() {
+		var i BpTarget
+		if err := rows.Scan(
+			&i.ID,
+			&i.PatientID,
+			&i.SystolicUpperMmhg,
+			&i.SystolicLowerMmhg,
+			&i.DiastolicUpperMmhg,
+			&i.DiastolicLowerMmhg,
+			&i.PulseLowerBpm,
+			&i.PulseUpperBpm,
+			&i.SetBy,
+			&i.EffectiveFrom,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
@@ -554,6 +939,67 @@ func (q *Queries) UpdateMedication(ctx context.Context, arg UpdateMedicationPara
 	return i, err
 }
 
+const updateReading = `-- name: UpdateReading :one
+UPDATE bp_readings SET
+    systolic_mmhg = $2, diastolic_mmhg = $3, pulse_bpm = $4, measured_at = $5, time_zone = $6, arm = $7,
+    position = $8, source = $9, note = $10, updated_at = $11, deleted_at = $12,
+    version = version + 1, change_seq = nextval('sync_change_seq')
+WHERE id = $1
+RETURNING id, patient_id, systolic_mmhg, diastolic_mmhg, pulse_bpm, measured_at, time_zone, arm, position, source, note, created_at, updated_at, deleted_at, version, change_seq
+`
+
+type UpdateReadingParams struct {
+	ID            uuid.UUID
+	SystolicMmhg  int16
+	DiastolicMmhg int16
+	PulseBpm      *int16
+	MeasuredAt    time.Time
+	TimeZone      string
+	Arm           *string
+	Position      *string
+	Source        string
+	Note          *string
+	UpdatedAt     time.Time
+	DeletedAt     *time.Time
+}
+
+func (q *Queries) UpdateReading(ctx context.Context, arg UpdateReadingParams) (BpReading, error) {
+	row := q.db.QueryRow(ctx, updateReading,
+		arg.ID,
+		arg.SystolicMmhg,
+		arg.DiastolicMmhg,
+		arg.PulseBpm,
+		arg.MeasuredAt,
+		arg.TimeZone,
+		arg.Arm,
+		arg.Position,
+		arg.Source,
+		arg.Note,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+	)
+	var i BpReading
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.SystolicMmhg,
+		&i.DiastolicMmhg,
+		&i.PulseBpm,
+		&i.MeasuredAt,
+		&i.TimeZone,
+		&i.Arm,
+		&i.Position,
+		&i.Source,
+		&i.Note,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
 const updateSchedule = `-- name: UpdateSchedule :one
 UPDATE medication_schedules SET
     time_of_day = $2, weekdays = $3, updated_at = $4, deleted_at = $5,
@@ -585,6 +1031,62 @@ func (q *Queries) UpdateSchedule(ctx context.Context, arg UpdateScheduleParams) 
 		&i.MedicationID,
 		&i.TimeOfDay,
 		&i.Weekdays,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const updateTarget = `-- name: UpdateTarget :one
+UPDATE bp_targets SET
+    systolic_upper_mmhg = $2, systolic_lower_mmhg = $3, diastolic_upper_mmhg = $4, diastolic_lower_mmhg = $5,
+    pulse_lower_bpm = $6, pulse_upper_bpm = $7, effective_from = $8, updated_at = $9, deleted_at = $10,
+    version = version + 1, change_seq = nextval('sync_change_seq')
+WHERE id = $1
+RETURNING id, patient_id, systolic_upper_mmhg, systolic_lower_mmhg, diastolic_upper_mmhg, diastolic_lower_mmhg, pulse_lower_bpm, pulse_upper_bpm, set_by, effective_from, created_at, updated_at, deleted_at, version, change_seq
+`
+
+type UpdateTargetParams struct {
+	ID                 uuid.UUID
+	SystolicUpperMmhg  int16
+	SystolicLowerMmhg  *int16
+	DiastolicUpperMmhg int16
+	DiastolicLowerMmhg *int16
+	PulseLowerBpm      *int16
+	PulseUpperBpm      *int16
+	EffectiveFrom      time.Time
+	UpdatedAt          time.Time
+	DeletedAt          *time.Time
+}
+
+func (q *Queries) UpdateTarget(ctx context.Context, arg UpdateTargetParams) (BpTarget, error) {
+	row := q.db.QueryRow(ctx, updateTarget,
+		arg.ID,
+		arg.SystolicUpperMmhg,
+		arg.SystolicLowerMmhg,
+		arg.DiastolicUpperMmhg,
+		arg.DiastolicLowerMmhg,
+		arg.PulseLowerBpm,
+		arg.PulseUpperBpm,
+		arg.EffectiveFrom,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+	)
+	var i BpTarget
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.SystolicUpperMmhg,
+		&i.SystolicLowerMmhg,
+		&i.DiastolicUpperMmhg,
+		&i.DiastolicLowerMmhg,
+		&i.PulseLowerBpm,
+		&i.PulseUpperBpm,
+		&i.SetBy,
+		&i.EffectiveFrom,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,

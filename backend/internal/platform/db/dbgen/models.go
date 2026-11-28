@@ -67,6 +67,54 @@ type AccessToken struct {
 	ExpiresAt time.Time
 }
 
+type AuditEvent struct {
+	ID         uuid.UUID
+	PatientID  uuid.UUID
+	Kind       string
+	RefID      *uuid.UUID
+	Actor      string
+	OccurredAt time.Time
+	CreatedAt  time.Time
+	ChangeSeq  int64
+}
+
+type BpReading struct {
+	ID            uuid.UUID
+	PatientID     uuid.UUID
+	SystolicMmhg  int16
+	DiastolicMmhg int16
+	PulseBpm      *int16
+	MeasuredAt    time.Time
+	TimeZone      string
+	Arm           *string
+	Position      *string
+	Source        string
+	Note          *string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     *time.Time
+	Version       int64
+	ChangeSeq     int64
+}
+
+type BpTarget struct {
+	ID                 uuid.UUID
+	PatientID          uuid.UUID
+	SystolicUpperMmhg  int16
+	SystolicLowerMmhg  *int16
+	DiastolicUpperMmhg int16
+	DiastolicLowerMmhg *int16
+	PulseLowerBpm      *int16
+	PulseUpperBpm      *int16
+	SetBy              string
+	EffectiveFrom      time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          *time.Time
+	Version            int64
+	ChangeSeq          int64
+}
+
 type DoseEvent struct {
 	ID             uuid.UUID
 	PatientID      uuid.UUID

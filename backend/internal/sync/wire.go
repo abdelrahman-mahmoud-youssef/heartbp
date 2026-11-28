@@ -79,6 +79,9 @@ type pushChange struct {
 	medication  *MedicationRow
 	schedule    *ScheduleRow
 	doseEvent   *DoseEventRow
+	reading     *ReadingRow
+	target      *TargetRow
+	auditEvent  *AuditEventRow
 }
 
 type fieldErrors map[string]string
@@ -115,6 +118,15 @@ func (c *pushChange) validate(errs fieldErrors, prefix string) {
 	case EntityDoseEvent:
 		c.doseEvent = &DoseEventRow{}
 		target = c.doseEvent
+	case EntityReading:
+		c.reading = &ReadingRow{}
+		target = c.reading
+	case EntityTarget:
+		c.target = &TargetRow{}
+		target = c.target
+	case EntityAuditEvent:
+		c.auditEvent = &AuditEventRow{}
+		target = c.auditEvent
 	default:
 		errs.check(false, prefix+"entity", "invalid")
 		return
@@ -129,8 +141,14 @@ func (c *pushChange) validate(errs fieldErrors, prefix string) {
 		c.medication.validate(errs, prefix)
 	case c.schedule != nil:
 		c.schedule.validate(errs, prefix)
-	default:
+	case c.doseEvent != nil:
 		c.doseEvent.validate(errs, prefix)
+	case c.reading != nil:
+		c.reading.validate(errs, prefix)
+	case c.target != nil:
+		c.target.validate(errs, prefix)
+	default:
+		c.auditEvent.validate(errs, prefix)
 	}
 }
 

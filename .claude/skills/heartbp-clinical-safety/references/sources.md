@@ -23,13 +23,36 @@ guideline full text returned HTTP 403, so the cutoffs were taken from AHA's pati
 | Severe hypertension (no symptoms) | > 180 | and/or | > 120 |
 | Hypertensive emergency (with symptoms) | > 180 | and/or | > 120 |
 
-When systolic and diastolic fall in different categories, the higher category applies.
+Rechecked 2026-11-28 (heart.org, all three pages "Last Reviewed: Aug 14, 2025"):
 
-AHA patient guidance above 180/120 (heart.org "Hypertensive crisis: when you should call 911", reviewed
-2025-08-14): wait at least one minute and measure again. If it is still that high and there are
-symptoms (chest pain, shortness of breath, back pain, numbness, weakness, change in vision, difficulty
-speaking), call emergency services and "do not wait to see whether your blood pressure comes down on
-its own". Without symptoms, contact the healthcare professional as soon as possible.
+- Understanding Blood Pressure Readings,
+  https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings.
+  The table columns are joined by "and/or"; the rows read: Normal "LESS THAN 120" and "LESS THAN 80";
+  Elevated "120 – 129" and "LESS THAN 80"; Stage 1 "130 – 139" or "80 – 89"; Stage 2 "140 OR HIGHER" or
+  "90 OR HIGHER"; Severe hypertension and Hypertensive emergency both "HIGHER THAN 180" and/or "HIGHER
+  THAN 120". The page no longer states that "the higher category applies". Evaluating the rows from the
+  highest down, each matching on systolic or diastolic, gives the same result, and that is how the app
+  evaluates them. "Only a doctor or other medical professional can confirm a high blood pressure
+  diagnosis."
+- When To Call 911 About High Blood Pressure,
+  https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/hypertensive-crisis-when-you-should-call-911-for-high-blood-pressure.
+  Crisis: "higher than 180/120 mm Hg". "Wait at least 1 minute" then "Take your blood pressure again."
+  If it is just as high, check for: chest pain; shortness of breath; back pain; numbness; weakness;
+  change in vision; difficulty speaking. With any of them: "This is a medical emergency. Do not wait to
+  see whether your blood pressure comes down on its own. Call 911." Without them: contact your health
+  care professional "as soon as possible". The page's sentence "you likely have severe hypertension" is
+  a diagnosis and is never shown in the app (SKILL.md §5).
+- Monitoring Your Blood Pressure at Home,
+  https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home.
+  Before measuring: no smoking, caffeinated drinks or exercise within 30 minutes; empty the bladder.
+  Cuff on bare skin, not over clothing; either arm. "Allow at least five minutes of quiet rest before
+  measurements. Don't talk or use the phone." Arm supported on a flat surface at heart level; the bottom
+  of the cuff directly above the bend of the elbow. Same time every day. "Each time you measure, take
+  two readings one minute apart." The page does not mention back support or feet flat, so the app does
+  not say them.
+
+The app's crisis level is therefore systolic above 180 or diastolic above 120 (180/120 itself is not
+crisis), with a recheck after at least 60 seconds.
 
 ## Alternative: ESC 2024
 
@@ -57,6 +80,21 @@ separate home thresholds. Home thresholds for the AHA set were not confirmed.
 
 All sources use 911 or 999. The app's emergency number is per country and configured (see SKILL.md §9).
 
+## Emergency numbers (SKILL.md §9)
+
+| Country | Ambulance | Source |
+|---|---|---|
+| Egypt (EG) | 123 | UK FCDO, Egypt travel advice, health: "Call 123 and ask for an ambulance." https://www.gov.uk/foreign-travel-advice/egypt/health (Egypt page "Updated: 27 October 2026", read 2026-11-28). Single source: the Egyptian government sites (mohp.gov.eg, egypt.gov.eg, sis.gov.eg) failed TLS when read. |
+
+Any other region starts with no number; the patient types and confirms their own.
+
+## Symptoms that route to the emergency flow (pending review)
+
+- The seven AHA crisis symptoms above (heart.org "When To Call 911 About High Blood Pressure").
+- Fainting, and sudden sweating with dizziness: required by the HeartBP product brief (SKILL.md §4).
+  They are not on the AHA crisis page. The closest published signs are the AHA heart attack warning
+  signs "breaking out in a cold sweat" and "lightheadedness" (heart.org, reviewed 2024-12-12).
+
 ## Entry plausibility (pending review)
 
 Omron BP7100 (HEM-7121-Z2) instruction manual, specifications (omronhealthcare.com, document
@@ -69,6 +107,13 @@ im_bp7100_en_3787112-0c):
 Proposed use:
 - reject: systolic ≤ diastolic; any pressure > 299 mmHg
 - confirm before saving: any pressure outside 20–280 mmHg; pulse outside 40–180 bpm
+
+Values with no published source (named constants in `mobile/assets/clinical/default_categories.json`,
+mirrored and checked in Go; all pending clinical review):
+- pulse reject: below 1 or above 299 bpm (no source gives a pulse cap; set to the pressure cap)
+- pressure reject below 1 mmHg (a zero or negative value is not a reading)
+- trend notice: 3 or more readings above target, or in Stage 2 or higher without targets, within the
+  last 7 days
 
 Unit conversion (not a clinical value, so no review needed): NIST Special Publication 811, Appendix
 B.9, "centimeter of mercury, conventional (cmHg) = 1.333 224 E+00 kPa", so 1 mmHg = 133.3224 Pa and

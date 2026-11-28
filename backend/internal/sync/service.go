@@ -73,8 +73,14 @@ func (s *Service) Push(ctx context.Context, patientID uuid.UUID, changes []pushC
 				res, err = pushMedication(ctx, q, patientID, c.BaseVersion, c.medication, now)
 			case c.schedule != nil:
 				res, err = pushSchedule(ctx, q, patientID, c.BaseVersion, c.schedule, now)
-			default:
+			case c.doseEvent != nil:
 				res, err = pushDoseEvent(ctx, q, patientID, c.BaseVersion, c.doseEvent, now)
+			case c.reading != nil:
+				res, err = pushReading(ctx, q, patientID, c.BaseVersion, c.reading, now)
+			case c.target != nil:
+				res, err = pushTarget(ctx, q, patientID, c.BaseVersion, c.target, now)
+			default:
+				res, err = pushAuditEvent(ctx, q, patientID, c.auditEvent)
 			}
 			if err != nil {
 				return err
@@ -235,7 +241,7 @@ func rejected(r PushResult, code string) PushResult {
 	return r
 }
 
-// One read-only snapshot, so the three tables are read at the same point in time.
+// One read-only snapshot, so every table is read at the same point in time.
 func (s *Service) Pull(ctx context.Context, patientID uuid.UUID, since int64) (PullPage, error) {
 	limit := s.limits.PullPageSize
 	var changes []PullChange
@@ -262,6 +268,27 @@ func (s *Service) Pull(ctx context.Context, patientID uuid.UUID, since int64) (P
 		}
 		for _, d := range doses {
 			changes = append(changes, PullChange{Entity: EntityDoseEvent, Row: doseEventRow(d), seq: d.ChangeSeq})
+		}
+		readings, err := q.ReadingsSince(ctx, dbgen.ReadingsSinceParams{PatientID: patientID, ChangeSeq: since, Limit: fetch})
+		if err != nil {
+			return fmt.Errorf("pull readings: %w", err)
+		}
+		for _, r := range readings {
+			changes = append(changes, PullChange{Entity: EntityReading, Row: readingRow(r), seq: r.ChangeSeq})
+		}
+		targets, err := q.TargetsSince(ctx, dbgen.TargetsSinceParams{PatientID: patientID, ChangeSeq: since, Limit: fetch})
+		if err != nil {
+			return fmt.Errorf("pull targets: %w", err)
+		}
+		for _, t := range targets {
+			changes = append(changes, PullChange{Entity: EntityTarget, Row: targetRow(t), seq: t.ChangeSeq})
+		}
+		audits, err := q.AuditEventsSince(ctx, dbgen.AuditEventsSinceParams{PatientID: patientID, ChangeSeq: since, Limit: fetch})
+		if err != nil {
+			return fmt.Errorf("pull audit events: %w", err)
+		}
+		for _, a := range audits {
+			changes = append(changes, PullChange{Entity: EntityAuditEvent, Row: auditEventRow(a), seq: a.ChangeSeq})
 		}
 		return nil
 	})
