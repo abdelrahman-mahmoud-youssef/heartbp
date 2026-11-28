@@ -8,6 +8,8 @@ export const REMINDER_CHANNEL_ID = 'medication-reminders';
 export type ReminderText = {
   title: string;
   body: string;
+  measureTitle: string;
+  measureBody: string;
   channelName: string;
   channelDescription: string;
 };
@@ -78,23 +80,30 @@ export class ReminderNotifications {
         await Notifications.cancelScheduledNotificationAsync(n.identifier);
       }
     }
-    const { title, body } = this.text();
+    const text = this.text();
     for (const { request, signature: sig } of wanted.values()) {
       if (current.has(request.id)) continue;
       if (generation !== this.generation) return;
       // One reminder the OS refuses must not leave every later one unscheduled.
       await Notifications.scheduleNotificationAsync({
         identifier: request.id,
-        content: {
-          title,
-          body,
-          data: {
-            medicationId: request.medicationId,
-            timeOfDay: request.timeOfDay,
-            ...(request.scheduledLocal != null && { scheduledLocal: request.scheduledLocal }),
-            signature: sig,
-          },
-        },
+        content:
+          request.purpose === 'measure'
+            ? {
+                title: text.measureTitle,
+                body: text.measureBody,
+                data: { purpose: 'measure', timeOfDay: request.timeOfDay, signature: sig },
+              }
+            : {
+                title: text.title,
+                body: text.body,
+                data: {
+                  medicationId: request.medicationId,
+                  timeOfDay: request.timeOfDay,
+                  ...(request.scheduledLocal != null && { scheduledLocal: request.scheduledLocal }),
+                  signature: sig,
+                },
+              },
         trigger: toTrigger(request.trigger, delivery),
       }).catch(() => undefined);
     }

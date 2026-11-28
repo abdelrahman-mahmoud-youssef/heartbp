@@ -1,0 +1,245 @@
+{
+  "description": "Every clinical.* translation key, in both languages. A clinician changes a key to approved only after reviewing its Arabic and English text (heartbp-clinical-safety §5).",
+  "keys": {
+    "clinical.category.elevated": {
+      "status": "pending"
+    },
+    "clinical.category.normal": {
+      "status": "pending"
+    },
+    "clinical.category.severe": {
+      "status": "pending"
+    },
+    "clinical.category.stage1": {
+      "status": "pending"
+    },
+    "clinical.category.stage2": {
+      "status": "pending"
+    },
+    "clinical.crisis.call": {
+      "status": "pending"
+    },
+    "clinical.crisis.callNoNumber": {
+      "status": "pending"
+    },
+    "clinical.crisis.measureAgain": {
+      "status": "pending"
+    },
+    "clinical.crisis.none": {
+      "status": "pending"
+    },
+    "clinical.crisis.question": {
+      "status": "pending"
+    },
+    "clinical.crisis.seconds": {
+      "status": "pending"
+    },
+    "clinical.crisis.source": {
+      "status": "pending"
+    },
+    "clinical.crisis.stillHighBody": {
+      "status": "pending"
+    },
+    "clinical.crisis.stillHighTitle": {
+      "status": "pending"
+    },
+    "clinical.crisis.symptomHint": {
+      "status": "pending"
+    },
+    "clinical.crisis.title": {
+      "status": "pending"
+    },
+    "clinical.crisis.waitBody": {
+      "status": "pending"
+    },
+    "clinical.crisis.waitTitle": {
+      "status": "pending"
+    },
+    "clinical.emergency.call": {
+      "status": "pending"
+    },
+    "clinical.emergency.callNoNumber": {
+      "status": "pending"
+    },
+    "clinical.emergency.noNumber": {
+      "status": "pending"
+    },
+    "clinical.emergency.numberHint": {
+      "status": "pending"
+    },
+    "clinical.emergency.title": {
+      "status": "pending"
+    },
+    "clinical.entry.change": {
+      "status": "pending"
+    },
+    "clinical.entry.confirmBody": {
+      "status": "pending"
+    },
+    "clinical.entry.confirmTitle": {
+      "status": "pending"
+    },
+    "clinical.entry.impossible": {
+      "status": "pending"
+    },
+    "clinical.entry.inFuture": {
+      "status": "pending"
+    },
+    "clinical.entry.notANumber": {
+      "status": "pending"
+    },
+    "clinical.entry.notAboveDiastolic": {
+      "status": "pending"
+    },
+    "clinical.entry.required": {
+      "status": "pending"
+    },
+    "clinical.entry.saveAnyway": {
+      "status": "pending"
+    },
+    "clinical.entry.tooLong": {
+      "status": "pending"
+    },
+    "clinical.guide.source": {
+      "status": "pending"
+    },
+    "clinical.guide.step1": {
+      "status": "pending"
+    },
+    "clinical.guide.step2": {
+      "status": "pending"
+    },
+    "clinical.guide.step3": {
+      "status": "pending"
+    },
+    "clinical.guide.step4": {
+      "status": "pending"
+    },
+    "clinical.guide.step5": {
+      "status": "pending"
+    },
+    "clinical.guide.title": {
+      "status": "pending"
+    },
+    "clinical.measure.diastolic": {
+      "status": "pending"
+    },
+    "clinical.measure.pulse": {
+      "status": "pending"
+    },
+    "clinical.measure.systolic": {
+      "status": "pending"
+    },
+    "clinical.noTargets": {
+      "status": "pending"
+    },
+    "clinical.status.above": {
+      "status": "pending"
+    },
+    "clinical.status.below": {
+      "status": "pending"
+    },
+    "clinical.status.category": {
+      "status": "pending"
+    },
+    "clinical.status.severe": {
+      "status": "pending"
+    },
+    "clinical.status.within": {
+      "status": "pending"
+    },
+    "clinical.symptom.back_pain": {
+      "status": "pending"
+    },
+    "clinical.symptom.chest_pain": {
+      "status": "pending"
+    },
+    "clinical.symptom.difficulty_speaking": {
+      "status": "pending"
+    },
+    "clinical.symptom.fainting": {
+      "status": "pending"
+    },
+    "clinical.symptom.numbness": {
+      "status": "pending"
+    },
+    "clinical.symptom.shortness_of_breath": {
+      "status": "pending"
+    },
+    "clinical.symptom.sweating_with_dizziness": {
+      "status": "pending"
+    },
+    "clinical.symptom.vision_change": {
+      "status": "pending"
+    },
+    "clinical.symptom.weakness": {
+      "status": "pending"
+    },
+    "clinical.targets.clear": {
+      "status": "pending"
+    },
+    "clinical.targets.clearQuestion": {
+      "status": "pending"
+    },
+    "clinical.targets.clearYes": {
+      "status": "pending"
+    },
+    "clinical.targets.diastolicLower": {
+      "status": "pending"
+    },
+    "clinical.targets.diastolicUpper": {
+      "status": "pending"
+    },
+    "clinical.targets.doctorSet": {
+      "status": "pending"
+    },
+    "clinical.targets.errors.impossible": {
+      "status": "pending"
+    },
+    "clinical.targets.errors.notANumber": {
+      "status": "pending"
+    },
+    "clinical.targets.errors.notAboveDiastolic": {
+      "status": "pending"
+    },
+    "clinical.targets.errors.notBelowUpper": {
+      "status": "pending"
+    },
+    "clinical.targets.errors.required": {
+      "status": "pending"
+    },
+    "clinical.targets.explain": {
+      "status": "pending"
+    },
+    "clinical.targets.keep": {
+      "status": "pending"
+    },
+    "clinical.targets.pulseLower": {
+      "status": "pending"
+    },
+    "clinical.targets.pulseUpper": {
+      "status": "pending"
+    },
+    "clinical.targets.save": {
+      "status": "pending"
+    },
+    "clinical.targets.saved": {
+      "status": "pending"
+    },
+    "clinical.targets.systolicLower": {
+      "status": "pending"
+    },
+    "clinical.targets.systolicUpper": {
+      "status": "pending"
+    },
+    "clinical.targets.title": {
+      "status": "pending"
+    },
+    "clinical.trend.aboveTarget": {
+      "status": "pending"
+    },
+    "clinical.trend.withoutTargets": {
+      "status": "pending"
+    }
+  }
+}

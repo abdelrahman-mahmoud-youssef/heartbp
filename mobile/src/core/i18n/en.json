@@ -68,7 +68,8 @@
     "today": "Today",
     "medications": "Medications",
     "history": "History",
-    "account": "Account"
+    "account": "Account",
+    "readings": "Readings"
   },
   "medications": {
     "reminderTitle": "Medication reminder",
@@ -170,5 +171,167 @@
     "denied": "Reminders are off. You can turn them on later in your phone settings.",
     "overLimit_one": "Your schedule needs {{needed}} reminders, but this phone keeps at most {{limit}}. {{count}} reminder is not set yet. It is set as earlier reminders pass and you open the app. Open the app every day, or reduce the dose times.",
     "overLimit_other": "Your schedule needs {{needed}} reminders, but this phone keeps at most {{limit}}. {{count}} reminders are not set yet. They are set as earlier reminders pass and you open the app. Open the app every day, or reduce the dose times."
+  },
+  "readings": {
+    "title": "Blood pressure",
+    "add": "Add a reading",
+    "empty": "No readings yet. Add your first reading.",
+    "average7": "7-day average",
+    "average30": "30-day average",
+    "averageValue": "{{systolic}}/{{diastolic}} mmHg",
+    "averageCount": "Readings: {{count}}",
+    "averageLabel": "{{period}}: {{systolic}} over {{diastolic}} millimetres of mercury, from {{count}} readings",
+    "noAverage": "No readings in this period",
+    "mmhg": "mmHg",
+    "bpm": "bpm",
+    "valueLabel": "{{systolic}} over {{diastolic}} millimetres of mercury",
+    "pulseLabel": "Pulse {{pulse}} beats per minute",
+    "pulseValue": "Pulse {{pulse}} bpm",
+    "targets": "Your targets",
+    "emergencyNumber": "Emergency number",
+    "measuringReminder": "Daily reminder to measure",
+    "measuringReminderHint": "A reminder each day at the time you choose.",
+    "measuringReminderTime": "Reminder time",
+    "measuringReminderOn": "Turn on the reminder",
+    "measuringReminderOff": "Turn off the reminder",
+    "reminderTitle": "HeartBP reminder",
+    "reminderBody": "Open the app for today's check.",
+    "form": {
+      "title": "New reading",
+      "systolic": "Top number (systolic)",
+      "diastolic": "Bottom number (diastolic)",
+      "pulse": "Pulse (optional)",
+      "date": "Date",
+      "time": "Time",
+      "arm": "Arm (optional)",
+      "left": "Left",
+      "right": "Right",
+      "position": "Position (optional)",
+      "sitting": "Sitting",
+      "standing": "Standing",
+      "lying": "Lying down",
+      "note": "Note (optional)",
+      "save": "Save reading",
+      "howToMeasure": "How to measure"
+    },
+    "today": {
+      "title": "Latest reading",
+      "none": "No reading yet."
+    }
+  },
+  "emergencyNumber": {
+    "title": "Emergency number",
+    "explain": "This is the number the app calls in an emergency. Check that it is right for where you live.",
+    "suggested": "Suggested for your region: {{number}}",
+    "noSuggestion": "There is no suggested number for your region. Enter your local emergency number.",
+    "label": "Emergency number",
+    "confirm": "Confirm this number",
+    "confirmed": "Confirmed: {{number}}",
+    "notConfirmed": "Not confirmed yet",
+    "invalid": "Enter 2 to 15 digits."
+  },
+  "clinical": {
+    "status": {
+      "within": "Within your target",
+      "above": "Above your target: {{measures}}",
+      "below": "Below your target: {{measures}}",
+      "severe": "Very high reading",
+      "category": "The American Heart Association places this reading in the range it calls {{category}}. You have not entered targets yet."
+    },
+    "measure": {
+      "systolic": "top number",
+      "diastolic": "bottom number",
+      "pulse": "pulse"
+    },
+    "category": {
+      "normal": "Normal",
+      "elevated": "Elevated",
+      "stage1": "Stage 1",
+      "stage2": "Stage 2",
+      "severe": "Severe hypertension"
+    },
+    "noTargets": "You have not entered targets yet, so readings are compared with the American Heart Association's general ranges. Ask your doctor for your targets.",
+    "trend": {
+      "aboveTarget": "Several of your recent readings are above your target. Contact your doctor.",
+      "withoutTargets": "Several of your recent readings are in the higher ranges. Contact your doctor."
+    },
+    "entry": {
+      "required": "Enter a number.",
+      "notANumber": "Use whole numbers only.",
+      "impossible": "A blood pressure monitor cannot show this value. Check the number.",
+      "notAboveDiastolic": "The top number must be higher than the bottom number.",
+      "inFuture": "The time is in the future.",
+      "tooLong": "Keep the note under 500 characters.",
+      "confirmTitle": "Please check this value",
+      "confirmBody": "It is outside the range most monitors measure. If it is what your monitor shows, save it.",
+      "saveAnyway": "Save it as it is",
+      "change": "Change it"
+    },
+    "guide": {
+      "title": "How to measure",
+      "step1": "In the 30 minutes before, do not smoke, have caffeine or exercise. Empty your bladder.",
+      "step2": "Sit quietly for at least 5 minutes first. Do not talk or use the phone.",
+      "step3": "Put the cuff on the bare skin of your upper arm, not over clothing. Either arm is fine.",
+      "step4": "Rest your arm on a flat surface at heart level. The bottom of the cuff goes just above the bend of your elbow.",
+      "step5": "Take two readings one minute apart, at the same time each day.",
+      "source": "Source: American Heart Association, Monitoring Your Blood Pressure at Home, reviewed August 2025."
+    },
+    "crisis": {
+      "title": "Your reading is very high",
+      "question": "Do you have any of these right now?",
+      "symptomHint": "Tap if you have this now",
+      "none": "I have none of these",
+      "waitTitle": "Wait at least 1 minute, then measure again",
+      "waitBody": "Stay seated and rest.",
+      "seconds": "{{seconds}} seconds left",
+      "measureAgain": "Record the new reading",
+      "stillHighTitle": "Your reading is still very high",
+      "stillHighBody": "Contact your doctor now.",
+      "call": "Call emergency services ({{number}})",
+      "callNoNumber": "Open the phone to call emergency services",
+      "source": "These steps follow the American Heart Association, When To Call 911 About High Blood Pressure, reviewed August 2025."
+    },
+    "symptom": {
+      "chest_pain": "Chest pain",
+      "shortness_of_breath": "Shortness of breath",
+      "back_pain": "Back pain",
+      "numbness": "Numbness",
+      "weakness": "Weakness",
+      "vision_change": "Change in vision",
+      "difficulty_speaking": "Difficulty speaking",
+      "fainting": "Fainting",
+      "sweating_with_dizziness": "Sudden sweating with dizziness"
+    },
+    "emergency": {
+      "title": "Your symptoms need urgent help. Call an ambulance now.",
+      "call": "Call an ambulance ({{number}})",
+      "callNoNumber": "Open the phone to call an ambulance",
+      "numberHint": "Emergency number: {{number}}",
+      "noNumber": "No emergency number is set. The phone opens so you can dial it."
+    },
+    "targets": {
+      "title": "Your targets",
+      "explain": "Enter the blood pressure targets your doctor gave you. Your readings are then compared with them. If you are not sure what they are, ask your doctor.",
+      "systolicUpper": "Top number: no higher than",
+      "systolicLower": "Top number: no lower than (optional)",
+      "diastolicUpper": "Bottom number: no higher than",
+      "diastolicLower": "Bottom number: no lower than (optional)",
+      "pulseLower": "Pulse: no lower than (optional)",
+      "pulseUpper": "Pulse: no higher than (optional)",
+      "save": "Save targets",
+      "saved": "Your targets are saved.",
+      "clear": "Clear my targets",
+      "clearQuestion": "Clear your targets? Readings will be compared with the general ranges again.",
+      "clearYes": "Yes, clear them",
+      "keep": "Keep them",
+      "doctorSet": "Your doctor set these targets. Only your doctor can change them.",
+      "errors": {
+        "required": "Enter a number.",
+        "notANumber": "Use whole numbers only.",
+        "impossible": "This value is not possible. Check the number.",
+        "notBelowUpper": "This must be lower than the upper limit.",
+        "notAboveDiastolic": "The top-number limit must be higher than the bottom-number limit."
+      }
+    }
   }
 }

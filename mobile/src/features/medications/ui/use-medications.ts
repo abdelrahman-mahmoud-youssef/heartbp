@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { useData } from '@/core/data-services';
 import type { SyncState } from '@/core/network/sync-engine';
 
+import { measuringReminderTime, setMeasuringReminderTime } from '../data/measuring-reminder';
 import type { PermissionState } from '../data/reminder-notifications';
 import { addDays, localDateOf, type LocalDate } from '../domain/local-time';
 import {
@@ -179,4 +180,19 @@ export function useReminderPermission() {
   }, [notifications, refresh, scheduler]);
 
   return { permission, requestNotifications, requestExactAlarm };
+}
+
+// The optional daily reminder to measure blood pressure; changing it reschedules the whole plan.
+export function useMeasuringReminder(): [string | null, (time: string | null) => void] {
+  const { scheduler } = useData();
+  const [time, setTime] = useState(() => measuringReminderTime());
+  const change = useCallback(
+    (next: string | null) => {
+      setMeasuringReminderTime(next);
+      setTime(next);
+      void scheduler.sync();
+    },
+    [scheduler],
+  );
+  return [time, change];
 }

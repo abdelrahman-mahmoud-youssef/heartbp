@@ -2,6 +2,7 @@ import type { Db } from '@/core/db/db';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { fakeNotifications } from '../../../../test/fakes/expo-notifications';
+import { fakeStorage } from '../../../../test/fakes/kv-store';
 import { validateMedication } from '../domain/medication-input';
 import { EVERY_DAY } from '../domain/weekdays';
 import {
@@ -16,6 +17,8 @@ const text = () => ({
   body: 'Open HeartBP to see what to take.',
   channelName: 'Medication reminders',
   channelDescription: 'Reminders at each dose time',
+  measureTitle: 'measure title',
+  measureBody: 'measure body',
 });
 
 const now = () => new Date(2026, 3, 20, 6, 0);
@@ -146,4 +149,18 @@ test('signed out, even a live scheduler is left alone', async () => {
   await expect(refreshRemindersInBackground(deps)).resolves.toBe('signedOut');
 
   expect(live.sync).not.toHaveBeenCalled();
+});
+
+test('a background run keeps the daily measuring reminder in the plan', async () => {
+  fakeStorage.items.set('heartbp.measuringReminderTime', '07:30');
+  const { medications, deps } = await setup();
+  medications.create(medication());
+
+  await refreshRemindersInBackground(deps);
+
+  expect(fakeNotifications.scheduled.get('reminder-measure-daily')?.trigger).toEqual(
+    expect.objectContaining({ type: 'daily', hour: 7, minute: 30 }),
+  );
+  expect(fakeNotifications.scheduled.size).toBe(2);
+  fakeStorage.reset();
 });

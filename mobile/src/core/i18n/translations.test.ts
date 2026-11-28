@@ -1,4 +1,5 @@
 import ar from './ar.json';
+import review from './clinical-review.json';
 import en from './en.json';
 import { resolveLanguage } from './language';
 
@@ -37,4 +38,13 @@ test.each([
   [[], 'ar'],
 ] as const)('device locales %j resolve to %s', (locales, expected) => {
   expect(resolveLanguage(locales)).toBe(expected);
+});
+
+test('every clinical key is listed for clinical review, and none is approved without sign-off', () => {
+  const clinical = [...keys(ar)].filter((k) => k.startsWith('clinical.')).sort();
+  expect(clinical.length).toBeGreaterThan(0);
+  expect(Object.keys(review.keys).sort()).toEqual(clinical);
+  for (const entry of Object.values(review.keys)) {
+    expect(entry.status).toBe('pending');
+  }
 });

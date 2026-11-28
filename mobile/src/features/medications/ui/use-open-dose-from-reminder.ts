@@ -26,7 +26,13 @@ export function useOpenDoseFromReminder(): void {
     const { request, date } = response.notification;
     const data = request.content.data ?? {};
     const key = `${request.identifier}|${date}`;
-    if (typeof data.medicationId !== 'string' || handled.current === key) return;
+    if (handled.current === key) return;
+    if (data.purpose === 'measure') {
+      handled.current = key;
+      router.navigate('/reading/new');
+      return;
+    }
+    if (typeof data.medicationId !== 'string') return;
     handled.current = key;
     const slot =
       typeof data.scheduledLocal === 'string'

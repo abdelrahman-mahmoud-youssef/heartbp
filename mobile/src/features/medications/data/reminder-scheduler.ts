@@ -3,6 +3,7 @@ import { occurrences } from '../domain/occurrences';
 import { planReminders } from '../domain/reminder-plan';
 import { SCHEDULING_HORIZON_DAYS } from '../domain/reminder-window';
 import type { DoseEventsRepository } from './dose-events-repository';
+import { measuringReminderTime } from './measuring-reminder';
 import type { MedicationsRepository } from './medications-repository';
 import type { ReminderNotifications } from './reminder-notifications';
 
@@ -39,6 +40,7 @@ export class ReminderScheduler {
     private readonly now: () => Date,
     private readonly maxPending: number,
     private readonly turns: Turns = processTurns,
+    private readonly measuringTime: () => string | null = measuringReminderTime,
   ) {
     this.limitState = { needed: 0, limit: maxPending };
   }
@@ -85,6 +87,7 @@ export class ReminderScheduler {
       today,
       SCHEDULING_HORIZON_DAYS,
       this.maxPending,
+      this.measuringTime(),
     );
     await this.notifications.reconcile(plan.requests);
     if (plan.needed !== this.limitState.needed) {

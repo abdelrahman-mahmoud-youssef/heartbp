@@ -193,6 +193,30 @@ the network, so the copy needs real tables, queries and migrations.
 
 Code shapes are in the state-and-data reference.
 
+## Readings, targets and the crisis path (decided 2026-11-28)
+
+- `features/readings`: `bp_readings` and `bp_targets` sync through the shared `upsertEntity` helper in
+  `core/network/sync-entity.ts`, which the medication schedule entity uses too. The audit log
+  (`core/audit`) is synced the same way and written in the same SQLite transaction as its event
+  (heartbp-clinical-safety §8).
+- Evaluation is `domain/evaluate-reading.ts`, the same rules as the Go `internal/alerts`, tested against
+  the shared case table. Every number comes from `assets/clinical/default_categories.json`.
+- Entry: numbers are parsed with `westernDigits`, so Arabic-Indic and Persian digits from an Arabic
+  keyboard count. The reject tier blocks; the confirm tier asks "please check this value" and saves.
+- A reading above the crisis level opens `/reading/urgent` at once. Any red flag goes straight to
+  `/emergency`; none waits the cited minute and remeasures; still that high says to contact the doctor
+  now. The call button is on screen in every step.
+- `/emergency` is a root `Stack.Screen` outside every `Stack.Protected`. It reads the emergency number
+  from kv-store (`features/emergency/data`), never from the database or the network, writes
+  `call_launched` best-effort and opens `tel:`.
+- The emergency number: a patient-confirmed number in kv-store, else the sourced default for the
+  device region (only Egypt so far), else none, and the dialer opens empty.
+- The daily measuring reminder is part of the one reminder plan (`planReminders`, id
+  `reminder-measure-daily`, its own generic text). The scheduler reads its time from kv-store on every
+  run, so the background task keeps it too; tapping it opens `/reading/new`.
+- Not yet: the persistent emergency button on every screen (heartbp-ui-design checklist) comes with the
+  emergency slice.
+
 ## Routing
 
 - expo-router with `typedRoutes` (on in the SDK 58 template). Navigate with typed `Link` and

@@ -43,6 +43,8 @@ function RootStack() {
       <Stack.Protected guard={status !== 'signedOut'}>
         <Stack.Screen name="(main)" />
       </Stack.Protected>
+      {/* Outside every guard: the emergency route is never blocked (heartbp-clinical-safety §4). */}
+      <Stack.Screen name="emergency" />
     </Stack>
   );
 }

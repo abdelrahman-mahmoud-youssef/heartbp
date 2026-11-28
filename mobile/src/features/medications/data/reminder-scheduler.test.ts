@@ -18,6 +18,8 @@ const text = () => ({
   body: 'Open HeartBP to see what to take.',
   channelName: 'Medication reminders',
   channelDescription: 'Reminders at each dose time',
+  measureTitle: 'measure title',
+  measureBody: 'measure body',
 });
 
 let clock: Date;

@@ -28,6 +28,8 @@ const textPairs: [foreground: ColorRole, background: ColorRole, minimum: number]
   ['destructive', 'surface', BODY],
   ['onPrimary', 'emergency', BODY],
   ['emergency', 'emergencyBackground', BODY],
+  ['onStatusSevere', 'emergency', BODY],
+  ['ink', 'emergencyBackground', BODY],
   ['outline', 'paper', LARGE_OR_UI],
   ['outline', 'surface', LARGE_OR_UI],
 ];

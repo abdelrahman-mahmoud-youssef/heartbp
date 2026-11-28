@@ -18,7 +18,8 @@ export type ReminderTrigger =
 
 export type ReminderRequest = {
   id: string;
-  medicationId: string;
+  purpose: 'dose' | 'measure';
+  medicationId: string | null;
   timeOfDay: string;
   scheduledLocal: string | null;
   trigger: ReminderTrigger;
@@ -39,6 +40,7 @@ export function planReminders(
   today: LocalDate,
   horizonDays: number,
   limit: number,
+  measuringTime: string | null = null,
 ): ReminderPlan {
   const lastDay = addDays(today, horizonDays - 1);
   const all: ReminderRequest[] = [];
@@ -55,6 +57,7 @@ export function planReminders(
       );
     }
   }
+  if (measuringTime != null) all.push(measuringReminder(measuringTime, now));
   all.sort((a, b) => a.nextAt.getTime() - b.nextAt.getTime());
   return { requests: all.slice(0, limit), needed: all.length, limit };
 }
@@ -72,6 +75,7 @@ function oneOffs(
     .filter((o) => !actedSlots.has(`${medication.id}|${o.scheduledLocal}`))
     .map((o) => ({
       id: `reminder-${schedule.id}-${o.scheduledLocal}`,
+      purpose: 'dose' as const,
       medicationId: medication.id,
       timeOfDay: schedule.timeOfDay,
       scheduledLocal: o.scheduledLocal,
@@ -82,7 +86,12 @@ function oneOffs(
 
 function repeating(medicationId: string, schedule: Schedule, now: Date): ReminderRequest[] {
   const { hours: hour, minutes: minute } = splitTime(schedule.timeOfDay);
-  const base = { medicationId, timeOfDay: schedule.timeOfDay, scheduledLocal: null };
+  const base = {
+    purpose: 'dose' as const,
+    medicationId,
+    timeOfDay: schedule.timeOfDay,
+    scheduledLocal: null,
+  };
   if (schedule.weekdays === EVERY_DAY) {
     return [
       {
@@ -99,6 +108,20 @@ function repeating(medicationId: string, schedule: Schedule, now: Date): Reminde
     trigger: { kind: 'weekly', weekday: day + 1, hour, minute },
     nextAt: nextOn(now, schedule.timeOfDay, (weekday) => weekday === day),
   }));
+}
+
+// The optional daily reminder to measure blood pressure shares the plan, so it counts toward the limit.
+function measuringReminder(time: string, now: Date): ReminderRequest {
+  const { hours: hour, minutes: minute } = splitTime(time);
+  return {
+    id: 'reminder-measure-daily',
+    purpose: 'measure',
+    medicationId: null,
+    timeOfDay: time,
+    scheduledLocal: null,
+    trigger: { kind: 'daily', hour, minute },
+    nextAt: nextOn(now, time, () => true),
+  };
 }
 
 // Offsets 0 to 7 cover every weekday, including today's weekday once its time has passed.

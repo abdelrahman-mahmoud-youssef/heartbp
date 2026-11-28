@@ -35,6 +35,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="readings"
+        options={{
+          title: t('tabs.readings'),
+          tabBarIcon: ({ focused }) => <Icon name="pulse-outline" color={iconColor(focused)} />,
+        }}
+      />
+      <Tabs.Screen
         name="medications"
         options={{
           title: t('tabs.medications'),

@@ -2,6 +2,7 @@ import { addNetworkStateListener } from 'expo-network';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { AuditLog } from '@/core/audit/audit-log';
 import { startReminderRefresh } from '@/core/background/reminder-refresh-task';
 import type { Db } from '@/core/db/db';
 import { newId } from '@/core/db/ids';
@@ -14,6 +15,11 @@ import type { ReminderNotifications } from '@/features/medications/data/reminder
 import { ReminderScheduler } from '@/features/medications/data/reminder-scheduler';
 import { medicationSyncEntities } from '@/features/medications/data/sync-entities';
 import {
+  ReadingsRepository,
+  TargetsRepository,
+} from '@/features/readings/data/readings-repository';
+import { readingSyncEntities } from '@/features/readings/data/sync-entities';
+import {
   MAX_PENDING_REMINDERS_ANDROID,
   MAX_PENDING_REMINDERS_IOS,
 } from '@/features/medications/domain/reminder-window';
@@ -21,6 +27,9 @@ import {
 export type DataServices = {
   medications: MedicationsRepository;
   doses: DoseEventsRepository;
+  readings: ReadingsRepository;
+  targets: TargetsRepository;
+  audit: AuditLog;
   scheduler: ReminderScheduler;
   syncEngine: SyncEngine;
   notifications: ReminderNotifications;
@@ -51,11 +60,15 @@ export function createDataServices(
   const maxPending =
     Platform.OS === 'ios' ? MAX_PENDING_REMINDERS_IOS : MAX_PENDING_REMINDERS_ANDROID;
   const scheduler = new ReminderScheduler(medications, doses, notifications, now, maxPending);
-  const syncEngine = new SyncEngine(db, session, medicationSyncEntities, {
+  const readings = new ReadingsRepository(db, newId, now);
+  const targets = new TargetsRepository(db, newId, now);
+  const audit = new AuditLog(db, newId, now);
+  const entities = [...medicationSyncEntities, ...readingSyncEntities];
+  const syncEngine = new SyncEngine(db, session, entities, {
     now,
     afterPull: () => scheduler.sync(),
   });
-  return { medications, doses, scheduler, syncEngine, notifications };
+  return { medications, doses, readings, targets, audit, scheduler, syncEngine, notifications };
 }
 
 // Runs inside the migration gate, so every table exists before the first query.

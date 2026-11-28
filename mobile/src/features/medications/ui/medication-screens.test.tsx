@@ -49,6 +49,8 @@ const reminderText = () => ({
   body: 'body',
   channelName: 'channel',
   channelDescription: 'description',
+  measureTitle: 'measure title',
+  measureBody: 'measure body',
 });
 
 async function setup() {

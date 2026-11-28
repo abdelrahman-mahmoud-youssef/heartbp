@@ -3,6 +3,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import type { Tx } from '@/core/db/outbox';
 import { ApiFormatError } from '@/core/network/api-client';
 import type { ServerRow, SyncEntity } from '@/core/network/sync-engine';
+import { decodeSynced, syncedWire, upsertEntity } from '@/core/network/sync-entity';
 import {
   boolean,
   instant,
@@ -12,31 +13,11 @@ import {
   object,
   string,
   wireInstant,
-  type WireObject,
 } from '@/core/network/wire';
 
 import { doseStatuses, type DoseStatus } from '../domain/medication';
 import { DOSE_EVENT, MEDICATION, SCHEDULE } from './entities';
 import { doseEvents, medications, medicationSchedules } from './tables';
-
-const synced = (row: {
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
-  version: number;
-}) => ({
-  created_at: wireInstant(row.createdAt),
-  updated_at: wireInstant(row.updatedAt),
-  deleted_at: wireInstant(row.deletedAt),
-  version: row.version,
-});
-
-const decodeSynced = (o: WireObject, path: string) => ({
-  createdAt: instant(o, 'created_at', path),
-  updatedAt: instant(o, 'updated_at', path),
-  deletedAt: nullableInstant(o, 'deleted_at', path),
-  version: integer(o, 'version', path),
-});
 
 const medicationEntity: SyncEntity = {
   name: MEDICATION,
@@ -51,7 +32,7 @@ const medicationEntity: SyncEntity = {
       start_date: row.startDate,
       end_date: row.endDate,
       active: row.active,
-      ...synced(row),
+      ...syncedWire(row),
     };
   },
   setVersion(tx, id, version) {
@@ -85,43 +66,24 @@ const medicationEntity: SyncEntity = {
   },
 };
 
-const scheduleEntity: SyncEntity = {
+const scheduleEntity = upsertEntity<typeof medicationSchedules.$inferSelect>({
   name: SCHEDULE,
-  wireRow(tx, id) {
-    const row = tx.select().from(medicationSchedules).where(eq(medicationSchedules.id, id)).get();
-    if (row == null) return undefined;
-    return {
-      id: row.id,
-      medication_id: row.medicationId,
-      time_of_day: row.timeOfDay,
-      weekdays: row.weekdays,
-      ...synced(row),
-    };
-  },
-  setVersion(tx, id, version) {
-    tx.update(medicationSchedules).set({ version }).where(eq(medicationSchedules.id, id)).run();
-  },
-  decode(value, path): ServerRow {
-    const o = object(value, path);
-    const row = {
-      id: string(o, 'id', path),
-      medicationId: string(o, 'medication_id', path),
-      timeOfDay: string(o, 'time_of_day', path),
-      weekdays: integer(o, 'weekdays', path),
-      ...decodeSynced(o, path),
-    };
-    return {
-      id: row.id,
-      version: row.version,
-      store(tx) {
-        tx.insert(medicationSchedules)
-          .values(row)
-          .onConflictDoUpdate({ target: medicationSchedules.id, set: row })
-          .run();
-      },
-    };
-  },
-};
+  table: medicationSchedules,
+  toWire: (row) => ({
+    id: row.id,
+    medication_id: row.medicationId,
+    time_of_day: row.timeOfDay,
+    weekdays: row.weekdays,
+    ...syncedWire(row),
+  }),
+  fromWire: (o, path) => ({
+    id: string(o, 'id', path),
+    medicationId: string(o, 'medication_id', path),
+    timeOfDay: string(o, 'time_of_day', path),
+    weekdays: integer(o, 'weekdays', path),
+    ...decodeSynced(o, path),
+  }),
+});
 
 const doseEventEntity: SyncEntity = {
   name: DOSE_EVENT,
@@ -136,7 +98,7 @@ const doseEventEntity: SyncEntity = {
       scheduled_at: wireInstant(row.scheduledAt),
       status: row.status,
       acted_at: wireInstant(row.actedAt),
-      ...synced(row),
+      ...syncedWire(row),
     };
   },
   setVersion(tx, id, version) {

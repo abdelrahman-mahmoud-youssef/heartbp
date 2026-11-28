@@ -91,6 +91,8 @@ async function setup(
       body: 'b',
       channelName: 'c',
       channelDescription: 'd',
+      measureTitle: 'measure title',
+      measureBody: 'measure body',
     })),
   );
   engines.push(data.syncEngine);
