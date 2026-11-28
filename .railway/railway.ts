@@ -1,4 +1,4 @@
-import { defineRailway, postgres, preserve, service } from 'railway/iac';
+import { defineRailway, github, postgres, preserve, service } from 'railway/iac';
 
 const EUROPE_WEST = 'europe-west4-drams3a';
 
@@ -10,7 +10,7 @@ export default defineRailway((ctx, project) => {
   const db = postgres('Postgres', { region: EUROPE_WEST });
 
   const api = service('api', {
-    rootDirectory: '/backend',
+    source: github('abdelrahman-mahmoud-youssef/heartbp', { branch: 'main', rootDirectory: '/backend' }),
     build: { builder: 'RAILPACK' },
     healthcheck: '/readyz',
     regions: { [EUROPE_WEST]: 1 },

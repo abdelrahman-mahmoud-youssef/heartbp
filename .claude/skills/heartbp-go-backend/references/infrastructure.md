@@ -209,7 +209,8 @@ formatters:
 - Infrastructure as Code (adopted 2026-11-28). `.railway/railway.ts` defines project `heartbp`,
   environment `staging` (the file refuses any other environment), region `europe-west4-drams3a`
   (EU West, Amsterdam), Postgres (`postgres-ssl:18`; Railway attaches its volume at
-  `/var/lib/postgresql/data`) and the `api` service: root `/backend`, builder `RAILPACK`, healthcheck
+  `/var/lib/postgresql/data`) and the `api` service: source GitHub
+  `abdelrahman-mahmoud-youssef/heartbp` (private), branch `main`, root `/backend`, builder `RAILPACK`, healthcheck
   `/readyz`, `drainingSeconds: 30`, and the variables in the table above. `DATABASE_URL` is the
   reference `${{Postgres.DATABASE_URL}}`, which uses `RAILWAY_PRIVATE_DOMAIN`.
   - The SDK is `railway` 3.17.0, pinned in `.railway/package.json` (`npm ci` in `.railway/`). It needs
@@ -223,10 +224,11 @@ formatters:
     networking unmanaged, so an apply never removes it). `PORT` is injected by Railway. The project and
     the environment were created with `railway init` and `railway environment new`; `railway init` also
     made an empty `production` environment.
-  - Known plan noise: after every apply, the plan still shows `~ Update api source.type
-    ("github" → "empty")`. Applying it changes nothing (CLI 5.74.0 with SDK 3.17.0).
-  - Deploy: `railway up --service api --environment staging --ci` from `backend/`. The archive keeps
-    the repo-relative paths, so the root directory `/backend` applies.
+  - Deploy: every push to `main` on GitHub deploys staging (connected 2026-11-28). No watch paths are
+    set, so a push that only touches `mobile/` also redeploys. `railway up --service api --ci` from
+    `backend/` still works for a one-off deploy of local changes.
+  - With the GitHub source, `railway config plan` shows no drift. While the service had no source it
+    kept showing `source.type ("github" → "empty")`.
 
 Sources: docs.railway.com (deployments/healthchecks, guides/monorepo, networking/private-networking,
 guides/postgresql, deployments/deployment-teardown, config-as-code, config-as-code/reference,
