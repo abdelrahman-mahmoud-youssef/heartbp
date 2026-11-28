@@ -209,7 +209,8 @@ through the Meta WhatsApp Cloud API (heartbp-conventions, Sign-in).
   daily purge clears seeds once the window has passed. A retry is refused (without revoking) once the
   successor has itself been rotated. Outside the window, reuse still revokes the family.
 - Limits (decided 2026-11-27): per phone 5 an hour, per client IP 200 an hour (mobile carriers put
-  many patients behind shared addresses; an IPv6 client counts by its /64), and a global cap of 500
+  many patients behind shared addresses; an IPv6 client counts by its /64; `AUTH_IP_MAX_REQUESTS`
+  overrides the 200, validated at startup), and a global cap of 500
   WhatsApp sends an hour as cost protection. Over the cap, the request gets the same generic response,
   nothing is sent, and the event is logged with counts only. One advisory lock serializes code requests,
   so every count is exact; it waits at most 2 seconds, then the request gets 429 so a burst cannot hold

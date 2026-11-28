@@ -11,7 +11,7 @@ const secret = "s3cr3t-value"
 var keys = []string{
 	"PORT", "DATABASE_URL", "APP_ENV", "OTP_HMAC_KEY", "OTP_SENDER",
 	"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_LANGUAGE",
-	"RAILWAY_ENVIRONMENT_ID",
+	"RAILWAY_ENVIRONMENT_ID", "AUTH_IP_MAX_REQUESTS",
 }
 
 func validEnv() map[string]string {
@@ -113,6 +113,21 @@ func TestLoad(t *testing.T) {
 			wantErrs: []string{"OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"},
 		},
 		{
+			name:     "IP limit not a number",
+			env:      with(map[string]string{"AUTH_IP_MAX_REQUESTS": secret}),
+			wantErrs: []string{"AUTH_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+		},
+		{
+			name:     "IP limit of zero",
+			env:      with(map[string]string{"AUTH_IP_MAX_REQUESTS": "0"}),
+			wantErrs: []string{"AUTH_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+		},
+		{
+			name:     "IP limit set but empty",
+			env:      with(map[string]string{"AUTH_IP_MAX_REQUESTS": ""}),
+			wantErrs: []string{"AUTH_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+		},
+		{
 			name:     "port not a number",
 			env:      with(map[string]string{"PORT": secret}),
 			wantErrs: []string{"PORT must be a port number from 1 to 65535"},
@@ -177,6 +192,30 @@ func TestClientIPHeader(t *testing.T) {
 			}
 			if cfg.ClientIPHeader != tc.want {
 				t.Errorf("ClientIPHeader = %q, want %q", cfg.ClientIPHeader, tc.want)
+			}
+		})
+	}
+}
+
+func TestIPMaxRequests(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+		want int
+	}{
+		{name: "unset keeps the default", env: validEnv(), want: 200},
+		{name: "set overrides it", env: with(map[string]string{"AUTH_IP_MAX_REQUESTS": "3"}), want: 3},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			setEnv(t, tc.env)
+
+			cfg, err := Load()
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if cfg.Auth.IPMaxRequests != tc.want {
+				t.Errorf("IPMaxRequests = %d, want %d", cfg.Auth.IPMaxRequests, tc.want)
 			}
 		})
 	}

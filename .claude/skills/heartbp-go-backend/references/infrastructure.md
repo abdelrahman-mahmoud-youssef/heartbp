@@ -189,6 +189,7 @@ formatters:
 | `OTP_SENDER` | `whatsapp` | `console` exists for development only. |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` | From Meta Business | System-user token. The template is an authentication template with a copy-code button and `code_expiration_minutes` equal to the code lifetime (10). |
 | Healthcheck path | `/readyz` | Returns 200 once migrations ran and the pool pings. Used only during deploy. `/healthz` is liveness only. |
+| `AUTH_IP_MAX_REQUESTS` | unset (200) | Optional. Code requests per client IP per hour; a whole number from 1 to 100000, checked at startup. Set only for a test, then removed. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | Defaults to 0, which means SIGKILL right after SIGTERM. Must exceed the 25 s shutdown deadline in `main`. |
 
 - Listen on `":" + cfg.Port`. `PORT` is injected by Railway. That form binds all interfaces, IPv4 and
@@ -224,8 +225,9 @@ formatters:
     networking unmanaged, so an apply never removes it). `PORT` is injected by Railway. The project and
     the environment were created with `railway init` and `railway environment new`; `railway init` also
     made an empty `production` environment.
-  - Deploy: every push to `main` on GitHub deploys staging (connected 2026-11-28). No watch paths are
-    set, so a push that only touches `mobile/` also redeploys. `railway up --service api --ci` from
+  - Deploy: a push to `main` on GitHub deploys staging (connected 2026-11-28) when it changes a file
+    under `backend/`: `watchPatterns: ['/backend/**']` (gitignore-style, matched from the repository
+    root even with a root directory; docs.railway.com/builds/build-configuration). `railway up --service api --ci` from
     `backend/` still works for a one-off deploy of local changes.
   - With the GitHub source, `railway config plan` shows no drift. While the service had no source it
     kept showing `source.type ("github" → "empty")`.

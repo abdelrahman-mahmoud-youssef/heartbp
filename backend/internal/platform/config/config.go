@@ -35,7 +35,7 @@ type WhatsApp struct {
 	TemplateLanguage string
 }
 
-// Every sign-in limit, in one place. These are defaults, not environment settings.
+// Every sign-in limit, in one place. Only IPMaxRequests can be overridden, through AUTH_IP_MAX_REQUESTS.
 type AuthLimits struct {
 	CodeLifetime         time.Duration
 	CodeMaxAttempts      int
@@ -90,6 +90,8 @@ const (
 	SenderConsole  = "console"
 
 	RailwayClientIPHeader = "X-Real-IP"
+
+	maxIPRequests = 100000
 )
 
 // Error messages name the variable only: values can hold credentials.
@@ -123,6 +125,14 @@ func Load() (Config, error) {
 	// Railway sets RAILWAY_ENVIRONMENT_ID in every deployment, and its edge proxy sets X-Real-IP.
 	if os.Getenv("RAILWAY_ENVIRONMENT_ID") != "" {
 		cfg.ClientIPHeader = RailwayClientIPHeader
+	}
+
+	if raw, ok := os.LookupEnv("AUTH_IP_MAX_REQUESTS"); ok {
+		if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > maxIPRequests {
+			add(fmt.Errorf("AUTH_IP_MAX_REQUESTS must be a whole number from 1 to %d", maxIPRequests))
+		} else {
+			cfg.Auth.IPMaxRequests = n
+		}
 	}
 
 	cfg.Env, err = required("APP_ENV")

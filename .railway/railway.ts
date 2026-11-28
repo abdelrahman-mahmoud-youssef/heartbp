@@ -11,7 +11,8 @@ export default defineRailway((ctx, project) => {
 
   const api = service('api', {
     source: github('abdelrahman-mahmoud-youssef/heartbp', { branch: 'main', rootDirectory: '/backend' }),
-    build: { builder: 'RAILPACK' },
+    // Patterns match from the repository root even with a root directory, so only backend changes deploy.
+    build: { builder: 'RAILPACK', watchPatterns: ['/backend/**'] },
     healthcheck: '/readyz',
     regions: { [EUROPE_WEST]: 1 },
     // Above the API's 25 s shutdown deadline; Railway's default of 0 sends SIGKILL right after SIGTERM.
