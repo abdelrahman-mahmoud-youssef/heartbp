@@ -8,6 +8,24 @@ import type { ReminderNotifications } from './reminder-notifications';
 
 export type ReminderLimit = { needed: number; limit: number };
 
+export class Turns {
+  private last: Promise<unknown> = Promise.resolve();
+
+  take<T>(job: () => Promise<T>): Promise<T> {
+    const result = this.last.then(job);
+    this.last = result.catch(() => undefined);
+    return result;
+  }
+}
+
+// The app's scheduler and a background run's own scheduler could otherwise cancel each other's work.
+const processTurns = new Turns();
+
+// Sign-out clears reminders in its own turn, so a rebuild in progress cannot schedule some again after it.
+export function afterReminderRebuilds<T>(job: () => Promise<T>): Promise<T> {
+  return processTurns.take(job);
+}
+
 export class ReminderScheduler {
   private running: Promise<void> | null = null;
   private rerun = false;
@@ -20,6 +38,7 @@ export class ReminderScheduler {
     private readonly notifications: ReminderNotifications,
     private readonly now: () => Date,
     private readonly maxPending: number,
+    private readonly turns: Turns = processTurns,
   ) {
     this.limitState = { needed: 0, limit: maxPending };
   }
@@ -46,7 +65,7 @@ export class ReminderScheduler {
   private async runUntilSettled(): Promise<void> {
     do {
       this.rerun = false;
-      await this.runOnce();
+      await this.turns.take(() => this.runOnce());
     } while (this.rerun);
   }
 

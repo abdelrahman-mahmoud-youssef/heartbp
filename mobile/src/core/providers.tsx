@@ -24,6 +24,7 @@ import {
   ReminderNotifications,
   showRemindersWhileOpen,
 } from '@/features/medications/data/reminder-notifications';
+import { afterReminderRebuilds } from '@/features/medications/data/reminder-scheduler';
 
 type DatabaseState =
   | { status: 'opening' }
@@ -126,7 +127,7 @@ function useSessionControl(
   const endSession = useCallback(async () => {
     await session.end();
     await stopReminderRefresh().catch(() => undefined);
-    await notifications.cancelAll().catch(() => undefined);
+    await afterReminderRebuilds(() => notifications.cancelAll()).catch(() => undefined);
     await resetDatabase();
     setStatus('signedOut');
   }, [session, notifications, resetDatabase]);

@@ -10,7 +10,7 @@ import { EVERY_DAY, weekdayMask } from '../domain/weekdays';
 import { DoseEventsRepository } from './dose-events-repository';
 import { MedicationsRepository } from './medications-repository';
 import { ReminderNotifications } from './reminder-notifications';
-import { ReminderScheduler } from './reminder-scheduler';
+import { afterReminderRebuilds, ReminderScheduler, Turns } from './reminder-scheduler';
 import { doseEvents } from './tables';
 
 const text = () => ({
@@ -354,4 +354,105 @@ test('an end date beyond the window keeps a repeating trigger until the window r
   const dates = triggers().map((t) => t.date!);
   expect(triggers().every((t) => t.type === 'date')).toBe(true);
   expect(dates.at(-1)).toEqual(new Date(2026, 4, 10, 8, 0));
+});
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('a rebuild requested while another is running waits for it and then runs once', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid());
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const reconcile = jest
+    .spyOn(ReminderNotifications.prototype, 'reconcile')
+    .mockImplementationOnce(() => gate);
+
+  const first = scheduler.sync();
+  await settle();
+  let waitingDone = false;
+  const waiting = Promise.all([scheduler.sync(), scheduler.sync()]).then(() => {
+    waitingDone = true;
+  });
+  await settle();
+  expect(reconcile).toHaveBeenCalledTimes(1);
+  expect(waitingDone).toBe(false);
+
+  release();
+  await Promise.all([first, waiting]);
+
+  expect(reconcile).toHaveBeenCalledTimes(2);
+  expect(fakeNotifications.scheduled.size).toBe(1);
+  reconcile.mockRestore();
+});
+
+test('two schedulers in one process never rebuild at the same time', async () => {
+  const db: Db = await createMigratedDb();
+  const now = () => clock;
+  const newId = () => `id-${String(++ids).padStart(4, '0')}`;
+  const medications = new MedicationsRepository(db, newId, now);
+  medications.create(valid());
+  const turns = new Turns();
+  const scheduler = () =>
+    new ReminderScheduler(
+      medications,
+      new DoseEventsRepository(db, newId, now),
+      new ReminderNotifications(text),
+      now,
+      200,
+      turns,
+    );
+  let active = 0;
+  let mostAtOnce = 0;
+  const reconcile = jest
+    .spyOn(ReminderNotifications.prototype, 'reconcile')
+    .mockImplementation(async () => {
+      active += 1;
+      mostAtOnce = Math.max(mostAtOnce, active);
+      await settle();
+      active -= 1;
+    });
+
+  await Promise.all([scheduler().sync(), scheduler().sync()]);
+
+  expect(reconcile).toHaveBeenCalledTimes(2);
+  expect(mostAtOnce).toBe(1);
+  reconcile.mockRestore();
+});
+
+test('a failed rebuild does not stop the next one from taking its turn', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid());
+  const reconcile = jest
+    .spyOn(ReminderNotifications.prototype, 'reconcile')
+    .mockRejectedValueOnce(new Error('scheduler unavailable'));
+
+  await expect(scheduler.sync()).rejects.toThrow('scheduler unavailable');
+  await scheduler.sync();
+
+  expect(fakeNotifications.scheduled.size).toBe(1);
+  reconcile.mockRestore();
+});
+
+test('clearing reminders at sign-out waits for a rebuild in progress', async () => {
+  const { medications, scheduler } = await setup();
+  medications.create(valid());
+  const notifications = new ReminderNotifications(text);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const reconcile = ReminderNotifications.prototype.reconcile;
+  const spy = jest
+    .spyOn(ReminderNotifications.prototype, 'reconcile')
+    .mockImplementationOnce(async function (this: ReminderNotifications, requests) {
+      await gate;
+      return reconcile.call(this, requests);
+    });
+
+  const rebuild = scheduler.sync();
+  await settle();
+  const cleared = afterReminderRebuilds(() => notifications.cancelAll());
+  release();
+  await Promise.all([rebuild, cleared]);
+
+  expect(fakeNotifications.scheduled.size).toBe(0);
+  spy.mockRestore();
 });

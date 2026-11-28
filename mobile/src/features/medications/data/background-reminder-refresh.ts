@@ -8,6 +8,7 @@ import { ReminderScheduler } from './reminder-scheduler';
 
 export type BackgroundRefreshDeps = {
   isSignedIn: () => Promise<boolean>;
+  liveScheduler: () => Pick<ReminderScheduler, 'sync'> | null;
   openDatabase: () => Promise<{ db: Db; close: () => void } | null>;
   isMigrated: (db: Db) => boolean;
   notifications: ReminderNotifications;
@@ -15,13 +16,19 @@ export type BackgroundRefreshDeps = {
   now: () => Date;
 };
 
-export type BackgroundRefreshOutcome = 'refreshed' | 'signedOut' | 'noDatabase' | 'notMigrated';
+export type BackgroundRefreshOutcome =
+  'refreshedLive' | 'refreshed' | 'signedOut' | 'noDatabase' | 'notMigrated';
 
 // Schema changes are left to the app's migration gate; a background run never writes the schema.
 export async function refreshRemindersInBackground(
   deps: BackgroundRefreshDeps,
 ): Promise<BackgroundRefreshOutcome> {
   if (!(await deps.isSignedIn())) return 'signedOut';
+  const live = deps.liveScheduler();
+  if (live != null) {
+    await live.sync();
+    return 'refreshedLive';
+  }
   const opened = await deps.openDatabase();
   if (opened == null) return 'noDatabase';
   try {

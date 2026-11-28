@@ -86,9 +86,17 @@ Rules:
      background mode and `BGTaskSchedulerPermittedIdentifiers`.
    - Not in Expo Go (registration is skipped there), which this app never uses anyway.
    - The task is defined in `index.ts`, the app entry, because a background run starts the bundle
-     without the React tree. It opens its own database connection (`useNewConnection`, since
-     expo-sqlite shares one per file and closing it would close the app's), never creates a key or
-     resets the file, and skips the run when the app has not yet applied a newer migration. Keys and
+     without the React tree. When the app is in memory (Android keeps the process, iOS resumes a
+     suspended app), `DataServicesProvider` has attached its scheduler to `liveScheduler` and the task
+     rebuilds through it, on the app's connection. Otherwise it opens its own connection
+     (`useNewConnection`, since expo-sqlite shares one per file and closing it would close the app's),
+     never creates a key or resets the file, and skips the run when the app has not yet applied a newer
+     migration.
+   - Rebuilds never overlap: each scheduler coalesces requests made during a run into one more run,
+     and every scheduler in the process takes turns through one queue. Sign-out clears reminders in
+     its own turn (`afterReminderRebuilds`), so a rebuild in progress cannot schedule some again after
+     it. `liveScheduler` is the one module-level handle in the app; it exists because the task has no
+     access to the React tree. Keys and
      tokens are stored `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, so it can read them while the phone is
      locked.
    - A registration made earlier keeps its old interval: `registerTaskAsync` returns early when the

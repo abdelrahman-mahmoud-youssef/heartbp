@@ -42,6 +42,7 @@ async function setup(change: Partial<BackgroundRefreshDeps> = {}) {
   const openDatabase = jest.fn(async () => ({ db, close }));
   const deps: BackgroundRefreshDeps = {
     isSignedIn: async () => true,
+    liveScheduler: () => null,
     openDatabase,
     isMigrated: () => true,
     notifications: new ReminderNotifications(text),
@@ -126,4 +127,23 @@ test('a failing run still closes its connection', async () => {
   await expect(refreshRemindersInBackground(deps)).rejects.toThrow('scheduler unavailable');
 
   expect(close).toHaveBeenCalledTimes(1);
+});
+
+test('with the app in memory, the run reuses its scheduler and opens no connection of its own', async () => {
+  const live = { sync: jest.fn().mockResolvedValue(undefined) };
+  const { deps, openDatabase } = await setup({ liveScheduler: () => live });
+
+  await expect(refreshRemindersInBackground(deps)).resolves.toBe('refreshedLive');
+
+  expect(live.sync).toHaveBeenCalledTimes(1);
+  expect(openDatabase).not.toHaveBeenCalled();
+});
+
+test('signed out, even a live scheduler is left alone', async () => {
+  const live = { sync: jest.fn() };
+  const { deps } = await setup({ isSignedIn: async () => false, liveScheduler: () => live });
+
+  await expect(refreshRemindersInBackground(deps)).resolves.toBe('signedOut');
+
+  expect(live.sync).not.toHaveBeenCalled();
 });

@@ -9,6 +9,7 @@ import { SyncEngine } from '@/core/network/sync-engine';
 import { useServices, useSession } from '@/core/providers';
 import { DoseEventsRepository } from '@/features/medications/data/dose-events-repository';
 import { MedicationsRepository } from '@/features/medications/data/medications-repository';
+import { liveScheduler } from '@/features/medications/data/live-scheduler';
 import type { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
 import { ReminderScheduler } from '@/features/medications/data/reminder-scheduler';
 import { medicationSyncEntities } from '@/features/medications/data/sync-entities';
@@ -90,6 +91,7 @@ export function DataServicesProvider({ children }: { children: ReactNode }) {
     };
   }, [data, status]);
 
+  useEffect(() => liveScheduler.attach(data.scheduler), [data]);
   useEffect(() => () => data.syncEngine.dispose(), [data]);
 
   return <DataProvider value={data}>{children}</DataProvider>;
