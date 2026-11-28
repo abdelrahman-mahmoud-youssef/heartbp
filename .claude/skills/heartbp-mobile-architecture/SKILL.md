@@ -40,6 +40,7 @@ one light token set (heartbp-ui-design).
 | @react-native-community/datetimepicker | 9.2.x (SDK 58 bundled) | MIT | native time and date pickers; its config plugin applies the token colors to the Android dialogs |
 | expo-secure-store | 58.x | MIT | auth tokens and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |
+| expo-background-task, expo-task-manager | 58.x | MIT | best-effort background refresh of the reminder schedule (platform reference, rule 9) |
 | @kingstinct/react-native-healthkit | 16.x | MIT | HealthKit (iOS), needs `react-native-nitro-modules` (MIT) |
 | react-native-health-connect | 4.x | MIT | Health Connect (Android) |
 | react-native-ble-manager | 13.x | Apache-2.0 | Bluetooth cuffs |
@@ -89,6 +90,7 @@ write a fallback path "for Expo Go".
 
 ```text
 mobile/
+├── index.ts                      entry: defines background tasks, then loads expo-router/entry
 ├── app.config.ts                 typed app config, plugins, permissions, native string locales
 ├── eas.json                      development / preview / production profiles
 ├── drizzle.config.ts             dialect sqlite, driver expo
@@ -258,7 +260,7 @@ Code shapes are in the state-and-data reference.
   `USE_EXACT_ALARM`. Use `delivery: 'alarmClock'` when the exact-alarm permission is granted, and
   `bestEffort` with a visible notice when it is not. One repeating trigger per dose time (details and
   limit math in the platform reference). Reconcile from SQLite on start, on return to foreground and
-  after a timezone change.
+  after a timezone change; a background task also refreshes it, best-effort.
 - **Health data:** one `HealthStore` adapter over @kingstinct/react-native-healthkit (iOS) and
   react-native-health-connect (Android). Imported readings pass the same entry validation as manual ones.
 - **Bluetooth:** one `BloodPressureCuff` adapter over react-native-ble-manager. Blood Pressure Service

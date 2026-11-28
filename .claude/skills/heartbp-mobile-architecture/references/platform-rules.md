@@ -72,6 +72,27 @@ Rules:
 7. Reminder text never names the medication or dose on the lock screen (heartbp-clinical-safety §7).
 8. Escalation (dose not confirmed after N minutes) is sent by the server as a push, so it still works
    when local scheduling is degraded. N is a per-patient setting.
+9. Background refresh (decided 2026-11-28), best-effort only. expo-background-task (MIT, 58.x) runs
+   `heartbp-reminder-refresh` at most every 12 hours (`minimumInterval: 720`) while signed in; sign-out
+   unregisters it. It rebuilds the schedule from the local copy exactly as the foreground does, and
+   never calls the server. The refresh on app open and return to foreground stays the main path,
+   because the system may run the task late or never. Checked in the 58.0.13 source and docs:
+   - Android: WorkManager one-time work re-enqueued after each run, minimum 15 minutes, requires a
+     network connection (`NetworkType.CONNECTED`), skipped while the app is in the foreground, varies
+     by vendor. Survives a swipe from recents; stops after a force stop until the app is opened.
+   - iOS: `BGProcessingTaskRequest` with `requiresNetworkConnectivity = true`; the system picks the
+     time, often overnight, and short intervals are ignored. A swipe in the app switcher stops it until
+     the app is opened. Not available on the simulator. The config plugin adds the `processing`
+     background mode and `BGTaskSchedulerPermittedIdentifiers`.
+   - Not in Expo Go (registration is skipped there), which this app never uses anyway.
+   - The task is defined in `index.ts`, the app entry, because a background run starts the bundle
+     without the React tree. It opens its own database connection (`useNewConnection`, since
+     expo-sqlite shares one per file and closing it would close the app's), never creates a key or
+     resets the file, and skips the run when the app has not yet applied a newer migration. Keys and
+     tokens are stored `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, so it can read them while the phone is
+     locked.
+   - A registration made earlier keeps its old interval: `registerTaskAsync` returns early when the
+     task is already registered.
 
 ## Push
 

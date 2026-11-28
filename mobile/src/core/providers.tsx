@@ -10,9 +10,11 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { stopReminderRefresh } from '@/core/background/reminder-refresh-task';
 import { apiBaseUrl } from '@/core/config';
 import { deleteAppDatabase, openAppDatabase, type AppDatabase } from '@/core/db/open-database';
 import { currentLanguage } from '@/core/i18n/i18n';
+import { reminderText } from '@/core/i18n/reminder-text';
 import { toLanguage } from '@/core/i18n/language';
 import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
@@ -83,15 +85,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
   const [apiClient] = useState(() => new ApiClient(apiBaseUrl(), currentLanguage));
   const [session] = useState(() => new SessionManager(apiClient, new SecureTokenStore()));
-  const [notifications] = useState(
-    () =>
-      new ReminderNotifications(() => ({
-        title: i18n.t('medications.reminderTitle'),
-        body: i18n.t('medications.reminderBody'),
-        channelName: i18n.t('medications.reminderChannelName'),
-        channelDescription: i18n.t('medications.reminderChannelDescription'),
-      })),
-  );
+  const [notifications] = useState(() => new ReminderNotifications(reminderText(i18n)));
   const database = useAppDatabase();
   const sessionControl = useSessionControl(session, notifications, database.reset);
 
@@ -131,6 +125,7 @@ function useSessionControl(
 
   const endSession = useCallback(async () => {
     await session.end();
+    await stopReminderRefresh().catch(() => undefined);
     await notifications.cancelAll().catch(() => undefined);
     await resetDatabase();
     setStatus('signedOut');

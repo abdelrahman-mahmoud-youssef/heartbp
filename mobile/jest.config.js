@@ -6,6 +6,8 @@ module.exports = {
   // The native notifications module is replaced at its boundary; the app's adapter still runs.
   moduleNameMapper: {
     '^expo-notifications$': '<rootDir>/test/fakes/expo-notifications.ts',
+    '^expo-background-task$': '<rootDir>/test/fakes/expo-background-task.ts',
+    '^expo-task-manager$': '<rootDir>/test/fakes/expo-task-manager.ts',
     '^@react-native-community/datetimepicker$': '<rootDir>/test/fakes/datetimepicker.tsx',
   },
   // uuid 14 ships only ES modules, so it must be transformed like the Expo packages.

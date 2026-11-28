@@ -1,7 +1,12 @@
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import { deleteDatabaseSync, openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
+import {
+  deleteDatabaseSync,
+  openDatabaseSync,
+  type SQLiteDatabase,
+  type SQLiteOpenOptions,
+} from 'expo-sqlite';
 
 import * as schema from './schema';
 
@@ -37,8 +42,18 @@ export async function openAppDatabase(): Promise<{ db: AppDatabase; reset: boole
   }
 }
 
-function openWithKey(keyHex: string): AppDatabase {
-  const sqlite = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });
+// A background task gets its own connection: expo-sqlite shares one per file, and closing a shared
+// connection would close the app's. It never creates a key or resets the file either.
+export async function openAppDatabaseInBackground(): Promise<AppDatabase | null> {
+  const keyHex = await SecureStore.getItemAsync(KEY_NAME);
+  return keyHex == null ? null : openWithKey(keyHex, { useNewConnection: true });
+}
+
+function openWithKey(
+  keyHex: string,
+  options: SQLiteOpenOptions = { enableChangeListener: true },
+): AppDatabase {
+  const sqlite = openDatabaseSync(DATABASE_NAME, options);
   try {
     unlock(sqlite, keyHex);
   } catch (error) {

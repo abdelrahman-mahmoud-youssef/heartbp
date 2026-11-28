@@ -2,6 +2,7 @@ import { addNetworkStateListener } from 'expo-network';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { startReminderRefresh } from '@/core/background/reminder-refresh-task';
 import type { Db } from '@/core/db/db';
 import { newId } from '@/core/db/ids';
 import { SyncEngine } from '@/core/network/sync-engine';
@@ -68,6 +69,7 @@ export function DataServicesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status !== 'signedIn') return;
+    void startReminderRefresh().catch(() => undefined);
     const refresh = () => {
       void data.scheduler.sync();
       data.syncEngine.kick();

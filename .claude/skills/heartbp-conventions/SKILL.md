@@ -57,8 +57,12 @@ device. How doctors sign in is decided with the doctor features.
 - **UUIDv7 on the device:** `uuid` 14.x (MIT, `v7()`). React Native has no global
   `crypto.getRandomValues`, which `uuid` needs, so IDs are generated as
   `v7({ random: getRandomBytes(16) })` with expo-crypto (MIT) as the random source.
-- **Emergency location:** expo-location and expo-task-manager (both MIT) are approved. They are
-  installed in the emergency slice, not before.
+- **Emergency location:** expo-location and expo-task-manager (both MIT) are approved. expo-location
+  is installed in the emergency slice, not before. expo-task-manager came in earlier, as the
+  dependency of expo-background-task.
+- **Background reminder refresh (decided 2026-11-28):** expo-background-task (MIT, SDK 58) rebuilds
+  the reminder schedule from the local copy at most every 12 hours. Best-effort only: the refresh on
+  app open and return to foreground stays the main path (heartbp-mobile-architecture).
 - **expo-cellular is rejected.** The default emergency number comes from the device region
   (expo-localization `getLocales()[0].regionCode`), and the user confirms it during onboarding.
 - **Push delivery:** Expo's push service. No health data in any push payload, title or body

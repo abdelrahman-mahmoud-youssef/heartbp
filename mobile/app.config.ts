@@ -72,6 +72,7 @@ const config: ExpoConfig = {
     ['expo-font', { fonts }],
     'expo-secure-store',
     'expo-notifications',
+    'expo-background-task',
     [
       '@react-native-community/datetimepicker',
       {
