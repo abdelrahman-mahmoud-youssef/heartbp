@@ -184,7 +184,7 @@ formatters:
 | Root Directory | `/backend` | Monorepo. Railway builds only this directory. |
 | `RAILPACK_GO_BIN` | `api` | Railpack builds the named command under `cmd/`. |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Private network URL of the Postgres service. Never use `DATABASE_PUBLIC_URL` from the service. |
-| `APP_ENV` | `staging` or `production` | `development` only on a laptop. Config refuses the console code sender anywhere else. |
+| `APP_ENV` | `development` on staging for now, `production` in production | Staging runs `development` with the console code sender until the WhatsApp settings exist (decided 2026-11-28); then it moves to `staging`. Config refuses the console sender unless `APP_ENV=development`. |
 | `OTP_HMAC_KEY` | 32 random bytes, hex | Keys the stored code MACs, the phone and IP hashes behind the rate limits, and the derivation of successor refresh tokens. Rotating it invalidates codes in flight, restarts the rate-limit windows and ends the 60-second refresh grace for tokens rotated just before. |
 | `OTP_SENDER` | `whatsapp` | `console` exists for development only. |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` | From Meta Business | System-user token. The template is an authentication template with a copy-code button and `code_expiration_minutes` equal to the code lifetime (10). |
@@ -206,8 +206,27 @@ formatters:
 - Build settings go through Railpack environment variables on the service: `RAILPACK_GO_BIN` (the
   command under `cmd/`), and `RAILPACK_GO_VERSION` only to override the go.mod version. If that is ever
   not enough, use a `railpack.json` in `/backend`, Railpack's own config file.
-- Service settings (root directory, variables, healthcheck, draining) stay in the Railway dashboard
-  until `.railway/railway.ts` is adopted at the first deploy.
+- Infrastructure as Code (adopted 2026-11-28). `.railway/railway.ts` defines project `heartbp`,
+  environment `staging` (the file refuses any other environment), region `europe-west4-drams3a`
+  (EU West, Amsterdam), Postgres (`postgres-ssl:18`; Railway attaches its volume at
+  `/var/lib/postgresql/data`) and the `api` service: root `/backend`, builder `RAILPACK`, healthcheck
+  `/readyz`, `drainingSeconds: 30`, and the variables in the table above. `DATABASE_URL` is the
+  reference `${{Postgres.DATABASE_URL}}`, which uses `RAILWAY_PRIVATE_DOMAIN`.
+  - The SDK is `railway` 3.17.0, pinned in `.railway/package.json` (`npm ci` in `.railway/`). It needs
+    Railway CLI 5.42.1 or newer and checks the version by running `railway --version` from `PATH`, so
+    run the pinned CLI (`npx @railway/cli@5.74.0`, never a global upgrade) with its binary first on
+    `PATH`. Commands: `railway config plan`, then `railway config apply --yes`, from the repo root
+    with the staging environment linked.
+  - Not in the file: `OTP_HMAC_KEY` is `preserve()`, so its value is set once with
+    `railway variable set OTP_HMAC_KEY --stdin` from a generator and never appears in the repo or in
+    output. The generated `*.up.railway.app` domain comes from `railway domain` (the file leaves
+    networking unmanaged, so an apply never removes it). `PORT` is injected by Railway. The project and
+    the environment were created with `railway init` and `railway environment new`; `railway init` also
+    made an empty `production` environment.
+  - Known plan noise: after every apply, the plan still shows `~ Update api source.type
+    ("github" → "empty")`. Applying it changes nothing (CLI 5.74.0 with SDK 3.17.0).
+  - Deploy: `railway up --service api --environment staging --ci` from `backend/`. The archive keeps
+    the repo-relative paths, so the root directory `/backend` applies.
 
 Sources: docs.railway.com (deployments/healthchecks, guides/monorepo, networking/private-networking,
 guides/postgresql, deployments/deployment-teardown, config-as-code, config-as-code/reference,

@@ -29,4 +29,7 @@ desktop.ini
 *.out
 /backend/coverage/
 
+# Railway Infrastructure as Code: the SDK is installed from .railway/package-lock.json
+/.railway/node_modules/
+
 # Mobile (Expo): rules live in mobile/.gitignore, which matches the SDK 58 create-expo-app template

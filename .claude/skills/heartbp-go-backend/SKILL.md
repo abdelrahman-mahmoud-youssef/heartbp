@@ -250,8 +250,11 @@ That defaults to 0, so set it above the deadline (see the reference file).
 - Never add `railway.json` or `railway.toml`. Railway stops reading them on 2026-12-01.
 - Build settings are Railpack environment variables: `RAILPACK_GO_BIN=api`, and `RAILPACK_GO_VERSION`
   only to override go.mod. A `railpack.json` in `backend/` only if those are ever not enough.
-- Service settings stay in the Railway dashboard until `.railway/railway.ts` (Railway's Infrastructure
-  as Code) is adopted at the first deploy.
+- Project `heartbp`, environment `staging`, is defined in `.railway/railway.ts` (Railway's
+  Infrastructure as Code, adopted 2026-11-28): the Postgres and `api` services, root directory, builder,
+  healthcheck, region, draining and every non-secret variable. Change it there and run
+  `railway config plan`, then `railway config apply`; never in the dashboard. What the file cannot
+  hold, and the CLI pin it needs, are in the reference.
 
 Settings, values and sources are in [references/infrastructure.md](references/infrastructure.md).
 
