@@ -129,7 +129,7 @@ func build(t *testing.T, sender auth.CodeSender, codes <-chan string, limits con
 	})
 
 	mux := http.NewServeMux()
-	handler := auth.NewHandler(auth.NewService(pool, client, limits, key, clock.Now, logger), logger)
+	handler := auth.NewHandler(auth.NewService(pool, client, limits, key, clock.Now, logger), httpx.ClientIP(""), logger)
 	handler.Register(mux)
 	return &Harness{Pool: pool, Mux: mux, Handler: httpx.NewHandler(mux, logger), Auth: handler, Clock: clock, Limits: limits, Key: key, codes: codes, logs: logs}
 }

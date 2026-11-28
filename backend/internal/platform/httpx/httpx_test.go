@@ -264,25 +264,36 @@ func TestAbortHandlerPanicPropagates(t *testing.T) {
 }
 
 func TestClientIP(t *testing.T) {
+	const proxy = "100.64.0.3:41000"
 	tests := []struct {
-		name   string
-		header []string
-		remote string
-		want   string
+		name    string
+		trusted string
+		realIP  []string
+		forward []string
+		remote  string
+		want    string
 	}{
-		{"no header", nil, "198.51.100.7:4000", "198.51.100.7"},
-		{"proxy appended to the client's value", []string{"1.2.3.4, 203.0.113.9"}, "10.0.0.1:1", "203.0.113.9"},
-		{"proxy added its own line after a spoofed one", []string{"1.2.3.4", "203.0.113.9"}, "10.0.0.1:1", "203.0.113.9"},
-		{"empty last entry", []string{"1.2.3.4,"}, "198.51.100.7:4000", "198.51.100.7"},
+		{name: "behind the proxy, its header is the client", trusted: "X-Real-IP", realIP: []string{"203.0.113.9"}, remote: proxy, want: "203.0.113.9"},
+		{name: "IPv6 client behind the proxy", trusted: "X-Real-IP", realIP: []string{"2001:db8::7"}, remote: proxy, want: "2001:db8::7"},
+		{name: "IPv4-mapped address is the IPv4 client", trusted: "X-Real-IP", realIP: []string{"::ffff:203.0.113.9"}, remote: proxy, want: "203.0.113.9"},
+		{name: "X-Forwarded-For is never read", trusted: "X-Real-IP", realIP: []string{"203.0.113.9"}, forward: []string{"1.2.3.4"}, remote: proxy, want: "203.0.113.9"},
+		{name: "a second header line means tampering", trusted: "X-Real-IP", realIP: []string{"1.2.3.4", "203.0.113.9"}, remote: proxy, want: "100.64.0.3"},
+		{name: "a list in the header means tampering", trusted: "X-Real-IP", realIP: []string{"1.2.3.4, 203.0.113.9"}, remote: proxy, want: "100.64.0.3"},
+		{name: "not an address", trusted: "X-Real-IP", realIP: []string{"localhost"}, remote: proxy, want: "100.64.0.3"},
+		{name: "header missing on a private-network request", trusted: "X-Real-IP", remote: "[fd12::5]:5000", want: "fd12::5"},
+		{name: "no trusted proxy: a client's header is ignored", realIP: []string{"1.2.3.4"}, forward: []string{"1.2.3.4"}, remote: "198.51.100.7:4000", want: "198.51.100.7"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			r.RemoteAddr = tc.remote
-			for _, v := range tc.header {
+			for _, v := range tc.realIP {
+				r.Header.Add("X-Real-IP", v)
+			}
+			for _, v := range tc.forward {
 				r.Header.Add("X-Forwarded-For", v)
 			}
-			if got := ClientIP(r); got != tc.want {
+			if got := ClientIP(tc.trusted)(r); got != tc.want {
 				t.Errorf("ClientIP = %q, want %q", got, tc.want)
 			}
 		})

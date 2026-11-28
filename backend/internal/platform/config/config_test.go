@@ -11,6 +11,7 @@ const secret = "s3cr3t-value"
 var keys = []string{
 	"PORT", "DATABASE_URL", "APP_ENV", "OTP_HMAC_KEY", "OTP_SENDER",
 	"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_LANGUAGE",
+	"RAILWAY_ENVIRONMENT_ID",
 }
 
 func validEnv() map[string]string {
@@ -152,6 +153,30 @@ func TestLoad(t *testing.T) {
 			}
 			if strings.Contains(err.Error(), secret) {
 				t.Errorf("error %q leaks a value", err)
+			}
+		})
+	}
+}
+
+func TestClientIPHeader(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+		want string
+	}{
+		{name: "on a laptop nothing in front of the API is trusted", env: validEnv(), want: ""},
+		{name: "on Railway the edge proxy's header is trusted", env: with(map[string]string{"RAILWAY_ENVIRONMENT_ID": "7c1e"}), want: "X-Real-IP"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			setEnv(t, tc.env)
+
+			cfg, err := Load()
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if cfg.ClientIPHeader != tc.want {
+				t.Errorf("ClientIPHeader = %q, want %q", cfg.ClientIPHeader, tc.want)
 			}
 		})
 	}

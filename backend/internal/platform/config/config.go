@@ -12,13 +12,15 @@ import (
 )
 
 type Config struct {
-	Port     string
-	Env      string
-	Database *pgxpool.Config
-	OTPKey   []byte
-	Sender   Sender
-	Auth     AuthLimits
-	Sync     SyncLimits
+	Port string
+	Env  string
+	// Empty means the socket address is the client: nothing in front of the API is trusted.
+	ClientIPHeader string
+	Database       *pgxpool.Config
+	OTPKey         []byte
+	Sender         Sender
+	Auth           AuthLimits
+	Sync           SyncLimits
 }
 
 type Sender struct {
@@ -86,6 +88,8 @@ const (
 
 	SenderWhatsApp = "whatsapp"
 	SenderConsole  = "console"
+
+	RailwayClientIPHeader = "X-Real-IP"
 )
 
 // Error messages name the variable only: values can hold credentials.
@@ -114,6 +118,11 @@ func Load() (Config, error) {
 		if cfg.Database, err = pgxpool.ParseConfig(dsn); err != nil {
 			add(errors.New("DATABASE_URL is not a valid Postgres connection string"))
 		}
+	}
+
+	// Railway sets RAILWAY_ENVIRONMENT_ID in every deployment, and its edge proxy sets X-Real-IP.
+	if os.Getenv("RAILWAY_ENVIRONMENT_ID") != "" {
+		cfg.ClientIPHeader = RailwayClientIPHeader
 	}
 
 	cfg.Env, err = required("APP_ENV")

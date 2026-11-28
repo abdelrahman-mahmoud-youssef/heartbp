@@ -195,6 +195,11 @@ formatters:
   IPv6. Railway's private network is dual-stack for environments created after 2025-10-16 and IPv6-only
   for older ones.
 - Private networking is not available during the build. Nothing in the build may reach the database.
+- Client address for the per-IP limit (decided 2026-11-28): Railway's edge sets `X-Real-IP`
+  (docs.railway.com/networking/public-networking/specs-and-limits). Config trusts that header only when
+  Railway's own `RAILWAY_ENVIRONMENT_ID` is set, `httpx.ClientIP` accepts it only as one header line
+  holding one IP address, and `X-Forwarded-For` is never read. Anything else, and every run off Railway,
+  uses the socket address.
 - Railpack takes the Go version from go.mod and builds with `CGO_ENABLED=0`. Do not add cgo dependencies.
 - Never add `railway.json` or `railway.toml`. Railway deprecated Config as Code and stops reading those
   files on 2026-12-01 (hard cutoff). Its replacement is Infrastructure as Code in `.railway/railway.ts`.

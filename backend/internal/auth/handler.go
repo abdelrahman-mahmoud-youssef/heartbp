@@ -15,12 +15,13 @@ import (
 )
 
 type Handler struct {
-	service *Service
-	logger  *slog.Logger
+	service  *Service
+	clientIP func(*http.Request) string
+	logger   *slog.Logger
 }
 
-func NewHandler(service *Service, logger *slog.Logger) *Handler {
-	return &Handler{service: service, logger: logger}
+func NewHandler(service *Service, clientIP func(*http.Request) string, logger *slog.Logger) *Handler {
+	return &Handler{service: service, clientIP: clientIP, logger: logger}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
@@ -89,7 +90,7 @@ func (h *Handler) requestCode(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	resendAfter, err := h.service.RequestCode(r.Context(), in.e164, httpx.ClientIP(r))
+	resendAfter, err := h.service.RequestCode(r.Context(), in.e164, h.clientIP(r))
 	if err != nil {
 		return mapError(w, err)
 	}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 )
 
@@ -40,14 +41,22 @@ func ValidationError(fields map[string]string) *Error {
 	return &Error{Status: http.StatusUnprocessableEntity, Code: CodeValidationFailed, Message: "request failed validation", Fields: fields}
 }
 
-// Only the edge proxy's entry, the last one on the last header line, is trusted; the rest is client-supplied.
-func ClientIP(r *http.Request) string {
-	if lines := r.Header.Values("X-Forwarded-For"); len(lines) > 0 {
-		parts := strings.Split(lines[len(lines)-1], ",")
-		if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
-			return ip
+// ClientIP trusts header only as a single IP address, which is how the platform proxy sets it. Any
+// other shape means a client tampered with it, and the socket address is used instead.
+func ClientIP(header string) func(*http.Request) string {
+	return func(r *http.Request) string {
+		if header != "" {
+			if values := r.Header.Values(header); len(values) == 1 {
+				if ip, err := netip.ParseAddr(strings.TrimSpace(values[0])); err == nil {
+					return ip.Unmap().String()
+				}
+			}
 		}
+		return remoteHost(r)
 	}
+}
+
+func remoteHost(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
