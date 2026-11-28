@@ -115,7 +115,7 @@ function AverageBlock({ label, average }: { label: string; average: Average | nu
       accessible
       accessibilityLabel={
         average == null
-          ? `${label}: ${t('readings.noAverage')}`
+          ? t('readings.noAverageLabel', { period: label })
           : t('readings.averageLabel', {
               period: label,
               systolic: average.systolicMmhg,

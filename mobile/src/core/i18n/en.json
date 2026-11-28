@@ -180,7 +180,7 @@
     "average30": "30-day average",
     "averageValue": "{{systolic}}/{{diastolic}} mmHg",
     "averageCount": "Readings: {{count}}",
-    "averageLabel": "{{period}}: {{systolic}} over {{diastolic}} millimetres of mercury, from {{count}} readings",
+    "averageLabel": "{{period}}: {{systolic}} over {{diastolic}} millimetres of mercury. Readings: {{count}}",
     "noAverage": "No readings in this period",
     "mmhg": "mmHg",
     "bpm": "bpm",
@@ -212,12 +212,15 @@
       "lying": "Lying down",
       "note": "Note (optional)",
       "save": "Save reading",
-      "howToMeasure": "How to measure"
+      "howToMeasure": "How to measure",
+      "withUnit": "{{label}} ({{unit}})"
     },
     "today": {
       "title": "Latest reading",
       "none": "No reading yet."
-    }
+    },
+    "when": "{{date}}, {{time}}",
+    "noAverageLabel": "{{period}}: no readings in this period"
   },
   "emergencyNumber": {
     "title": "Emergency number",
@@ -283,7 +286,7 @@
       "none": "I have none of these",
       "waitTitle": "Wait at least 1 minute, then measure again",
       "waitBody": "Stay seated and rest.",
-      "seconds": "{{seconds}} seconds left",
+      "seconds": "Seconds left: {{seconds}}",
       "measureAgain": "Record the new reading",
       "stillHighTitle": "Your reading is still very high",
       "stillHighBody": "Contact your doctor now.",

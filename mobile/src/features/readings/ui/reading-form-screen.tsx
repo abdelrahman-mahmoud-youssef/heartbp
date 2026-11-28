@@ -198,9 +198,10 @@ function NumberField({
   error?: string;
   testID: string;
 }) {
+  const { t } = useTranslation();
   return (
     <TextField
-      label={`${label} (${unit})`}
+      label={t('readings.form.withUnit', { label, unit })}
       value={value}
       onChangeText={onChange}
       keyboardType="number-pad"

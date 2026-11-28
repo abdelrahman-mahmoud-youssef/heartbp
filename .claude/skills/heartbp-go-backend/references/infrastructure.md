@@ -189,7 +189,7 @@ formatters:
 | `OTP_SENDER` | `whatsapp` | `console` exists for development only. |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` | From Meta Business | System-user token. The template is an authentication template with a copy-code button and `code_expiration_minutes` equal to the code lifetime (10). |
 | Healthcheck path | `/readyz` | Returns 200 once migrations ran and the pool pings. Used only during deploy. `/healthz` is liveness only. |
-| `AUTH_IP_MAX_REQUESTS` | unset (200) | Optional. Code requests per client IP per hour; a whole number from 1 to 100000, checked at startup. Set only for a test, then removed. |
+| `AUTH_IP_MAX_REQUESTS` | unset (200) | Optional. Code requests per client IP per hour; a whole number from 1 to 100000, checked at startup. Set only for a test, then removed. `railway variable delete` does not redeploy: run `railway redeploy` afterwards, or the running deployment keeps the old value. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | Defaults to 0, which means SIGKILL right after SIGTERM. Must exceed the 25 s shutdown deadline in `main`. |
 
 - Listen on `":" + cfg.Port`. `PORT` is injected by Railway. That form binds all interfaces, IPv4 and

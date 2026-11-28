@@ -200,7 +200,7 @@
     "average30": "متوسط 30 يومًا",
     "averageValue": "{{systolic}}/{{diastolic}} مم زئبق",
     "averageCount": "عدد القراءات: {{count}}",
-    "averageLabel": "{{period}}: {{systolic}} على {{diastolic}} مليمتر زئبق، من {{count}} قراءات",
+    "averageLabel": "{{period}}: {{systolic}} على {{diastolic}} مليمتر زئبق. عدد القراءات: {{count}}",
     "noAverage": "لا توجد قراءات في هذه الفترة",
     "mmhg": "مم زئبق",
     "bpm": "نبضة/دقيقة",
@@ -232,12 +232,15 @@
       "lying": "مستلقٍ",
       "note": "ملاحظة (اختياري)",
       "save": "احفظ القراءة",
-      "howToMeasure": "طريقة القياس"
+      "howToMeasure": "طريقة القياس",
+      "withUnit": "{{label}} ({{unit}})"
     },
     "today": {
       "title": "آخر قراءة",
       "none": "لا توجد قراءة بعد."
-    }
+    },
+    "when": "{{date}}، {{time}}",
+    "noAverageLabel": "{{period}}: لا توجد قراءات في هذه الفترة"
   },
   "emergencyNumber": {
     "title": "رقم الطوارئ",
@@ -303,7 +306,7 @@
       "none": "ليس لدي أي منها",
       "waitTitle": "انتظر دقيقة واحدة على الأقل، ثم قِس مرة أخرى",
       "waitBody": "ابقَ جالسًا واسترح.",
-      "seconds": "باقٍ {{seconds}} ثانية",
+      "seconds": "الثواني المتبقية: {{seconds}}",
       "measureAgain": "سجّل القراءة الجديدة",
       "stillHighTitle": "قراءتك ما زالت مرتفعة جدًا",
       "stillHighBody": "تواصل مع طبيبك الآن.",

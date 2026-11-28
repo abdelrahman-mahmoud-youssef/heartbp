@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatDate, formatList, formatTime } from '@/core/i18n/format';
+import i18n from '@/core/i18n/i18n';
 import { toLanguage, type Language } from '@/core/i18n/language';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { ColorRole, Tokens } from '@/core/theme/tokens';
@@ -14,8 +15,10 @@ import type { ReadingStatus } from '../domain/evaluate-reading';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function readingWhen(at: Date, language: Language): string {
-  const time = formatTime(`${pad(at.getHours())}:${pad(at.getMinutes())}`, language);
-  return `${formatDate(localDateOf(at), language)}, ${time}`;
+  return i18n.t('readings.when', {
+    date: formatDate(localDateOf(at), language),
+    time: formatTime(`${pad(at.getHours())}:${pad(at.getMinutes())}`, language),
+  });
 }
 
 // The reading numeral: large, tabular, left to right, always with its unit (heartbp-ui-design).
