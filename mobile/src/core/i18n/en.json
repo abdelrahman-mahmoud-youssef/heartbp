@@ -147,6 +147,7 @@
     "period": "Period",
     "period7": "Last 7 days",
     "period30": "Last 30 days",
+    "period90": "Last 90 days",
     "readingsTitle": "Blood pressure",
     "noReadings": "No readings in this period.",
     "average": "Average: {{value}}",
@@ -157,6 +158,32 @@
     "dayLabel": "{{date}}: {{systolic}} over {{diastolic}} millimetres of mercury. Readings: {{count}}",
     "dosesTitle": "Medications",
     "adherence": "Taken: {{taken}}. Skipped: {{skipped}}. Missed: {{missed}}."
+  },
+  "report": {
+    "open": "Report for your doctor",
+    "title": "Report for your doctor",
+    "explain": "Choose a period. The app makes a PDF from the readings and medications saved on this phone, then you choose how to send it.",
+    "create": "Create and share the report",
+    "creating": "Creating the report…",
+    "empty": "There are no readings in this period, so there is no report to create. Choose a longer period or record a reading first.",
+    "failed": "The report could not be created. Try again.",
+    "shareTitle": "Share the report",
+    "pdfTitle": "Blood pressure report",
+    "period": "Period: {{from}} to {{to}}",
+    "created": "Created on {{date}}",
+    "summaryTitle": "Summary",
+    "averagePulse": "Average pulse: {{value}} bpm",
+    "unitNote": "Blood pressure values are in mmHg.",
+    "readingsTitle": "Readings",
+    "pulse": "Pulse (bpm)",
+    "note": "Note",
+    "result": "Result",
+    "count": "Number of readings",
+    "medication": "Medication",
+    "dose": "Dose",
+    "schedule": "Times and days",
+    "everyDay": "Every day",
+    "noMedications": "No current medications."
   },
   "sync": {
     "syncing": "Saving to your account…",
@@ -365,6 +392,33 @@
     "symptoms": {
       "open": "I have symptoms",
       "noneNote": "If you feel unwell, contact your doctor."
+    },
+    "report": {
+      "highest": "Highest reading: {{value}} on {{date}}",
+      "lowest": "Lowest reading: {{value}} on {{date}}",
+      "targetTitle": "Blood pressure target",
+      "targetByPatient": "Entered by the patient.",
+      "targetByDoctor": "Set by the doctor.",
+      "limit": {
+        "systolicUpper": "Top number no higher than {{value}} mmHg",
+        "systolicLower": "Top number no lower than {{value}} mmHg",
+        "diastolicUpper": "Bottom number no higher than {{value}} mmHg",
+        "diastolicLower": "Bottom number no lower than {{value}} mmHg",
+        "pulseUpper": "Pulse no higher than {{value}} bpm",
+        "pulseLower": "Pulse no lower than {{value}} bpm"
+      },
+      "noTarget": "No target was entered. Each reading is shown with the range the American Heart Association places it in.",
+      "resultsTitle": "Readings by result",
+      "result": {
+        "severe": "Very high",
+        "above": "Above target",
+        "aboveMeasures": "Above target: {{measures}}",
+        "below": "Below target",
+        "belowMeasures": "Below target: {{measures}}",
+        "within": "Within target",
+        "category": "American Heart Association range: {{category}}"
+      },
+      "disclaimer": "This report was made by the patient from blood pressure readings taken at home. It is not a diagnosis."
     }
   },
   "emergencyBar": {

@@ -21,6 +21,7 @@ import { connectQueryManagers, createQueryClient } from '@/core/network/query-cl
 import { SecureTokenStore, SessionManager, type SessionTokens } from '@/core/network/session';
 import { OnboardingProvider, useOnboardingControl } from '@/core/onboarding';
 import { ThemeProvider } from '@/core/theme/theme-provider';
+import { deleteReportFiles } from '@/features/history/data/report-file';
 import {
   ReminderNotifications,
   showRemindersWhileOpen,
@@ -138,6 +139,7 @@ function useSessionControl(
     await session.end();
     await stopReminderRefresh().catch(() => undefined);
     await afterReminderRebuilds(() => notifications.cancelAll()).catch(() => undefined);
+    await deleteReportFiles().catch(() => undefined);
     await resetDatabase();
     resetOnboarding();
     setStatus('signedOut');

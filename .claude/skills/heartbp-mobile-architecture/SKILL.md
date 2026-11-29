@@ -45,6 +45,8 @@ one light token set (heartbp-ui-design).
 | expo-sms | 58.x | MIT | the SMS composer for "Alert my contacts", several recipients on both platforms |
 | expo-contacts | 58.x | MIT | picking an emergency contact from the address book (`Contact.presentPicker`) |
 | libphonenumber-js | 1.13.x | MIT | emergency contact numbers to E.164 on the device, offline |
+| expo-print, expo-sharing | 58.x | MIT | the doctor report: HTML to PDF in the system web view, then the share sheet |
+| expo-file-system, expo-asset | 58.x | MIT | reading the bundled Arabic font into the report and deleting the PDF (both already came with `expo`) |
 | @kingstinct/react-native-healthkit | 16.x | MIT | HealthKit (iOS), needs `react-native-nitro-modules` (MIT) |
 | react-native-health-connect | 4.x | MIT | Health Connect (Android) |
 | react-native-ble-manager | 13.x | Apache-2.0 | Bluetooth cuffs |
@@ -270,6 +272,14 @@ Code shapes are in the state-and-data reference.
   LTR view like every reading, its height is the `chartHeight` token, it has one accessibility label,
   and the day rows below carry every value for screen readers. It shows values and the target only,
   never a category (heartbp-clinical-safety §5).
+- The doctor report (`/report`, from History): a 7-, 30- or 90-day PDF built offline from the local
+  copy. `domain/report.ts` computes the summary (pure), `domain/report-html.ts` builds the HTML
+  (pure, every text value through `escapeHtml`, `lang` and `dir` from the app language, the Arabic
+  Noto Sans files embedded as `data:` fonts because the Android web view prints with no base URL),
+  and `data/report-file.ts` prints, shares and deletes. The PDF lives only in `cache/reports` and is
+  deleted when the share sheet closes, before the next report and at sign-out. An empty period makes
+  no PDF. Readings show the same status as in the app; a guideline range is always named with its
+  organisation, and no target set is stated (heartbp-clinical-safety §5).
 
 ## Routing
 

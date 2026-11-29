@@ -166,6 +166,69 @@
     "clinical.noTargets": {
       "status": "pending"
     },
+    "clinical.report.disclaimer": {
+      "status": "pending"
+    },
+    "clinical.report.highest": {
+      "status": "pending"
+    },
+    "clinical.report.limit.diastolicLower": {
+      "status": "pending"
+    },
+    "clinical.report.limit.diastolicUpper": {
+      "status": "pending"
+    },
+    "clinical.report.limit.pulseLower": {
+      "status": "pending"
+    },
+    "clinical.report.limit.pulseUpper": {
+      "status": "pending"
+    },
+    "clinical.report.limit.systolicLower": {
+      "status": "pending"
+    },
+    "clinical.report.limit.systolicUpper": {
+      "status": "pending"
+    },
+    "clinical.report.lowest": {
+      "status": "pending"
+    },
+    "clinical.report.noTarget": {
+      "status": "pending"
+    },
+    "clinical.report.result.above": {
+      "status": "pending"
+    },
+    "clinical.report.result.aboveMeasures": {
+      "status": "pending"
+    },
+    "clinical.report.result.below": {
+      "status": "pending"
+    },
+    "clinical.report.result.belowMeasures": {
+      "status": "pending"
+    },
+    "clinical.report.result.category": {
+      "status": "pending"
+    },
+    "clinical.report.result.severe": {
+      "status": "pending"
+    },
+    "clinical.report.result.within": {
+      "status": "pending"
+    },
+    "clinical.report.resultsTitle": {
+      "status": "pending"
+    },
+    "clinical.report.targetByDoctor": {
+      "status": "pending"
+    },
+    "clinical.report.targetByPatient": {
+      "status": "pending"
+    },
+    "clinical.report.targetTitle": {
+      "status": "pending"
+    },
     "clinical.status.above": {
       "status": "pending"
     },

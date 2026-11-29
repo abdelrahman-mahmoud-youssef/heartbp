@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { formatDate } from '@/core/i18n/format';
 import { isolateLtr } from '@/core/i18n/isolate';
@@ -8,6 +9,7 @@ import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { Screen } from '@/core/ui/screen';
+import { SecondaryButton } from '@/core/ui/secondary-button';
 import { addDays } from '@/features/medications/domain/local-time';
 import { DoseHistoryList, useDosesSince } from '@/features/medications/ui/dose-history-list';
 import { useToday } from '@/features/medications/ui/use-medications';
@@ -15,6 +17,7 @@ import { useEvaluatedReadings } from '@/features/readings/ui/use-readings';
 
 import { adherence } from '../domain/adherence';
 import { dailyAverages, periodAverage } from '../domain/daily-averages';
+import { PeriodPicker } from './period-picker';
 import { ReadingsChart } from './readings-chart';
 
 const periods = [7, 30] as const;
@@ -40,33 +43,12 @@ export function HistoryScreen() {
       <Text accessibilityRole="header" style={styles.title}>
         {t('history.title')}
       </Text>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('history.period')}
-        style={styles.options}
-      >
-        {periods.map((option) => {
-          const selected = option === period;
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              onPress={() => setPeriod(option)}
-              testID={`period-${option}`}
-              style={({ pressed }) => [
-                styles.option,
-                selected && styles.optionSelected,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                {t(`history.period${option}`)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SecondaryButton
+        label={t('report.open')}
+        onPress={() => router.push('/report')}
+        testID="open-report"
+      />
+      <PeriodPicker options={periods} value={period} onChange={setPeriod} />
 
       <Text accessibilityRole="header" style={styles.heading}>
         {t('history.readingsTitle')}
@@ -142,21 +124,6 @@ const makeStyles = (tokens: Tokens) =>
       fontVariant: ['tabular-nums'],
       textAlign: 'auto',
     },
-    options: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm },
-    option: {
-      minHeight: tokens.touchTarget,
-      minWidth: tokens.touchTarget,
-      justifyContent: 'center',
-      paddingHorizontal: tokens.space.md,
-      borderWidth: 2,
-      borderColor: tokens.color.outline,
-      borderRadius: tokens.radius.control,
-      backgroundColor: tokens.color.surface,
-    },
-    optionSelected: { borderColor: tokens.color.primary, backgroundColor: tokens.color.primary },
-    optionText: { ...tokens.type.label, color: tokens.color.ink },
-    optionTextSelected: { color: tokens.color.onPrimary },
-    pressed: { opacity: tokens.pressedOpacity },
     days: { gap: tokens.space.sm },
     dayRow: {
       gap: tokens.space.xs,

@@ -47,9 +47,9 @@ export function useSlotDose(slot: string | undefined) {
   return useLiveQuery(doses.slotQuery(medicationId, scheduledLocal), [slot]);
 }
 
-export function useDoseHistory(today: LocalDate) {
+export function useDoseHistory(today: LocalDate, days: number = HISTORY_DAYS) {
   const { doses } = useData();
-  return useLiveQuery(doses.historyQuery(addDays(today, -HISTORY_DAYS), new Date()), [today]);
+  return useLiveQuery(doses.historyQuery(addDays(today, -days), new Date()), [today, days]);
 }
 
 export function useMedicationList() {

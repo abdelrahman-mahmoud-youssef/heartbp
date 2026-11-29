@@ -12,6 +12,9 @@ module.exports = {
     '^expo-location$': '<rootDir>/test/fakes/expo-location.ts',
     '^expo-sms$': '<rootDir>/test/fakes/expo-sms.ts',
     '^expo-contacts$': '<rootDir>/test/fakes/expo-contacts.ts',
+    '^expo-print$': '<rootDir>/test/fakes/expo-print.ts',
+    '^expo-sharing$': '<rootDir>/test/fakes/expo-sharing.ts',
+    '^expo-file-system$': '<rootDir>/test/fakes/expo-file-system.ts',
     '^@react-native-community/datetimepicker$': '<rootDir>/test/fakes/datetimepicker.tsx',
   },
   // uuid 14 ships only ES modules, so it must be transformed like the Expo packages.
