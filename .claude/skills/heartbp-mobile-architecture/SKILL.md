@@ -105,9 +105,9 @@ mobile/
     ├── app/                      expo-router routes only: each file renders a feature screen
     │   ├── _layout.tsx           providers, ErrorBoundary (with the call button), root Stack
     │   ├── emergency.tsx         always reachable (see Routing)
-    │   ├── (onboarding)/         _layout.tsx runs the migration gate
-    │   └── (main)/               _layout.tsx runs the migration gate; home lives here and it
-    │                             becomes JavaScript Tabs once a second top-level screen exists
+    │   ├── (auth)/               sign-in, shown while signed out
+    │   └── (main)/               _layout.tsx runs the migration gate and the one data provider;
+    │                             onboarding.tsx until setup is done, then (tabs)/ (JavaScript Tabs)
     ├── core/
     │   ├── db/                   database client factory, shared tables, migration gate
     │   ├── i18n/                 ar.json (template), en.json, init, direction, format.ts
@@ -239,6 +239,21 @@ Code shapes are in the state-and-data reference.
   (`emergency-location.ts`, `emergency-sms.ts`, `address-book.ts`), and tests replace the modules at
   their boundary (`test/fakes/expo-location.ts`, `expo-sms.ts`, `expo-contacts.ts`).
 
+## Onboarding (decided 2026-11-29)
+
+- After sign-in, `(main)/_layout.tsx` shows `onboarding` under `Stack.Protected guard={!done}` and
+  `(tabs)` under `guard={done}`. Onboarding sits inside `(main)` so it shares the one migration gate
+  and `DataServicesProvider`. Other `(main)` routes stay registered and reachable.
+- "Onboarding done" is its own context (`core/onboarding.tsx`), kept in kv-store and cleared by
+  `endSession`: contacts belong to the account, so the next patient on the phone sets up their own.
+  Language and the emergency number belong to the device and stay.
+- Steps: welcome (start or skip all), the emergency number, emergency contacts and location, then
+  reminders (platform rule 3). Each reuses its normal screen with an `onContinue`/`onDone` prop
+  that adds a secondary Continue, so each screen keeps one primary action. Every step can be
+  skipped and carries the emergency button.
+- Today shows `SetupPrompts` (from `features/emergency/ui`) while the number is unconfirmed or
+  there are no contacts. They are links only and never ask for a permission.
+
 ## Routing
 
 - expo-router with `typedRoutes` (on in the SDK 58 template). Navigate with typed `Link` and
@@ -248,7 +263,7 @@ Code shapes are in the state-and-data reference.
   - `/emergency` is a `Stack.Screen` in the root layout, **outside every `Stack.Protected` block**.
     Expo Router includes every route unless a Protected block excludes it.
   - The root layout renders its Stack immediately. It does not wait for migrations, fonts, the session
-    or sync. The migration gate (`useMigrations`) runs in the `(onboarding)` and `(main)` layouts.
+    or sync. The migration gate (`useMigrations`) runs in the `(main)` layout.
   - The emergency screen reads emergency contacts best-effort. If the database is not ready or fails,
     it still shows the call button, and "Alert my contacts" opens an empty SMS composer.
   - The root `ErrorBoundary` and the migration-failure screen show a localized message, a retry button
@@ -272,7 +287,11 @@ Code shapes are in the state-and-data reference.
   `typeof Intl.PluralRules` and the Arabic forms on the first development build. A PluralRules polyfill
   is decided then, if Hermes lacks it (heartbp-conventions).
 - **Language:** the device language if it is Arabic or English (from `expo-localization`
-  `getLocales()`), otherwise Arabic. A choice made in settings is stored in kv-store and wins.
+  `getLocales()`), otherwise Arabic. A choice made in settings is stored in kv-store and wins
+  (`core/i18n/language-setting.ts`, read by `startupLanguage` when i18n starts). The switch is on the
+  sign-in screen and in Account. `chooseLanguage` stores the choice and calls `applyLayoutDirection`,
+  which sets `forceRTL` before it reloads, so the restarted app needs no second reload. Reminder
+  signatures include the wording, so a language change redoes reminders already scheduled.
 - **Direction uses React Native's native RTL**, configured by the expo-localization plugin:
   `["expo-localization", { "supportsRTL": true, "supportedLocales": ["ar", "en"] }]`. React Native
   computes `isRTL` as forced, or allowed and the device language is RTL. So at startup:

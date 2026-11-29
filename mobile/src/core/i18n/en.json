@@ -51,7 +51,8 @@
     "unsavedBody_other": "{{count}} changes on this phone have not reached your account yet. If you sign out now, they are lost. Connect to the internet and wait for them to save.",
     "stay": "Stay signed in",
     "signOutAnyway": "Sign out anyway",
-    "emergencyContacts": "Emergency contacts"
+    "emergencyContacts": "Emergency contacts",
+    "emergencyNumber": "Emergency number"
   },
   "apiErrors": {
     "network": "No internet connection. Check your connection and try again.",
@@ -382,5 +383,23 @@
   "permissions": {
     "location": "HeartBP adds your location to the emergency message you choose to send to your contacts.",
     "contacts": "HeartBP lets you choose your emergency contacts from your address book."
+  },
+  "language": {
+    "label": "Language",
+    "ar": "العربية",
+    "en": "English"
+  },
+  "onboarding": {
+    "welcomeTitle": "Set up HeartBP",
+    "welcomeBody": "Three short steps: check your emergency number, add the people to text in an emergency, and turn on reminders. You can skip any step and do it later from the Account tab.",
+    "start": "Start",
+    "skipAll": "Skip setup",
+    "continue": "Continue",
+    "stepOf": "Step {{step}} of {{total}}"
+  },
+  "setup": {
+    "title": "Finish setting up",
+    "confirmNumber": "Confirm your emergency number",
+    "addContacts": "Add emergency contacts"
   }
 }

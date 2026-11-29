@@ -12,6 +12,7 @@ import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
 import type { DoseStatus } from '../domain/medication';
+import { SetupPrompts } from '@/features/emergency/ui/setup-prompts';
 import { LatestReading } from '@/features/readings/ui/latest-reading';
 
 import { ReminderNotices } from './reminder-notices';
@@ -44,6 +45,7 @@ export function TodayScreen() {
       <SyncStatus />
       <ReminderNotices />
       <LatestReading />
+      <SetupPrompts />
 
       {doses.length === 0 ? (
         <>

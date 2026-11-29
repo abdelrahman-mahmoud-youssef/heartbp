@@ -12,13 +12,13 @@ import { SecondaryButton } from '@/core/ui/secondary-button';
 import { useReminderPermission } from './use-medications';
 
 // Asked in order, each after its own explanation: notifications, then exact alarms on Android.
-export function RemindersScreen() {
+export function RemindersScreen({ onDone }: { onDone?: () => void } = {}) {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { requestNotifications, requestExactAlarm } = useReminderPermission();
   const [step, setStep] = useState<'notifications' | 'exactAlarm' | 'denied'>('notifications');
 
-  const done = () => router.back();
+  const done = onDone ?? (() => router.back());
 
   if (step === 'denied') {
     return (

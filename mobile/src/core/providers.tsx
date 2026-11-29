@@ -19,6 +19,7 @@ import { toLanguage } from '@/core/i18n/language';
 import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
 import { SecureTokenStore, SessionManager, type SessionTokens } from '@/core/network/session';
+import { OnboardingProvider, useOnboardingControl } from '@/core/onboarding';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import {
   ReminderNotifications,
@@ -88,7 +89,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [session] = useState(() => new SessionManager(apiClient, new SecureTokenStore()));
   const [notifications] = useState(() => new ReminderNotifications(reminderText(i18n)));
   const database = useAppDatabase();
-  const sessionControl = useSessionControl(session, notifications, database.reset);
+  const onboarding = useOnboardingControl();
+  const sessionControl = useSessionControl(
+    session,
+    notifications,
+    database.reset,
+    onboarding.reset,
+  );
 
   useEffect(connectQueryManagers, []);
   useEffect(showRemindersWhileOpen, []);
@@ -108,9 +115,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ServicesProvider value={services}>
       <SessionProvider value={sessionControl}>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider language={toLanguage(i18n.language)}>{children}</ThemeProvider>
-        </QueryClientProvider>
+        <OnboardingProvider value={onboarding}>
+          <QueryClientProvider client={queryClient}>
+            <ThemeProvider language={toLanguage(i18n.language)}>{children}</ThemeProvider>
+          </QueryClientProvider>
+        </OnboardingProvider>
       </SessionProvider>
     </ServicesProvider>
   );
@@ -121,6 +130,7 @@ function useSessionControl(
   session: SessionManager,
   notifications: ReminderNotifications,
   resetDatabase: () => Promise<void>,
+  resetOnboarding: () => void,
 ) {
   const [status, setStatus] = useState<SessionStatus>('loading');
 
@@ -129,8 +139,9 @@ function useSessionControl(
     await stopReminderRefresh().catch(() => undefined);
     await afterReminderRebuilds(() => notifications.cancelAll()).catch(() => undefined);
     await resetDatabase();
+    resetOnboarding();
     setStatus('signedOut');
-  }, [session, notifications, resetDatabase]);
+  }, [session, notifications, resetDatabase, resetOnboarding]);
 
   useEffect(() => {
     session.onExpired(() => void endSession());

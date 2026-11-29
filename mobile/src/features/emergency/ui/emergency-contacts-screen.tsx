@@ -29,7 +29,7 @@ const errorKey = {
   phone: { required: 'phoneRequired', tooLong: 'phoneInvalid', invalid: 'phoneInvalid' },
 } as const;
 
-export function EmergencyContactsScreen() {
+export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => void } = {}) {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { contacts } = useData();
@@ -133,6 +133,13 @@ export function EmergencyContactsScreen() {
       )}
 
       <LocationSection />
+      {onContinue != null && (
+        <SecondaryButton
+          label={t('onboarding.continue')}
+          onPress={onContinue}
+          testID="onboarding-continue"
+        />
+      )}
     </Screen>
   );
 }

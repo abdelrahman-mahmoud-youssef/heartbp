@@ -7,12 +7,13 @@ import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
+import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
 
 import { confirmEmergencyNumber, readEmergencyNumber } from '../data/emergency-number';
 import { normalizeEmergencyNumber } from '../domain/emergency-numbers';
 
-export function EmergencyNumberScreen() {
+export function EmergencyNumberScreen({ onContinue }: { onContinue?: () => void } = {}) {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const [current, setCurrent] = useState(() => readEmergencyNumber());
@@ -58,6 +59,13 @@ export function EmergencyNumberScreen() {
         onPress={confirm}
         testID="confirm-emergency-number"
       />
+      {onContinue != null && (
+        <SecondaryButton
+          label={t('onboarding.continue')}
+          onPress={onContinue}
+          testID="onboarding-continue"
+        />
+      )}
     </Screen>
   );
 }

@@ -312,6 +312,30 @@ test('a time zone change reschedules repeating reminders, which Android would ke
   expect(fakeNotifications.calls.scheduled).toHaveLength(1);
 });
 
+test('a language change redoes reminders already scheduled in the old wording', async () => {
+  let wording = text();
+  const db: Db = await createMigratedDb();
+  const now = () => clock;
+  const newId = () => `id-${String(++ids).padStart(4, '0')}`;
+  const medications = new MedicationsRepository(db, newId, now);
+  const scheduler = new ReminderScheduler(
+    medications,
+    new DoseEventsRepository(db, newId, now),
+    new ReminderNotifications(() => wording),
+    now,
+    200,
+  );
+  medications.create(valid());
+  await scheduler.sync();
+  fakeNotifications.calls.scheduled = [];
+
+  wording = { ...text(), title: 'موعد دوائك' };
+  await scheduler.sync();
+
+  expect(fakeNotifications.calls.scheduled).toHaveLength(1);
+  expect(scheduled()[0].content.title).toBe('موعد دوائك');
+});
+
 test('a one-off reminder for a dose already taken is not scheduled', async () => {
   const { db, medications, doses, scheduler } = await setup();
   medications.create(valid({ endDate: '2026-04-23' }));

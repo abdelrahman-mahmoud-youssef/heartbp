@@ -10,6 +10,7 @@ import { ErrorNotice } from '@/core/ui/error-notice';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
+import { LanguageSwitch } from './language-switch';
 import { useDeleteAccount, useSignOut, useUnsavedChanges } from './use-account';
 
 export function AccountScreen() {
@@ -99,6 +100,12 @@ export function AccountScreen() {
         onPress={() => router.push('/emergency-contacts')}
         testID="open-emergency-contacts"
       />
+      <SecondaryButton
+        label={t('account.emergencyNumber')}
+        onPress={() => router.push('/emergency-number')}
+        testID="open-emergency-number"
+      />
+      <LanguageSwitch />
       <Text style={styles.body}>{t('account.signOutHint')}</Text>
       {failure != null && <ErrorNotice message={failure} />}
       <SecondaryButton

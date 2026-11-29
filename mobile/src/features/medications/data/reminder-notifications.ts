@@ -58,15 +58,16 @@ export class ReminderNotifications {
     return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
   }
 
-  // Each notification stores a signature of its trigger and delivery, so exactly the changed ones are redone.
+  // Each notification stores a signature of its trigger, delivery and wording, so exactly the changed ones are redone.
   async reconcile(requests: readonly ReminderRequest[]): Promise<void> {
     const generation = this.generation;
     if ((await this.permission()) !== 'granted') return;
     await this.ensureChannel();
     const delivery = (await this.exactAlarmGranted()) ? 'alarmClock' : 'bestEffort';
     const zone = this.timeZone();
+    const wording = this.text().title;
     const wanted = new Map(
-      requests.map((r) => [r.id, { request: r, signature: signature(r, delivery, zone) }]),
+      requests.map((r) => [r.id, { request: r, signature: signature(r, delivery, zone, wording) }]),
     );
     const all = await Notifications.getAllScheduledNotificationsAsync();
     const current = new Set(
@@ -130,11 +131,17 @@ export class ReminderNotifications {
 type Delivery = 'alarmClock' | 'bestEffort';
 
 // Android keeps a repeating alarm's absolute time after a zone change, so the zone is part of it.
-function signature(request: ReminderRequest, delivery: Delivery, zone: string): string {
+// The wording is part of it so a language change redoes notifications already scheduled in the old one.
+function signature(
+  request: ReminderRequest,
+  delivery: Delivery,
+  zone: string,
+  wording: string,
+): string {
   const t = request.trigger;
   return t.kind === 'date'
-    ? `date:${t.at.toISOString()}:${delivery}`
-    : `${JSON.stringify(t)}:${zone}:${delivery}`;
+    ? `date:${t.at.toISOString()}:${delivery}:${wording}`
+    : `${JSON.stringify(t)}:${zone}:${delivery}:${wording}`;
 }
 
 function toTrigger(

@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { chooseLanguage } from '@/core/i18n/choose-language';
+
 import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
 import { createDataServices } from '@/core/data-services';
@@ -34,6 +36,7 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageCode: 'ar', regionCode: 'SA' }],
 }));
+jest.mock('@/core/i18n/choose-language', () => ({ chooseLanguage: jest.fn() }));
 
 const session: SessionTokens = {
   patientId: 'patient-1',
@@ -267,6 +270,28 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     await fireEvent.press(screen.getByRole('button', { name: text(language, 'account.signOut') }));
     await fireEvent.press(await screen.findByTestId('sign-out-anyway'));
     expect(control.endSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('the account screen leads to the emergency number', async () => {
+    await setup(<AccountScreen />, language, () => noContent(), true);
+
+    await fireEvent.press(screen.getByTestId('open-emergency-number'));
+
+    expect(router.push).toHaveBeenCalledWith('/emergency-number');
+  });
+
+  test('the language can be switched before sign-in, and the current one is marked', async () => {
+    await setup(<PhoneScreen />, language, () => noContent());
+    const other = language === 'ar' ? 'en' : 'ar';
+
+    expect(screen.getByTestId(`language-${language}`).props.accessibilityState).toEqual({
+      checked: true,
+    });
+    await fireEvent.press(screen.getByTestId(`language-${language}`));
+    expect(chooseLanguage).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId(`language-${other}`));
+
+    expect(chooseLanguage).toHaveBeenCalledWith(other);
   });
 
   test('the account screen leads to the emergency contacts', async () => {

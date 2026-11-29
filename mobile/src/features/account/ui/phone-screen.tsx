@@ -17,6 +17,7 @@ import { TextField } from '@/core/ui/text-field';
 
 import { countryChoices, defaultCountry, regionName, type Country } from '../domain/countries';
 import { validatePhone } from '../domain/sign-in-input';
+import { LanguageSwitch } from './language-switch';
 import { useAccountApi } from './use-account';
 
 export function PhoneScreen() {
@@ -130,6 +131,7 @@ export function PhoneScreen() {
         onPress={() => void submit()}
         testID="send-code"
       />
+      <LanguageSwitch />
     </Screen>
   );
 }

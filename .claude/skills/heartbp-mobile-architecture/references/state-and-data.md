@@ -115,8 +115,8 @@ export function unlock(sqlite: Pick<SQLiteDatabase, 'getFirstSync' | 'execSync'>
 instance. `enableChangeListener` is what lets `useLiveQuery` re-render when a table changes.
 
 The migration gate (`core/db/migration-gate.tsx`, using `useMigrations(db, migrations)` from
-`drizzle-orm/expo-sqlite/migrator`, which returns `{ success, error }`) runs in the `(onboarding)` and
-`(main)` layouts, never in the root layout, so the root Stack and `/emergency` render while the database
+`drizzle-orm/expo-sqlite/migrator`, which returns `{ success, error }`) runs in the `(main)` layout
+(onboarding is a route inside it), never in the root layout, so the root Stack and `/emergency` render while the database
 opens, while migrations run and after either fails (heartbp-clinical-safety §4). The gate shows a
 localized "preparing your data" message while running, and on failure a localized error with retry.
 The emergency call button joins that failure screen in the emergency slice. Each gated group also

@@ -4,7 +4,8 @@ import { initReactI18next } from 'react-i18next';
 
 import ar from './ar.json';
 import en from './en.json';
-import { resolveLanguage, toLanguage, type Language } from './language';
+import { toLanguage, type Language } from './language';
+import { startupLanguage } from './language-setting';
 
 const resources = {
   ar: { translation: ar },
@@ -15,7 +16,7 @@ const i18n = createInstance();
 
 void i18n.use(initReactI18next).init({
   resources,
-  lng: resolveLanguage(getLocales()),
+  lng: startupLanguage(getLocales()),
   fallbackLng: 'ar',
   interpolation: { escapeValue: false },
   initAsync: false,
