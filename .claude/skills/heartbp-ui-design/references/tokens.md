@@ -15,6 +15,7 @@ type Shared = {
   pressedOpacity: number;
   primaryButtonHeight: number;
   emergencyButtonHeight: number;
+  chartHeight: number;
   breakpoint: { medium: number; contentMaxWidth: number };
 };
 
@@ -122,6 +123,7 @@ by `xl`.
 | `touchTarget` | 44 | 48 | minimum `minHeight`/`minWidth` of anything tappable |
 | `primaryButtonHeight` | 56 | 56 | primary action |
 | `emergencyButtonHeight` | 72 | 72 | "Call ambulance" |
+| `chartHeight` | 180 | 180 | the plot area of the History chart (holds no text) |
 
 Values come from `Platform.select`. They are minimums, so text at 200% grows the control.
 `pressedOpacity` (0.85) is the pressed-state feedback for buttons.

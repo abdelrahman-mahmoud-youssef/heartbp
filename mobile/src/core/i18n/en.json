@@ -143,7 +143,20 @@
   },
   "history": {
     "title": "History",
-    "empty": "No past doses yet."
+    "empty": "No past doses yet.",
+    "period": "Period",
+    "period7": "Last 7 days",
+    "period30": "Last 30 days",
+    "readingsTitle": "Blood pressure",
+    "noReadings": "No readings in this period.",
+    "average": "Average: {{value}}",
+    "readingCount": "Readings: {{count}}",
+    "chartLabel": "Chart of daily blood pressure averages for {{period}}. Each day is listed below the chart.",
+    "chartLegend": "Each bar runs from the day's average lower number to its average upper number.",
+    "targetLegend": "The dashed line is your upper systolic target, {{value}} mmHg.",
+    "dayLabel": "{{date}}: {{systolic}} over {{diastolic}} millimetres of mercury. Readings: {{count}}",
+    "dosesTitle": "Medications",
+    "adherence": "Taken: {{taken}}. Skipped: {{skipped}}. Missed: {{missed}}."
   },
   "sync": {
     "syncing": "Saving to your account…",

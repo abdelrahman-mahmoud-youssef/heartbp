@@ -1,1 +1,1 @@
-export { HistoryScreen as default } from '@/features/medications/ui/history-screen';
+export { HistoryScreen as default } from '@/features/history/ui/history-screen';

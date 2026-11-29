@@ -10,6 +10,7 @@ import { formatTime } from '@/core/i18n/format';
 import i18n from '@/core/i18n/i18n';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
+import { HistoryScreen } from '@/features/history/ui/history-screen';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { fakePicker } from '../../../../test/fakes/datetimepicker';
@@ -21,7 +22,6 @@ import { doseEvents, medications, medicationSchedules } from '../data/tables';
 import { localDateOf, toInstant } from '../domain/local-time';
 import { validateMedication } from '../domain/medication-input';
 import { EVERY_DAY } from '../domain/weekdays';
-import { HistoryScreen } from './history-screen';
 import { MedicationFormScreen } from './medication-form-screen';
 import { MedicationsScreen } from './medications-screen';
 import { RemindersScreen } from './reminders-screen';

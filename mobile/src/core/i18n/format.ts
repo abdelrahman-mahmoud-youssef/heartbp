@@ -35,6 +35,30 @@ export function formatDate(localDate: string, language: Language): string {
   return westernDigits(format.format(Date.UTC(year, month - 1, day)));
 }
 
+function utcDate(localDate: string): number {
+  const [year, month, day] = localDate.split('-').map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+export function formatWeekdayShort(localDate: string, language: Language): string {
+  const format = new Intl.DateTimeFormat(locale(language), {
+    weekday: 'short',
+    numberingSystem: 'latn',
+    timeZone: 'UTC',
+  });
+  return westernDigits(format.format(utcDate(localDate)));
+}
+
+export function formatDayMonth(localDate: string, language: Language): string {
+  const format = new Intl.DateTimeFormat(locale(language), {
+    day: 'numeric',
+    month: 'short',
+    numberingSystem: 'latn',
+    timeZone: 'UTC',
+  });
+  return westernDigits(format.format(utcDate(localDate)));
+}
+
 export function formatList(items: readonly string[], language: Language): string {
   return items.join(language === 'ar' ? '، ' : ', ');
 }

@@ -1,6 +1,13 @@
 import ar from './ar.json';
 import en from './en.json';
-import { formatDate, formatNumber, formatTime, westernDigits } from './format';
+import {
+  formatDate,
+  formatDayMonth,
+  formatNumber,
+  formatTime,
+  formatWeekdayShort,
+  westernDigits,
+} from './format';
 
 const easternDigit = /[٠-٩۰-۹]/;
 
@@ -21,6 +28,12 @@ test.each(['ar', 'en'] as const)('dates and numbers in %s use Western digits', (
   expect(date).not.toMatch(easternDigit);
   expect(formatNumber(1234.5, language)).not.toMatch(easternDigit);
   expect(formatNumber(1234.5, language)).toMatch(/1.?234/);
+});
+
+test.each(['ar', 'en'] as const)('short chart dates in %s use Western digits', (language) => {
+  expect(formatDayMonth('2026-11-27', language)).toMatch(/27/);
+  expect(formatDayMonth('2026-11-27', language)).not.toMatch(easternDigit);
+  expect(formatWeekdayShort('2026-11-27', language)).not.toBe('');
 });
 
 test('Arabic-Indic and Extended Arabic-Indic digits become Western', () => {

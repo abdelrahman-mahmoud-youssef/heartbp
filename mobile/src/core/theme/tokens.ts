@@ -40,6 +40,7 @@ type Shared = {
   pressedOpacity: number;
   primaryButtonHeight: number;
   emergencyButtonHeight: number;
+  chartHeight: number;
   breakpoint: { medium: number; contentMaxWidth: number };
 };
 
@@ -117,6 +118,7 @@ export const light = {
   pressedOpacity: 0.85,
   primaryButtonHeight: 56,
   emergencyButtonHeight: 72,
+  chartHeight: 180,
   breakpoint: { medium: 600, contentMaxWidth: 640 },
 } satisfies TokenSet;
 

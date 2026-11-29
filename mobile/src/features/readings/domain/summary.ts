@@ -8,7 +8,7 @@ export type Average = { systolicMmhg: number; diastolicMmhg: number; count: numb
 type Dated = { measuredAt: Date };
 
 // Round half away from zero, the one rounding rule for mmHg and bpm (heartbp-clinical-safety §6).
-const round = (v: number) => Math.sign(v) * Math.round(Math.abs(v));
+export const roundMeasure = (v: number) => Math.sign(v) * Math.round(Math.abs(v));
 
 const within = <T extends Dated>(readings: readonly T[], now: Date, days: number) => {
   const from = now.getTime() - days * DAY_MS;
@@ -23,7 +23,7 @@ export function averageSince(
   const recent = within(readings, now, days);
   if (recent.length === 0) return null;
   const mean = (pick: (r: (typeof recent)[number]) => number) =>
-    round(recent.reduce((total, r) => total + pick(r), 0) / recent.length);
+    roundMeasure(recent.reduce((total, r) => total + pick(r), 0) / recent.length);
   return {
     systolicMmhg: mean((r) => r.systolicMmhg),
     diastolicMmhg: mean((r) => r.diastolicMmhg),

@@ -254,6 +254,19 @@ Code shapes are in the state-and-data reference.
 - Today shows `SetupPrompts` (from `features/emergency/ui`) while the number is unconfirmed or
   there are no contacts. They are links only and never ask for a permission.
 
+## History (decided 2026-11-29)
+
+- `features/history` owns the History tab: a 7- or 30-day period, the blood pressure average for it,
+  a chart, a text row per day, and dose adherence (taken, skipped, missed; pending is not counted)
+  above the dose list (`DoseHistoryList` from `features/medications/ui`).
+- Daily values are per local calendar day, rounded half away from zero (`roundMeasure`, the one
+  rounding rule). The period average weighs each reading once, not each day.
+- The chart is plain views, no chart library: one bar per day from the average diastolic to the
+  average systolic, the patient's upper systolic target as a dashed line, axis in whole tens. It is an
+  LTR view like every reading, its height is the `chartHeight` token, it has one accessibility label,
+  and the day rows below carry every value for screen readers. It shows values and the target only,
+  never a category (heartbp-clinical-safety §5).
+
 ## Routing
 
 - expo-router with `typedRoutes` (on in the SDK 58 template). Navigate with typed `Link` and

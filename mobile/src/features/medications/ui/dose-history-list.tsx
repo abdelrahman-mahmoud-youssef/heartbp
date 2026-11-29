@@ -5,15 +5,20 @@ import { formatDate, formatTime } from '@/core/i18n/format';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
-import { Screen } from '@/core/ui/screen';
 
+import type { LocalDate } from '../domain/local-time';
 import { useDoseHistory, useToday } from './use-medications';
 
-export function HistoryScreen() {
+export function useDosesSince(since: LocalDate) {
+  const { data } = useDoseHistory(useToday());
+  return data.filter((dose) => dose.scheduledLocal.slice(0, 10) >= since);
+}
+
+export function DoseHistoryList({ since }: { since: LocalDate }) {
   const { t, i18n } = useTranslation();
   const language = toLanguage(i18n.language);
   const styles = useThemedStyles(makeStyles);
-  const { data: doses } = useDoseHistory(useToday());
+  const doses = useDosesSince(since);
 
   const days = new Map<string, typeof doses>();
   for (const dose of doses) {
@@ -22,10 +27,7 @@ export function HistoryScreen() {
   }
 
   return (
-    <Screen testID="history-screen">
-      <Text accessibilityRole="header" style={styles.title}>
-        {t('history.title')}
-      </Text>
+    <View style={styles.list} testID="dose-history">
       {doses.length === 0 && <Text style={styles.body}>{t('history.empty')}</Text>}
       {[...days].map(([date, list]) => (
         <View key={date} style={styles.day}>
@@ -56,13 +58,13 @@ export function HistoryScreen() {
           })}
         </View>
       ))}
-    </Screen>
+    </View>
   );
 }
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
+    list: { gap: tokens.space.md },
     body: { ...tokens.type.bodyLarge, color: tokens.color.inkMuted, textAlign: 'auto' },
     day: {
       gap: tokens.space.sm,
