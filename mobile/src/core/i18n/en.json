@@ -361,6 +361,10 @@
         "notBelowUpper": "This must be lower than the upper limit.",
         "notAboveDiastolic": "The top-number limit must be higher than the bottom-number limit."
       }
+    },
+    "symptoms": {
+      "open": "I have symptoms",
+      "noneNote": "If you feel unwell, contact your doctor."
     }
   },
   "emergencyBar": {

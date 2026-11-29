@@ -28,6 +28,7 @@ import { CrisisScreen } from './crisis-screen';
 import { MeasureGuideScreen } from './measure-guide-screen';
 import { ReadingFormScreen } from './reading-form-screen';
 import { ReadingsScreen } from './readings-screen';
+import { SymptomCheckScreen } from './symptom-check-screen';
 import { TargetsScreen } from './targets-screen';
 
 jest.mock('expo-sqlite', () => ({
@@ -468,6 +469,54 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     await renderApp(<MeasureGuideScreen />, { language });
 
     expectAccessible('measure-guide-screen');
+  });
+
+  describe('symptom check', () => {
+    test('any red flag goes straight to the emergency screen and is recorded', async () => {
+      const { db, data } = await setup();
+
+      await renderApp(<SymptomCheckScreen />, { language, data });
+      expectAccessible('symptom-check-screen');
+      await fireEvent.press(screen.getByTestId('symptom-fainting'));
+
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/emergency', params: {} });
+      expect(db.select().from(auditEvents).all()).toEqual([
+        expect.objectContaining({ kind: 'emergency_started', refId: null }),
+      ]);
+    });
+
+    test('every red flag in the data file is offered', async () => {
+      const { data } = await setup();
+
+      await renderApp(<SymptomCheckScreen />, { language, data });
+
+      for (const flag of clinicalDefaults.redFlags) {
+        expect(screen.getByTestId(`symptom-${flag}`)).toBeOnTheScreen();
+      }
+    });
+
+    test('none of these goes back and points to the doctor, never saying all is well', async () => {
+      const { data } = await setup();
+
+      await renderApp(<SymptomCheckScreen />, { language, data });
+      expect(screen.getByText(text(language, 'clinical.symptoms.noneNote'))).toBeOnTheScreen();
+      await fireEvent.press(screen.getByTestId('no-symptoms'));
+
+      expect(router.back).toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['Today', () => <TodayScreen />],
+      ['the reading form', () => <ReadingFormScreen />],
+    ])('the check is offered from %s', async (_, ui) => {
+      const { data } = await setup();
+
+      await renderApp(ui(), { language, data });
+      await fireEvent.press(screen.getByTestId('open-symptoms'));
+
+      expect(router.push).toHaveBeenCalledWith('/symptoms');
+    });
   });
 
   describe('emergency', () => {

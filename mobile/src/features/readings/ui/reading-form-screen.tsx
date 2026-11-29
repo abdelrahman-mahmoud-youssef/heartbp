@@ -90,6 +90,11 @@ export function ReadingFormScreen() {
         onPress={() => router.push('/reading/guide')}
         testID="open-guide"
       />
+      <SecondaryButton
+        label={t('clinical.symptoms.open')}
+        onPress={() => router.push('/symptoms')}
+        testID="open-symptoms"
+      />
       <NumberField
         label={t('readings.form.systolic')}
         unit={t('readings.mmhg')}

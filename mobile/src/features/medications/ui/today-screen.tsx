@@ -45,6 +45,11 @@ export function TodayScreen() {
       <SyncStatus />
       <ReminderNotices />
       <LatestReading />
+      <SecondaryButton
+        label={t('clinical.symptoms.open')}
+        onPress={() => router.push('/symptoms')}
+        testID="open-symptoms"
+      />
       <SetupPrompts />
 
       {doses.length === 0 ? (

@@ -210,6 +210,10 @@ Code shapes are in the state-and-data reference.
 - A reading above the crisis level opens `/reading/urgent` at once. Any red flag goes straight to
   `/emergency`; none waits the cited minute and remeasures; still that high says to contact the doctor
   now. The call button is on screen in every step.
+- Symptom entry (2026-11-29): `RedFlagList` is the one list of red flags, used by the urgent screen and
+  by `/symptoms`, which Today and the reading form offer as "I have symptoms". A red flag writes
+  `emergency_started` and opens `/emergency` at once; "None of these" goes back with a note to contact
+  the doctor if unwell. Only the red flags are offered; symptoms are not stored beyond that audit row.
 - `/emergency` is a root `Stack.Screen` outside every `Stack.Protected`. It reads the emergency number
   from kv-store (`features/emergency/data`), never from the database or the network, writes
   `call_launched` best-effort and opens `tel:`.

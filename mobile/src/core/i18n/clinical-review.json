@@ -208,6 +208,12 @@
     "clinical.symptom.weakness": {
       "status": "pending"
     },
+    "clinical.symptoms.noneNote": {
+      "status": "pending"
+    },
+    "clinical.symptoms.open": {
+      "status": "pending"
+    },
     "clinical.targets.clear": {
       "status": "pending"
     },

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { isolateLtr } from '@/core/i18n/isolate';
 import { useThemedStyles } from '@/core/theme/theme-provider';
@@ -14,6 +14,7 @@ import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
 
 import { clinicalDefaults } from '../domain/clinical-data';
 import { ReadingValue } from './reading-display';
+import { RedFlagList } from './red-flag-list';
 import { useAudit, useReading } from './use-readings';
 
 type Step = 'symptoms' | 'wait' | 'stillHigh';
@@ -39,15 +40,6 @@ export function CrisisScreen() {
     }
   };
 
-  const symptom = () => {
-    try {
-      audit('emergency_started', id ?? null);
-    } catch {
-      // Reaching the call matters more than its audit row.
-    }
-    router.push({ pathname: '/emergency', params: id == null ? {} : { reading: id } });
-  };
-
   const callLabel =
     emergency.number == null
       ? t('clinical.crisis.callNoNumber')
@@ -62,23 +54,7 @@ export function CrisisScreen() {
 
       {step === 'symptoms' && (
         <View style={styles.section} testID="crisis-symptoms">
-          <Text accessibilityRole="header" style={styles.heading}>
-            {t('clinical.crisis.question')}
-          </Text>
-          {clinicalDefaults.redFlags.map((flag) => (
-            <Pressable
-              key={flag}
-              accessibilityRole="button"
-              accessibilityHint={t('clinical.crisis.symptomHint')}
-              onPress={symptom}
-              testID={`symptom-${flag}`}
-              style={({ pressed }) => [styles.symptom, pressed && styles.pressed]}
-            >
-              <Text style={styles.symptomText}>
-                {t(`clinical.symptom.${flag}` as 'clinical.symptom.chest_pain')}
-              </Text>
-            </Pressable>
-          ))}
+          <RedFlagList readingId={id ?? null} />
           <SecondaryButton
             label={t('clinical.crisis.none')}
             onPress={noSymptoms}
@@ -141,15 +117,4 @@ const makeStyles = (tokens: Tokens) =>
     body: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
     source: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
     section: { gap: tokens.space.sm },
-    symptom: {
-      minHeight: tokens.primaryButtonHeight,
-      justifyContent: 'center',
-      paddingHorizontal: tokens.space.md,
-      borderWidth: 2,
-      borderColor: tokens.color.statusSevere,
-      borderRadius: tokens.radius.control,
-      backgroundColor: tokens.color.surface,
-    },
-    symptomText: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
-    pressed: { opacity: tokens.pressedOpacity },
   });
