@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -14,7 +14,13 @@ import { readEmergencyNumber } from '../data/emergency-number';
 export function useEmergencySetup(): { numberConfirmed: boolean; contactCount: number } {
   const { contacts } = useData();
   const { data } = useLiveQuery(contacts.listQuery());
-  const [numberConfirmed] = useState(() => readEmergencyNumber().confirmed);
+  const [numberConfirmed, setNumberConfirmed] = useState(() => readEmergencyNumber().confirmed);
+  // Today stays mounted under the number screen, so the number is read again on return.
+  useFocusEffect(
+    useCallback(() => {
+      setNumberConfirmed(readEmergencyNumber().confirmed);
+    }, []),
+  );
   return { numberConfirmed, contactCount: data.length };
 }
 

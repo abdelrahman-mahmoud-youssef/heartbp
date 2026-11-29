@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { deviceTimeZone } from '@/core/device-time-zone';
 
 import type { ReminderRequest, ReminderTrigger } from '../domain/reminder-plan';
 
@@ -32,8 +33,7 @@ export class ReminderNotifications {
 
   constructor(
     private readonly text: () => ReminderText,
-    private readonly timeZone: () => string = () =>
-      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    private readonly timeZone: () => string = deviceTimeZone,
   ) {}
 
   async permission(): Promise<PermissionState> {

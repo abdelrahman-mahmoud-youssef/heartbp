@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { createDataServices } from '@/core/data-services';
@@ -20,9 +20,11 @@ import { OnboardingScreen } from './onboarding-screen';
 jest.mock('expo-sqlite', () => ({
   addDatabaseChangeListener: () => ({ remove: () => undefined }),
 }));
+const mockFocusEffects: (() => void)[] = [];
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({})),
+  useFocusEffect: (effect: () => void) => mockFocusEffects.push(effect),
 }));
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageCode: 'ar', regionCode: 'EG' }],
@@ -124,6 +126,18 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
         ['/emergency-contacts'],
       ]);
       expect(fakeNotifications.calls.scheduled).toEqual([]);
+    });
+
+    test('a number confirmed on its own screen clears its prompt on return to Today', async () => {
+      const { data } = await setup();
+
+      await renderApp(<SetupPrompts />, { language, data });
+      expect(screen.getByTestId('setup-number')).toBeOnTheScreen();
+      fakeStorage.items.set('heartbp.emergencyNumber', '123');
+      await act(async () => mockFocusEffects.at(-1)?.());
+
+      expect(screen.queryByTestId('setup-number')).toBeNull();
+      expect(screen.getByTestId('setup-contacts')).toBeOnTheScreen();
     });
 
     test('a confirmed number and a contact leave nothing to finish', async () => {

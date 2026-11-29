@@ -37,6 +37,7 @@ jest.mock('expo-sqlite', () => ({
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({})),
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageCode: 'ar', regionCode: 'EG' }],

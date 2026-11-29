@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { recordAudit } from '@/core/audit/audit-events';
 import type { Db } from '@/core/db/db';
+import { deviceTimeZone } from '@/core/device-time-zone';
 import { enqueue } from '@/core/db/outbox';
 
 import type { ValidReading } from '../domain/reading-input';
@@ -14,8 +15,7 @@ export class ReadingsRepository {
     private readonly db: Db,
     private readonly newId: () => string,
     private readonly now: () => Date,
-    private readonly timeZone: () => string = () =>
-      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    private readonly timeZone: () => string = deviceTimeZone,
   ) {}
 
   // A reading in the severe range raises an alert, recorded in the same transaction (§8).
