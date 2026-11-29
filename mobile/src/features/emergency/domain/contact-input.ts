@@ -1,4 +1,5 @@
-import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+// The max metadata checks the digits, as the server's libphonenumber does; min checks length only.
+import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/max';
 
 import { westernDigits } from '@/core/i18n/format';
 

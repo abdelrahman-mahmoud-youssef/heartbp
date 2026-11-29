@@ -25,6 +25,7 @@ import { expectAccessible } from '../../../../test/screen-checks';
 import { bpReadings, bpTargets } from '../data/tables';
 import { clinicalDefaults } from '../domain/clinical-data';
 import { CrisisScreen } from './crisis-screen';
+import { MeasureGuideScreen } from './measure-guide-screen';
 import { ReadingFormScreen } from './reading-form-screen';
 import { ReadingsScreen } from './readings-screen';
 import { TargetsScreen } from './targets-screen';
@@ -461,6 +462,12 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       await act(async () => data.scheduler.sync());
       expect(fakeNotifications.scheduled.has('reminder-measure-daily')).toBe(false);
     });
+  });
+
+  test('the measuring guide carries the emergency button like every screen', async () => {
+    await renderApp(<MeasureGuideScreen />, { language });
+
+    expectAccessible('measure-guide-screen');
   });
 
   describe('emergency', () => {

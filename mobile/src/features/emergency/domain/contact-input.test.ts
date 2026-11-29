@@ -11,9 +11,12 @@ test.each([
   expect(normalizeContactPhone(input, region)).toBe(expected);
 });
 
-test.each([['123'], ['0100123'], ['not a number'], ['+20']])('%s is refused', (input) => {
-  expect(normalizeContactPhone(input, 'EG')).toBeNull();
-});
+test.each([['123'], ['0100123'], ['not a number'], ['+20'], ['01301234567'], ['+201301234567']])(
+  '%s is refused',
+  (input) => {
+    expect(normalizeContactPhone(input, 'EG')).toBeNull();
+  },
+);
 
 test('a contact needs a name and a valid number', () => {
   expect(validateContact({ name: '  أحمد  ', phone: '01001234567' }, 'EG')).toEqual({

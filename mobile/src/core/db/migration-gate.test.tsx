@@ -52,6 +52,7 @@ test('when opening fails, it explains and offers a retry', async () => {
   await renderGate({ status: 'failed', error: new Error('x') }, retry);
 
   expect(screen.getByText(i18n.t('database.failed'))).toBeOnTheScreen();
+  expect(screen.getByTestId('emergency-bar')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: i18n.t('common.retry') }));
   expect(retry).toHaveBeenCalledTimes(1);
 });
@@ -62,6 +63,7 @@ test('when migrations fail, it explains and offers a retry', async () => {
   await renderGate(readyDb, retry);
 
   expect(screen.getByText(i18n.t('database.failed'))).toBeOnTheScreen();
+  expect(screen.getByTestId('emergency-bar')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: i18n.t('common.retry') }));
   expect(retry).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('app content')).toBeNull();

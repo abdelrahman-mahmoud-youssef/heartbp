@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Linking } from 'react-native';
 
 import { auditEvents } from '@/core/audit/audit-events';
@@ -8,7 +9,7 @@ import type { Db } from '@/core/db/db';
 import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
-import type { Services } from '@/core/providers';
+import { ServicesProvider, type Services } from '@/core/providers';
 import { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
@@ -187,6 +188,28 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       await settle();
 
       expect(fakeSms.sent).toEqual([expect.objectContaining({ addresses: [] })]);
+    });
+
+    test('once the database opens, the note about having no contacts goes away', async () => {
+      const { db, data } = await setup();
+      data.contacts.add({ name: 'Sara', phoneE164: '+12025550123' });
+      const noContacts = text(language, 'clinical.emergency.noContacts');
+      let openDatabase = () => undefined as void;
+      function Opening() {
+        const [ready, setReady] = useState(false);
+        openDatabase = () => setReady(true);
+        return (
+          <ServicesProvider value={services(ready ? db : null)}>
+            <EmergencyScreen />
+          </ServicesProvider>
+        );
+      }
+
+      await renderApp(<Opening />, { language });
+      expect(screen.getByText(noContacts)).toBeOnTheScreen();
+      await act(async () => openDatabase());
+
+      expect(screen.queryByText(noContacts)).toBeNull();
     });
 
     test('a phone that cannot send texts says so and points to the call', async () => {

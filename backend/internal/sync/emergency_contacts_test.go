@@ -28,6 +28,7 @@ func TestEmergencyContactValidation(t *testing.T) {
 		{"number without country code", contactChange(`,"name":"Sara","phone_e164":"01001234567"`), "changes[0].row.phone_e164", "invalid"},
 		{"number with spaces", contactChange(`,"name":"Sara","phone_e164":"+20 100 123 4567"`), "changes[0].row.phone_e164", "invalid"},
 		{"number that does not exist", contactChange(`,"name":"Sara","phone_e164":"+2012"`), "changes[0].row.phone_e164", "invalid"},
+		{"right length but an unassigned prefix", contactChange(`,"name":"Sara","phone_e164":"+201301234567"`), "changes[0].row.phone_e164", "invalid"},
 		{"no number", contactChange(`,"name":"Sara"`), "changes[0].row.phone_e164", "invalid"},
 	}
 	for _, tc := range tests {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AuditLog } from '@/core/audit/audit-log';
@@ -93,7 +93,7 @@ export function useEmergencyAlert(location: LocationState) {
   const { database } = useServices();
   const readContacts = useContactsReader();
   const fixTime = useFixTime();
-  const [contactCount] = useState(() => readContacts().length);
+  const contactCount = useMemo(() => readContacts().length, [readContacts]);
   const [smsUnavailable, setSmsUnavailable] = useState(false);
 
   const alertContacts = useCallback(async () => {

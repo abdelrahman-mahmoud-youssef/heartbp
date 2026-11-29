@@ -227,7 +227,8 @@ Code shapes are in the state-and-data reference.
   screen does not use `Screen` and has no bar. `test/screen-checks.ts` asserts the bar on every
   screen a test renders.
 - `features/emergency`: `emergency_contacts` (name, E.164 number) syncs through `upsertEntity`. Numbers
-  are normalized on the device with libphonenumber-js, a number without + read as the device region.
+  are normalized on the device with `libphonenumber-js/max` (the default `min` metadata checks only the
+  length, the server's library checks the digits too), a number without + read as the device region.
   The contacts screen (`/emergency-contacts`, from Account) adds by typing or from the address book,
   removes, and holds at most `maxEmergencyContacts`. It is also where location permission is asked,
   after its explanation.
