@@ -101,6 +101,49 @@ func (q *Queries) DoseEventsSince(ctx context.Context, arg DoseEventsSinceParams
 	return items, nil
 }
 
+const emergencyContactsSince = `-- name: EmergencyContactsSince :many
+SELECT id, patient_id, name, phone_e164, created_at, updated_at, deleted_at, version, change_seq FROM emergency_contacts
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3
+`
+
+type EmergencyContactsSinceParams struct {
+	PatientID uuid.UUID
+	ChangeSeq int64
+	Limit     int32
+}
+
+func (q *Queries) EmergencyContactsSince(ctx context.Context, arg EmergencyContactsSinceParams) ([]EmergencyContact, error) {
+	rows, err := q.db.Query(ctx, emergencyContactsSince, arg.PatientID, arg.ChangeSeq, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EmergencyContact{}
+	for rows.Next() {
+		var i EmergencyContact
+		if err := rows.Scan(
+			&i.ID,
+			&i.PatientID,
+			&i.Name,
+			&i.PhoneE164,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+			&i.ChangeSeq,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAuditEvent = `-- name: GetAuditEvent :one
 SELECT id, patient_id, kind, ref_id, actor, occurred_at, created_at, change_seq FROM audit_events WHERE id = $1
 `
@@ -170,6 +213,27 @@ func (q *Queries) GetDoseEventForUpdate(ctx context.Context, id uuid.UUID) (Dose
 		&i.ScheduledAt,
 		&i.Status,
 		&i.ActedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const getEmergencyContactForUpdate = `-- name: GetEmergencyContactForUpdate :one
+SELECT id, patient_id, name, phone_e164, created_at, updated_at, deleted_at, version, change_seq FROM emergency_contacts WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetEmergencyContactForUpdate(ctx context.Context, id uuid.UUID) (EmergencyContact, error) {
+	row := q.db.QueryRow(ctx, getEmergencyContactForUpdate, id)
+	var i EmergencyContact
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.Name,
+		&i.PhoneE164,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -369,6 +433,50 @@ func (q *Queries) InsertDoseEvent(ctx context.Context, arg InsertDoseEventParams
 		&i.ScheduledAt,
 		&i.Status,
 		&i.ActedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const insertEmergencyContact = `-- name: InsertEmergencyContact :one
+INSERT INTO emergency_contacts (
+    id, patient_id, name, phone_e164, created_at, updated_at, deleted_at, version, change_seq
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, 1, nextval('sync_change_seq')
+)
+RETURNING id, patient_id, name, phone_e164, created_at, updated_at, deleted_at, version, change_seq
+`
+
+type InsertEmergencyContactParams struct {
+	ID        uuid.UUID
+	PatientID uuid.UUID
+	Name      string
+	PhoneE164 string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt *time.Time
+}
+
+func (q *Queries) InsertEmergencyContact(ctx context.Context, arg InsertEmergencyContactParams) (EmergencyContact, error) {
+	row := q.db.QueryRow(ctx, insertEmergencyContact,
+		arg.ID,
+		arg.PatientID,
+		arg.Name,
+		arg.PhoneE164,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+	)
+	var i EmergencyContact
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.Name,
+		&i.PhoneE164,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -879,6 +987,45 @@ func (q *Queries) UpdateDoseEvent(ctx context.Context, arg UpdateDoseEventParams
 		&i.ScheduledAt,
 		&i.Status,
 		&i.ActedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Version,
+		&i.ChangeSeq,
+	)
+	return i, err
+}
+
+const updateEmergencyContact = `-- name: UpdateEmergencyContact :one
+UPDATE emergency_contacts SET
+    name = $2, phone_e164 = $3, updated_at = $4, deleted_at = $5,
+    version = version + 1, change_seq = nextval('sync_change_seq')
+WHERE id = $1
+RETURNING id, patient_id, name, phone_e164, created_at, updated_at, deleted_at, version, change_seq
+`
+
+type UpdateEmergencyContactParams struct {
+	ID        uuid.UUID
+	Name      string
+	PhoneE164 string
+	UpdatedAt time.Time
+	DeletedAt *time.Time
+}
+
+func (q *Queries) UpdateEmergencyContact(ctx context.Context, arg UpdateEmergencyContactParams) (EmergencyContact, error) {
+	row := q.db.QueryRow(ctx, updateEmergencyContact,
+		arg.ID,
+		arg.Name,
+		arg.PhoneE164,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+	)
+	var i EmergencyContact
+	err := row.Scan(
+		&i.ID,
+		&i.PatientID,
+		&i.Name,
+		&i.PhoneE164,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,

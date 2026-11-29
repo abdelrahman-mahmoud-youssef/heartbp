@@ -153,3 +153,27 @@ SELECT * FROM audit_events
 WHERE patient_id = $1 AND change_seq > $2
 ORDER BY change_seq
 LIMIT $3;
+
+-- name: GetEmergencyContactForUpdate :one
+SELECT * FROM emergency_contacts WHERE id = $1 FOR UPDATE;
+
+-- name: InsertEmergencyContact :one
+INSERT INTO emergency_contacts (
+    id, patient_id, name, phone_e164, created_at, updated_at, deleted_at, version, change_seq
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, 1, nextval('sync_change_seq')
+)
+RETURNING *;
+
+-- name: UpdateEmergencyContact :one
+UPDATE emergency_contacts SET
+    name = $2, phone_e164 = $3, updated_at = $4, deleted_at = $5,
+    version = version + 1, change_seq = nextval('sync_change_seq')
+WHERE id = $1
+RETURNING *;
+
+-- name: EmergencyContactsSince :many
+SELECT * FROM emergency_contacts
+WHERE patient_id = $1 AND change_seq > $2
+ORDER BY change_seq
+LIMIT $3;

@@ -79,6 +79,8 @@ func (s *Service) Push(ctx context.Context, patientID uuid.UUID, changes []pushC
 				res, err = pushReading(ctx, q, patientID, c.BaseVersion, c.reading, now)
 			case c.target != nil:
 				res, err = pushTarget(ctx, q, patientID, c.BaseVersion, c.target, now)
+			case c.contact != nil:
+				res, err = pushEmergencyContact(ctx, q, patientID, c.BaseVersion, c.contact, now)
 			default:
 				res, err = pushAuditEvent(ctx, q, patientID, c.auditEvent)
 			}
@@ -289,6 +291,13 @@ func (s *Service) Pull(ctx context.Context, patientID uuid.UUID, since int64) (P
 		}
 		for _, a := range audits {
 			changes = append(changes, PullChange{Entity: EntityAuditEvent, Row: auditEventRow(a), seq: a.ChangeSeq})
+		}
+		contacts, err := q.EmergencyContactsSince(ctx, dbgen.EmergencyContactsSinceParams{PatientID: patientID, ChangeSeq: since, Limit: fetch})
+		if err != nil {
+			return fmt.Errorf("pull emergency contacts: %w", err)
+		}
+		for _, c := range contacts {
+			changes = append(changes, PullChange{Entity: EntityEmergencyContact, Row: emergencyContactRow(c), seq: c.ChangeSeq})
 		}
 		return nil
 	})

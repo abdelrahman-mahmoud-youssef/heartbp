@@ -200,6 +200,10 @@ Data architecture). The phone holds an encrypted copy and syncs it through two e
 - Targets: patients push only `set_by = 'patient'`; a stored doctor row is rejected with `doctor_set`
   (heartbp-clinical-safety §1).
 - Audit events: insert only; a repeated push returns the stored row (§8).
+- Emergency contacts (`emergency_contacts`, migration 00013): `name` (1–100 characters) and
+  `phone_e164`, which must already be canonical E.164 (checked with `phonenumbers`, the library sign-in
+  uses). The server only stores and syncs them: alerting contacts sends from the patient's phone
+  (heartbp-clinical-safety §9), so no job reads them. Names and numbers never reach a log.
 
 ## Sign-in
 

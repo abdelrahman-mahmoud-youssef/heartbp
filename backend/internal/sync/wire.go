@@ -82,6 +82,7 @@ type pushChange struct {
 	reading     *ReadingRow
 	target      *TargetRow
 	auditEvent  *AuditEventRow
+	contact     *EmergencyContactRow
 }
 
 type fieldErrors map[string]string
@@ -127,6 +128,9 @@ func (c *pushChange) validate(errs fieldErrors, prefix string) {
 	case EntityAuditEvent:
 		c.auditEvent = &AuditEventRow{}
 		target = c.auditEvent
+	case EntityEmergencyContact:
+		c.contact = &EmergencyContactRow{}
+		target = c.contact
 	default:
 		errs.check(false, prefix+"entity", "invalid")
 		return
@@ -147,6 +151,8 @@ func (c *pushChange) validate(errs fieldErrors, prefix string) {
 		c.reading.validate(errs, prefix)
 	case c.target != nil:
 		c.target.validate(errs, prefix)
+	case c.contact != nil:
+		c.contact.validate(errs, prefix)
 	default:
 		c.auditEvent.validate(errs, prefix)
 	}

@@ -131,6 +131,18 @@ type DoseEvent struct {
 	ChangeSeq      int64
 }
 
+type EmergencyContact struct {
+	ID        uuid.UUID
+	PatientID uuid.UUID
+	Name      string
+	PhoneE164 string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt *time.Time
+	Version   int64
+	ChangeSeq int64
+}
+
 type Medication struct {
 	ID           uuid.UUID
 	PatientID    uuid.UUID
