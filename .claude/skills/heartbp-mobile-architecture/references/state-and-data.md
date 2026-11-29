@@ -246,7 +246,8 @@ const article = await client.request('GET', `/v1/articles/${id}`, decodeArticle,
   authentication is decided.
 - The base URL comes from `extra.apiBaseUrl`, set and validated in `app.config.ts`
   (`resolveApiBaseUrl`): EAS builds require `HEARTBP_API_BASE_URL` with https; local runs default to
-  `http://localhost:8080`.
+  `http://localhost:8080`. The EAS `development` and `preview` environments set it to the staging API;
+  `production` has none until a production backend exists, so a production build fails at config.
 
 `readJson` parses the body only when `Content-Type` is `application/json` and returns `undefined`
 otherwise or when parsing fails. A proxy's HTML 502 therefore becomes `ApiFailure` with status 502 and

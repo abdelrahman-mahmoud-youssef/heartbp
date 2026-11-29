@@ -92,7 +92,7 @@ write a fallback path "for Expo Go".
 mobile/
 ├── index.ts                      entry: defines background tasks, then loads expo-router/entry
 ├── app.config.ts                 typed app config, plugins, permissions, native string locales
-├── eas.json                      development / preview / production profiles
+├── eas.json                      development / preview / testflight (store build, preview env) / production
 ├── drizzle.config.ts             dialect sqlite, driver expo
 ├── drizzle/                      generated migrations (drizzle-kit generate), committed
 ├── assets/fonts/                 bundled font files and their OFL license texts

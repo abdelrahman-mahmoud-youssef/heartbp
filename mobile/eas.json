@@ -13,9 +13,17 @@
       "distribution": "internal",
       "environment": "preview"
     },
+    "testflight": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "preview"
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production"
     }
+  },
+  "submit": {
+    "testflight": {}
   }
 }
