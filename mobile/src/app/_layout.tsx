@@ -11,6 +11,7 @@ import { AppProviders, useSession } from '@/core/providers';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
 import { StatusMessage } from '@/core/ui/status-message';
+import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
 
 export default function RootLayout() {
   const [direction] = useState(() =>
@@ -49,7 +50,9 @@ function RootStack() {
   );
 }
 
+// The router itself may be what failed, so the emergency button dials instead of navigating.
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const { call } = useEmergencyCall();
   return (
     <ThemeProvider language={currentLanguage()}>
       <StatusMessage
@@ -57,6 +60,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         hint={i18n.t('errors.genericHint')}
         actionLabel={i18n.t('common.retry')}
         onAction={() => void retry()}
+        emergencyAction={call}
       />
     </ThemeProvider>
   );

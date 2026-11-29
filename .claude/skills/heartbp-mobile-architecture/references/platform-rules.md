@@ -198,8 +198,9 @@ Bluetooth SIG Blood Pressure Service:
 ## Emergency location and calling
 
 - Calling: `Linking.openURL('tel:<number>')` from React Native opens the dialer with the number filled
-  in. No package is needed. The app never places calls silently. SMS fallback:
-  `Linking.openURL('sms:…')`. Call `openURL` directly and handle its rejection. Do not gate on
+  in. No package is needed. The app never places calls silently. Text messages use expo-sms, because an
+  `sms:` link takes several recipients and a body only in formats that differ by platform and are not
+  documented by Apple. Call `openURL` directly and handle its rejection. Do not gate on
   `canOpenURL`: on Android 11+ it returns false unless the manifest has a `<queries>` entry, which would
   need a config plugin (unverified for SDK 58).
 - Location uses expo-location with expo-task-manager for the location foreground service (both MIT,
@@ -219,6 +220,14 @@ Bluetooth SIG Blood Pressure Service:
   14 the service needs `FOREGROUND_SERVICE_LOCATION` and type `location`, declared in the Play Console.
 - If no fix arrives within `emergencyLocationTimeout` (heartbp-clinical-safety §9), use the last known
   position with its age. The call button never waits for location.
+- Current state (2026-11-29): one foreground fix per emergency screen, for the text message. No
+  foreground service, no `UIBackgroundModes` `location` and no `ACCESS_BACKGROUND_LOCATION` yet, so
+  location does not continue during the call; live location comes with the server fan-out. The plugin
+  sets only the when-in-use string (Arabic and English through the app config `locales`, read from
+  `ar.json` and `en.json` under `permissions`) and removes the always, full-accuracy and motion keys.
+- Contacts: expo-contacts asks for contacts permission only when the patient taps "Choose from my
+  contacts". Its plugin declares `WRITE_CONTACTS`, which the app blocks with
+  `android.blockedPermissions`; it only reads the picked contact.
 
 Sources: docs.expo.dev (notifications, localization, build-properties, sqlite, development builds,
 new-architecture), developer.android.com (schedule-exact-alarms, bt-permissions, health-connect

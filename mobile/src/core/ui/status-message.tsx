@@ -11,15 +11,17 @@ export function StatusMessage({
   hint,
   actionLabel,
   onAction,
+  emergencyAction,
 }: {
   title: string;
   hint?: string;
   actionLabel?: string;
   onAction?: () => void;
+  emergencyAction?: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
   return (
-    <Screen>
+    <Screen emergencyAction={emergencyAction}>
       <Text accessibilityRole="header" style={styles.title}>
         {title}
       </Text>

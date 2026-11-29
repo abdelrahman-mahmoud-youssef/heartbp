@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform } from 'react-native';
 
 import { createDataServices, type DataServices } from '@/core/data-services';
 import type { Db } from '@/core/db/db';
@@ -10,13 +10,12 @@ import { formatTime } from '@/core/i18n/format';
 import i18n from '@/core/i18n/i18n';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
-import { light } from '@/core/theme/tokens';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { fakePicker } from '../../../../test/fakes/datetimepicker';
 import { fakeNotifications } from '../../../../test/fakes/expo-notifications';
-import { physicalStyleKeys } from '../../../../test/layout';
 import { renderApp } from '../../../../test/render-app';
+import { expectAccessible } from '../../../../test/screen-checks';
 import { ReminderNotifications } from '../data/reminder-notifications';
 import { doseEvents, medications, medicationSchedules } from '../data/tables';
 import { localDateOf, toInstant } from '../domain/local-time';
@@ -77,15 +76,6 @@ function addMedication(data: DataServices, doseText = '  ½ قرص بعد الأ
 function text(language: Language, key: string): string {
   const file: unknown = language === 'ar' ? ar : en;
   return key.split('.').reduce<any>((node, part) => node[part], file);
-}
-
-function expectAccessible(testID: string) {
-  expect(physicalStyleKeys(screen.getByTestId(testID))).toEqual([]);
-  for (const button of screen.queryAllByRole('button')) {
-    expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(
-      light.touchTarget,
-    );
-  }
 }
 
 afterEach(() => jest.restoreAllMocks());

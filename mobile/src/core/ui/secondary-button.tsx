@@ -5,12 +5,14 @@ import type { Tokens } from '@/core/theme/tokens';
 
 export function SecondaryButton({
   label,
+  accessibilityLabel,
   onPress,
   tone = 'normal',
   disabled = false,
   testID,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   tone?: 'normal' | 'destructive';
   disabled?: boolean;
@@ -20,6 +22,7 @@ export function SecondaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

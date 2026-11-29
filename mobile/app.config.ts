@@ -1,5 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 
+import ar from './src/core/i18n/ar.json';
+import en from './src/core/i18n/en.json';
+
 const fonts = [
   'Alexandria-SemiBold',
   'Alexandria-Bold',
@@ -35,6 +38,13 @@ const primary = '#1D5C52';
 const ink = '#15302C';
 const surface = '#FFFFFF';
 
+function iosPermissionText(text: { location: string; contacts: string }) {
+  return {
+    NSLocationWhenInUseUsageDescription: text.location,
+    NSContactsUsageDescription: text.contacts,
+  };
+}
+
 const config: ExpoConfig = {
   name: 'HeartBP',
   slug: 'heartbp',
@@ -59,6 +69,12 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
     // Medication reminders need exact alarms. USE_EXACT_ALARM is reserved by Play for alarm-clock apps.
     permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
+    // expo-contacts declares write access; the app only reads the one contact the patient picks.
+    blockedPermissions: ['android.permission.WRITE_CONTACTS'],
+  },
+  locales: {
+    ar: { ios: iosPermissionText(ar.permissions) },
+    en: { ios: iosPermissionText(en.permissions) },
   },
   plugins: [
     'expo-router',
@@ -73,6 +89,17 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-notifications',
     'expo-background-task',
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: en.permissions.location,
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+      },
+    ],
+    ['expo-contacts', { contactsPermission: en.permissions.contacts }],
     [
       '@react-native-community/datetimepicker',
       {

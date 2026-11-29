@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -93,6 +94,11 @@ export function AccountScreen() {
       <Text accessibilityRole="header" style={styles.title}>
         {t('account.title')}
       </Text>
+      <SecondaryButton
+        label={t('account.emergencyContacts')}
+        onPress={() => router.push('/emergency-contacts')}
+        testID="open-emergency-contacts"
+      />
       <Text style={styles.body}>{t('account.signOutHint')}</Text>
       {failure != null && <ErrorNotice message={failure} />}
       <SecondaryButton

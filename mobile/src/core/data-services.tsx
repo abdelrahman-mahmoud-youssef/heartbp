@@ -7,6 +7,8 @@ import { startReminderRefresh } from '@/core/background/reminder-refresh-task';
 import type { Db } from '@/core/db/db';
 import { newId } from '@/core/db/ids';
 import { SyncEngine } from '@/core/network/sync-engine';
+import { ContactsRepository } from '@/features/emergency/data/contacts-repository';
+import { emergencySyncEntities } from '@/features/emergency/data/sync-entities';
 import { useServices, useSession } from '@/core/providers';
 import { DoseEventsRepository } from '@/features/medications/data/dose-events-repository';
 import { MedicationsRepository } from '@/features/medications/data/medications-repository';
@@ -30,6 +32,7 @@ export type DataServices = {
   readings: ReadingsRepository;
   targets: TargetsRepository;
   audit: AuditLog;
+  contacts: ContactsRepository;
   scheduler: ReminderScheduler;
   syncEngine: SyncEngine;
   notifications: ReminderNotifications;
@@ -63,12 +66,23 @@ export function createDataServices(
   const readings = new ReadingsRepository(db, newId, now);
   const targets = new TargetsRepository(db, newId, now);
   const audit = new AuditLog(db, newId, now);
-  const entities = [...medicationSyncEntities, ...readingSyncEntities];
+  const contacts = new ContactsRepository(db, newId, now);
+  const entities = [...medicationSyncEntities, ...readingSyncEntities, ...emergencySyncEntities];
   const syncEngine = new SyncEngine(db, session, entities, {
     now,
     afterPull: () => scheduler.sync(),
   });
-  return { medications, doses, readings, targets, audit, scheduler, syncEngine, notifications };
+  return {
+    medications,
+    doses,
+    readings,
+    targets,
+    audit,
+    contacts,
+    scheduler,
+    syncEngine,
+    notifications,
+  };
 }
 
 // Runs inside the migration gate, so every table exists before the first query.

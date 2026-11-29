@@ -15,6 +15,13 @@
       "when": 1795899467126,
       "tag": "0001_foamy_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795970779079,
+      "tag": "0002_mute_squirrel_girl",
+      "breakpoints": true
     }
   ]
 }

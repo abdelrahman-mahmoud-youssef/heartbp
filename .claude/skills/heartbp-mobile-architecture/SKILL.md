@@ -41,6 +41,10 @@ one light token set (heartbp-ui-design).
 | expo-secure-store | 58.x | MIT | auth tokens and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |
 | expo-background-task, expo-task-manager | 58.x | MIT | best-effort background refresh of the reminder schedule (platform reference, rule 9) |
+| expo-location | 58.x | MIT | one foreground fix for the emergency message (platform reference, Emergency location) |
+| expo-sms | 58.x | MIT | the SMS composer for "Alert my contacts", several recipients on both platforms |
+| expo-contacts | 58.x | MIT | picking an emergency contact from the address book (`Contact.presentPicker`) |
+| libphonenumber-js | 1.13.x | MIT | emergency contact numbers to E.164 on the device, offline |
 | @kingstinct/react-native-healthkit | 16.x | MIT | HealthKit (iOS), needs `react-native-nitro-modules` (MIT) |
 | react-native-health-connect | 4.x | MIT | Health Connect (Android) |
 | react-native-ble-manager | 13.x | Apache-2.0 | Bluetooth cuffs |
@@ -214,8 +218,25 @@ Code shapes are in the state-and-data reference.
 - The daily measuring reminder is part of the one reminder plan (`planReminders`, id
   `reminder-measure-daily`, its own generic text). The scheduler reads its time from kv-store on every
   run, so the background task keeps it too; tapping it opens `/reading/new`.
-- Not yet: the persistent emergency button on every screen (heartbp-ui-design checklist) comes with the
-  emergency slice.
+
+## Emergency contacts and the persistent button (decided 2026-11-29)
+
+- Every `Screen` (and so every `StatusMessage`) ends with `EmergencyBar` from `core/ui`, outside the
+  scroll view, so it stays in one place. It opens `/emergency`. The root `ErrorBoundary` passes
+  `emergencyAction` so the bar dials directly, because the router may be what failed. The emergency
+  screen does not use `Screen` and has no bar. `test/screen-checks.ts` asserts the bar on every
+  screen a test renders.
+- `features/emergency`: `emergency_contacts` (name, E.164 number) syncs through `upsertEntity`. Numbers
+  are normalized on the device with libphonenumber-js, a number without + read as the device region.
+  The contacts screen (`/emergency-contacts`, from Account) adds by typing or from the address book,
+  removes, and holds at most `maxEmergencyContacts`. It is also where location permission is asked,
+  after its explanation.
+- The emergency screen reads contacts best-effort straight from the database (it sits outside the
+  data provider), takes location only if already allowed, and "Alert my contacts" opens one SMS
+  composer (expo-sms) for every contact, with the help sentence and a `maps.google.com/?q=lat,lng`
+  link to 5 decimals. Platform APIs sit behind the adapters in `features/emergency/data`
+  (`emergency-location.ts`, `emergency-sms.ts`, `address-book.ts`), and tests replace the modules at
+  their boundary (`test/fakes/expo-location.ts`, `expo-sms.ts`, `expo-contacts.ts`).
 
 ## Routing
 

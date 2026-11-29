@@ -60,6 +60,12 @@ device. How doctors sign in is decided with the doctor features.
 - **Emergency location:** expo-location and expo-task-manager (both MIT) are approved. expo-location
   is installed in the emergency slice, not before. expo-task-manager came in earlier, as the
   dependency of expo-background-task.
+- **Emergency contacts and alerting (decided 2026-11-29):** contacts (name and number, at most 5)
+  are patient data synced to the account. "Alert my contacts" opens the phone's own SMS composer
+  for all of them through expo-sms (MIT, SDK 58); there is no server fan-out yet.
+  `emergencyLocationTimeout` is 10 seconds. Contacts can be picked from the address book with
+  expo-contacts (MIT, SDK 58), and numbers are put in E.164 on the device with libphonenumber-js
+  (MIT).
 - **Background reminder refresh (decided 2026-11-28):** expo-background-task (MIT, SDK 58) rebuilds
   the reminder schedule from the local copy at most every 12 hours. Best-effort only: the refresh on
   app open and return to foreground stays the main path (heartbp-mobile-architecture).
@@ -84,11 +90,10 @@ device. How doctors sign in is decided with the doctor features.
 - An `Intl.PluralRules` polyfill: at the first development build, if Hermes lacks it.
 
 **Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
-- go-cmp for Go tests. The dialer and SMS need no package (React Native `Linking`).
+- go-cmp for Go tests. The dialer needs no package (React Native `Linking`).
 - Moving Drizzle to 1.0 once it ships stable.
-- Emergency timing: `emergencyAlertTimeout`, `emergencyLocationTimeout`, and the emergency job's
-  attempts and send window.
-- SMS or voice provider for the server-side emergency fan-out.
+- Server-side emergency fan-out: its SMS or voice provider, `emergencyAlertTimeout`, and the
+  emergency job's attempts and send window. Until then alerting is the phone's SMS composer.
 - Data provider for "nearest suitable hospital".
 - Which clinical default category set applies (see heartbp-clinical-safety).
 

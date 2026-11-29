@@ -55,16 +55,49 @@
     "clinical.crisis.waitTitle": {
       "status": "pending"
     },
+    "clinical.emergency.alertContacts": {
+      "status": "pending"
+    },
     "clinical.emergency.call": {
       "status": "pending"
     },
     "clinical.emergency.callNoNumber": {
       "status": "pending"
     },
+    "clinical.emergency.locating": {
+      "status": "pending"
+    },
+    "clinical.emergency.locationFresh": {
+      "status": "pending"
+    },
+    "clinical.emergency.locationLastKnown": {
+      "status": "pending"
+    },
+    "clinical.emergency.locationOff": {
+      "status": "pending"
+    },
+    "clinical.emergency.locationUnavailable": {
+      "status": "pending"
+    },
+    "clinical.emergency.noContacts": {
+      "status": "pending"
+    },
     "clinical.emergency.noNumber": {
       "status": "pending"
     },
     "clinical.emergency.numberHint": {
+      "status": "pending"
+    },
+    "clinical.emergency.smsHelp": {
+      "status": "pending"
+    },
+    "clinical.emergency.smsLastKnown": {
+      "status": "pending"
+    },
+    "clinical.emergency.smsLocation": {
+      "status": "pending"
+    },
+    "clinical.emergency.smsUnavailable": {
       "status": "pending"
     },
     "clinical.emergency.title": {

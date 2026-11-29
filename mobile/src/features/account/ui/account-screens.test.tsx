@@ -1,6 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
 
 import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
@@ -10,7 +9,6 @@ import type { Language } from '@/core/i18n/language';
 import type { SyncEngine } from '@/core/network/sync-engine';
 import { SessionManager, type SessionTokens, type TokenStore } from '@/core/network/session';
 import type { Services, SessionControl } from '@/core/providers';
-import { light } from '@/core/theme/tokens';
 import { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
 import { validateMedication } from '@/features/medications/domain/medication-input';
 import { EVERY_DAY } from '@/features/medications/domain/weekdays';
@@ -23,8 +21,8 @@ import {
   type Call,
 } from '../../../../test/fakes/fake-server';
 import { createMigratedDb } from '../../../../test/create-test-db';
-import { physicalStyleKeys } from '../../../../test/layout';
 import { renderApp } from '../../../../test/render-app';
+import { expectAccessible } from '../../../../test/screen-checks';
 import { AccountScreen } from './account-screen';
 import { CodeScreen } from './code-screen';
 import { PhoneScreen } from './phone-screen';
@@ -98,14 +96,6 @@ async function setup(
   engines.push(data.syncEngine);
   await renderApp(ui, { language, services, session: control, data });
   return { calls, control, db, data };
-}
-
-function expectAccessible(testID: string) {
-  expect(physicalStyleKeys(screen.getByTestId(testID))).toEqual([]);
-  for (const button of screen.getAllByRole('button')) {
-    const style = StyleSheet.flatten(button.props.style);
-    expect(style.minHeight).toBeGreaterThanOrEqual(light.touchTarget);
-  }
 }
 
 const engines: SyncEngine[] = [];
@@ -277,6 +267,14 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     await fireEvent.press(screen.getByRole('button', { name: text(language, 'account.signOut') }));
     await fireEvent.press(await screen.findByTestId('sign-out-anyway'));
     expect(control.endSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('the account screen leads to the emergency contacts', async () => {
+    await setup(<AccountScreen />, language, () => noContent(), true);
+
+    await fireEvent.press(screen.getByTestId('open-emergency-contacts'));
+
+    expect(router.push).toHaveBeenCalledWith('/emergency-contacts');
   });
 
   test('deleting the account asks first, then deletes on the server before the device', async () => {

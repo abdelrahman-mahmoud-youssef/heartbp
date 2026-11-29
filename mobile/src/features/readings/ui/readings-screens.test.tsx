@@ -21,6 +21,7 @@ import { fakeNotifications } from '../../../../test/fakes/expo-notifications';
 import { fakeStorage } from '../../../../test/fakes/kv-store';
 import { physicalStyleKeys } from '../../../../test/layout';
 import { renderApp } from '../../../../test/render-app';
+import { expectAccessible } from '../../../../test/screen-checks';
 import { bpReadings, bpTargets } from '../data/tables';
 import { clinicalDefaults } from '../domain/clinical-data';
 import { CrisisScreen } from './crisis-screen';
@@ -64,15 +65,6 @@ async function setup() {
 function text(language: Language, key: string): string {
   const file: unknown = language === 'ar' ? ar : en;
   return key.split('.').reduce<any>((node, part) => node[part], file);
-}
-
-function expectAccessible(testID: string) {
-  expect(physicalStyleKeys(screen.getByTestId(testID))).toEqual([]);
-  for (const button of screen.queryAllByRole('button')) {
-    expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(
-      light.touchTarget,
-    );
-  }
 }
 
 function insideLtr(node: ReturnType<typeof screen.getByText>): boolean {
@@ -488,7 +480,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       jest.mocked(useLocalSearchParams).mockReturnValue({ reading: 'severe-1' });
 
       await renderApp(<EmergencyScreen />, { language, services: services(db) });
-      expectAccessible('emergency-screen');
+      expectAccessible('emergency-screen', { emergencyBar: false });
       expect(screen.getByText(text(language, 'clinical.emergency.title'))).toBeOnTheScreen();
       const button = screen.getByTestId('call-ambulance');
       expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(

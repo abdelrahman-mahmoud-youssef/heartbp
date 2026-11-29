@@ -18,6 +18,7 @@ test('the app migration bundle runs through the expo-sqlite migrator', async () 
     'bp_readings',
     'bp_targets',
     'dose_events',
+    'emergency_contacts',
     'medication_schedules',
     'medications',
     'sqlite_sequence',

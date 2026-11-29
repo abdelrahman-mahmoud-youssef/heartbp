@@ -50,7 +50,8 @@
     "unsavedBody_one": "{{count}} change on this phone has not reached your account yet. If you sign out now, it is lost. Connect to the internet and wait for it to save.",
     "unsavedBody_other": "{{count}} changes on this phone have not reached your account yet. If you sign out now, they are lost. Connect to the internet and wait for them to save.",
     "stay": "Stay signed in",
-    "signOutAnyway": "Sign out anyway"
+    "signOutAnyway": "Sign out anyway",
+    "emergencyContacts": "Emergency contacts"
   },
   "apiErrors": {
     "network": "No internet connection. Check your connection and try again.",
@@ -310,7 +311,18 @@
       "call": "Call an ambulance ({{number}})",
       "callNoNumber": "Open the phone to call an ambulance",
       "numberHint": "Emergency number: {{number}}",
-      "noNumber": "No emergency number is set. The phone opens so you can dial it."
+      "noNumber": "No emergency number is set. The phone opens so you can dial it.",
+      "alertContacts": "Message my emergency contacts",
+      "noContacts": "You have no emergency contacts yet. The message opens with no one in it, so you can choose who gets it.",
+      "smsUnavailable": "This phone cannot send text messages. Call the ambulance instead.",
+      "locating": "Finding your location…",
+      "locationFresh": "Your location will be added to the message.",
+      "locationLastKnown": "Your last known location, from {{date}} at {{time}}, will be added to the message.",
+      "locationOff": "Location is not allowed for this app, so the message has no location.",
+      "locationUnavailable": "Your location could not be found, so the message has no location.",
+      "smsHelp": "I need urgent help. Please call me or come to me.",
+      "smsLocation": "My location:\n{{link}}",
+      "smsLastKnown": "My last known location, from {{date}} at {{time}}:\n{{link}}"
     },
     "targets": {
       "title": "Your targets",
@@ -336,5 +348,39 @@
         "notAboveDiastolic": "The top-number limit must be higher than the bottom-number limit."
       }
     }
+  },
+  "emergencyBar": {
+    "label": "Emergency",
+    "hint": "Opens the emergency screen"
+  },
+  "emergencyContacts": {
+    "title": "Emergency contacts",
+    "explain": "These people get a text message from your phone when you tap “Message my emergency contacts” on the emergency screen. You send it yourself. Nothing is sent automatically.",
+    "empty": "No contacts yet.",
+    "remove": "Remove",
+    "removeLabel": "Remove {{name}}",
+    "addTitle": "Add a contact",
+    "nameLabel": "Name",
+    "phoneLabel": "Phone number",
+    "phoneHint": "A number without + is read as a number from {{country}}.",
+    "choose": "Choose from my contacts",
+    "chooseDenied": "The app cannot read your contacts. Type the number instead.",
+    "pickedNoPhone": "This contact has no phone number. Type the number instead.",
+    "add": "Add contact",
+    "full": "You have reached the most contacts the app can hold. Remove one to add another.",
+    "nameRequired": "Type a name.",
+    "nameTooLong": "The name is too long.",
+    "phoneRequired": "Type a phone number.",
+    "phoneInvalid": "This number is not right. Check it and try again.",
+    "locationTitle": "Location in emergency messages",
+    "locationExplain": "If you allow it, the message includes a map link to where you are. The app reads your location only while the emergency screen is open.",
+    "locationAllow": "Allow location",
+    "locationOn": "Location is allowed.",
+    "locationBlocked": "Location is turned off for this app. Turn it on in the phone’s settings.",
+    "openSettings": "Open settings"
+  },
+  "permissions": {
+    "location": "HeartBP adds your location to the emergency message you choose to send to your contacts.",
+    "contacts": "HeartBP lets you choose your emergency contacts from your address book."
   }
 }

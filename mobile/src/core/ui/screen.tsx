@@ -5,7 +5,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
-export function Screen({ children, testID }: { children: ReactNode; testID?: string }) {
+import { EmergencyBar } from './emergency-bar';
+
+export function Screen({
+  children,
+  testID,
+  emergencyAction,
+}: {
+  children: ReactNode;
+  testID?: string;
+  emergencyAction?: () => void;
+}) {
   const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
@@ -17,6 +27,7 @@ export function Screen({ children, testID }: { children: ReactNode; testID?: str
           {children}
         </View>
       </ScrollView>
+      <EmergencyBar onPress={emergencyAction} />
     </SafeAreaView>
   );
 }

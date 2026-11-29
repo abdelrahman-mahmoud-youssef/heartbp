@@ -136,17 +136,24 @@ The one deletion is account deletion, which removes everything of the patient (t
 stores require). In this slice the device writes `alert_raised` (a reading in the severe range, same
 transaction as the reading), `emergency_started` (a red flag selected), `call_launched` (before the
 dialer opens) and `target_changed` (same transaction as setting or clearing targets).
+`contact_notified` is written only when the platform confirms the message was sent: iOS reports
+it, Android never does, so on Android opening the composer leaves no audit row. Opening a composer
+is not a notified contact.
 
 ## 9. The emergency flow works offline
 
 - Calling the ambulance opens the dialer with the number filled in (`tel:`). This needs no network.
-- Alerting contacts sends through the server when online, and the server fans out (River job on the
-  emergency queue). When offline, or if the server has not acknowledged within `emergencyAlertTimeout`,
-  it falls back to the device's SMS composer (`sms:`) prefilled for the chosen contacts.
-- Location: request a fresh fix. If none arrives within `emergencyLocationTimeout`, use the last known
-  position with its age. The call and SMS never wait for location.
-- Both timeouts are named constants in one emergency config file. Their values are an open product
-  decision: ask the user and do not pick one silently.
+- Alerting contacts (decided 2026-11-29): the device's SMS composer opens prefilled with every
+  contact, the help sentence and the location link; the patient presses send. It works offline. A
+  server fan-out, with its `emergencyAlertTimeout`, is a later decision (heartbp-conventions).
+- Location: only when permission was already given. Permission is asked on the emergency contacts
+  screen after its explanation, never on the emergency screen, where a system dialog would cover the
+  call button. The screen takes the last known position at once, then asks for a fresh fix. If none
+  arrives within `emergencyLocationTimeout` (10 s), the last known position is used with its date and
+  time. The call and the message never wait for location.
+- Timeouts are named constants in one emergency config file
+  (`features/emergency/domain/emergency-config.ts`). Their values are product decisions: ask the user
+  and do not pick one silently.
 - The emergency number comes from a per-country table with a source for each entry. Before the user
   confirms it in onboarding, the app uses the device region and shows the number on the emergency
   screen. If the country has no entry, the call button opens the dialer empty. The
