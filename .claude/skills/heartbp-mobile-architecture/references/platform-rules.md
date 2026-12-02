@@ -9,7 +9,6 @@ folder, so a library or OS change touches one file and tests use a fake.
 - Expo SDK 58 targets compileSdk 37 and targetSdk 36 (Play requires target API 36 from 2026-08-31),
   iOS 16.4+ and Xcode 26.4+.
 - `["expo-build-properties", { "android": { "minSdkVersion": 26 } }]`. React Native's default is 24.
-  26 is the floor for Health Connect.
 - App ID `com.abdelrahmanmahmoud.heartbp` (`ios.bundleIdentifier`, `android.package`).
 - Permissions are declared in `app.config.ts` (`android.permissions`, `ios.infoPlist`) or by a
   library's config plugin, never by editing generated native folders. `android/` and `ios/` are not
@@ -73,8 +72,8 @@ Rules:
 8. Escalation (dose not confirmed after N minutes) is sent by the server as a push, so it still works
    when local scheduling is degraded. N is a per-patient setting.
 9. Background refresh (decided 2026-11-28), best-effort only. expo-background-task (MIT, 58.x) runs
-   `heartbp-reminder-refresh` at most every 12 hours (`minimumInterval: 720`) while signed in; sign-out
-   unregisters it. It rebuilds the schedule from the local copy exactly as the foreground does, and
+   `heartbp-reminder-refresh` at most every 12 hours (`minimumInterval: 720`) whenever the database key
+   exists; "Delete my data" unregisters it. It rebuilds the schedule from the local copy exactly as the foreground does, and
    never calls the server. The refresh on app open and return to foreground stays the main path,
    because the system may run the task late or never. Checked in the 58.0.13 source and docs:
    - Android: WorkManager one-time work re-enqueued after each run, minimum 15 minutes, requires a
@@ -93,11 +92,11 @@ Rules:
      never creates a key or resets the file, and skips the run when the app has not yet applied a newer
      migration.
    - Rebuilds never overlap: each scheduler coalesces requests made during a run into one more run,
-     and every scheduler in the process takes turns through one queue. Sign-out clears reminders in
-     its own turn (`afterReminderRebuilds`), so a rebuild in progress cannot schedule some again after
+     and every scheduler in the process takes turns through one queue. "Delete my data" clears reminders
+     in its own turn (`afterReminderRebuilds`), so a rebuild in progress cannot schedule some again after
      it. `liveScheduler` is the one module-level handle in the app; it exists because the task has no
-     access to the React tree. Keys and
-     tokens are stored `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, so it can read them while the phone is
+     access to the React tree. The
+     database key and the device account are stored `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, so it can read them while the phone is
      locked.
    - A registration made earlier keeps its old interval: `registerTaskAsync` returns early when the
      task is already registered.
@@ -105,95 +104,13 @@ Rules:
 ## Push
 
 - Push goes through Expo's push service (decided). The app registers `getExpoPushTokenAsync({ projectId })`
-  after sign-in and sends it to the backend; the backend calls Expo's push API. The project ID comes
+  once the device account is registered and sends it to the backend; the backend calls Expo's push API. The project ID comes
   from `eas init`, an account step the user runs.
 - Payload `data`, `title` and `body` carry no health data: only IDs, a type and generic localized text
-  ("You have a new message from your care team"). The app fetches details after it opens. The
+  ("Open HeartBP to see the details"). The app fetches details after it opens. The
   notification passes through Expo's, Google's and Apple's servers and shows on the lock screen
   (heartbp-clinical-safety §7).
 - One permission request covers local and push notifications. Do not ask twice.
-
-## Health data
-
-Packages (checked on GitHub and npm, 2026-11-25):
-
-| Platform | Package | Version | License | Evidence |
-|---|---|---|---|---|
-| iOS | @kingstinct/react-native-healthkit | 16.2.0 | MIT | Expo config plugin with `NSHealthShareUsageDescription` / `NSHealthUpdateUsageDescription` (README). Blood pressure read and write as a correlation: `saveCorrelationSample` / `queryCorrelationSamples` with `HKCorrelationTypeIdentifierBloodPressure`. Nitro module; peer `react-native-nitro-modules` (MIT). |
-| Android | react-native-health-connect | 4.1.3 | MIT | Expo plugin built in since v4 (`expo-health-connect` is deprecated and merged into it). TurboModule. `BloodPressureRecord` and `HeartRateRecord` read and write. |
-
-Rejected: react-native-health (no New Architecture support, no blood pressure write, last commit
-2024-10) and react-native-health-link (depends on both of those older packages, blood pressure
-read-only).
-
-Android (Health Connect):
-- The SDK works from API 26, but the Health Connect app needs API 28. The adapter calls `getSdkStatus()`
-  first and treats "unavailable" as a normal state. On Android 13 and below, when the status says the
-  Health Connect app must be installed or updated, offer to open its Play Store page
-  (`com.google.android.apps.healthdata`) with `Linking`. From Android 14 it is part of the system.
-- The plugin adds the permissions-rationale intent filter and the Android 14+ permission-usage activity
-  alias. The rationale screen is a real app screen showing the same privacy policy as the Play Console
-  declaration.
-- The plugin does not add the data permissions. List them in `android.permissions`:
-  `android.permission.health.READ_BLOOD_PRESSURE`, `WRITE_BLOOD_PRESSURE`, `READ_HEART_RATE`,
-  `WRITE_HEART_RATE`. Request nothing else.
-- Health Connect access is declared in the Play Console. Review takes about one to two weeks, so plan it
-  before release.
-- The library writes `BloodPressureRecord` with a null zone offset. Store `measured_at` in UTC and keep
-  the device's offset in our own row.
-
-iOS (HealthKit):
-- iOS never reveals whether read access was granted. Denied reads look like "no data". The UI says "No
-  readings found in Apple Health" and links to the Health app. It never says "permission denied".
-- Usage descriptions are localized in Arabic and English.
-
-The `HealthStore` adapter turns platform records into the app's `NewReading` with `source:
-'healthKit' | 'healthConnect'` and passes them through the same entry validation as manual readings.
-
-## Bluetooth cuffs
-
-Choice: **react-native-ble-manager** 13.0.2 (Apache-2.0), behind the `BloodPressureCuff` adapter in
-`features/readings/data/`.
-
-| | react-native-ble-manager 13.0.2 | react-native-ble-plx 3.5.1 |
-|---|---|---|
-| License | Apache-2.0 (LICENSE, package.json, npm agree) | LICENSE file and GitHub say Apache-2.0, but package.json and npm say MIT |
-| Last release / commit | 2026-11-23 / 2026-11-23, 3 open issues | 2026-02-18 / 2026-03-09, 44 open issues |
-| New Architecture | TurboModule (`BleManager.java` extends `NativeBleManagerSpec`); README: RN 0.76+ supports only the New Architecture | Legacy bridge module (`BlePlxModule` extends `ReactContextBaseJavaModule`); open iOS release crash on the New Architecture (#1278); TurboModule rewrite (#1331) unmerged |
-| Expo plugin | built in (`neverForLocation`, `isBleRequired`, `bluetoothAlwaysPermission`) | built in |
-| Indications on Android | `Peripheral.java:724-731` writes `ENABLE_INDICATION_VALUE` when the characteristic only indicates | `BleModule.java:1460-1467` calls `setupIndication` for indicatable characteristics |
-
-Expo SDK 55+ runs only on the New Architecture, so ble-plx would depend on the interop layer for a
-safety-relevant input. react-native-ble-nitro (MIT, 1.16.x) also handles indications and is a credible
-fallback, but it is younger. The adapter keeps the choice swappable.
-
-Apache-2.0 obligations: ship the license text and any NOTICE file in the app's licenses screen.
-
-Permissions:
-- Plugin option `neverForLocation: true` declares `BLUETOOTH_SCAN` with `neverForLocation`, plus
-  `BLUETOOTH_CONNECT`, and location only up to API 30 (see the plugin-order note under Emergency). It
-  also adds the legacy `BLUETOOTH` and `BLUETOOTH_ADMIN` permissions without `maxSdkVersion`; they are
-  harmless on API 31+, where the system ignores them.
-- The library does not request runtime permissions. The adapter requests `BLUETOOTH_SCAN` and
-  `BLUETOOTH_CONNECT` with `PermissionsAndroid` after the explanation screen.
-- iOS: `NSBluetoothAlwaysUsageDescription`, localized.
-
-Bluetooth SIG Blood Pressure Service:
-- Service `0x1810`. Measurement characteristic `0x2A35` uses **indicate**. Call `startNotification` on
-  it. On Android the library enables indications for an indicate-only characteristic. On iOS
-  `setNotifyValue` enables whichever the characteristic supports.
-- Layout: flags (1 byte); systolic, diastolic, mean arterial pressure (SFLOAT each); timestamp (7 bytes,
-  if flag bit 1); pulse rate (SFLOAT, if bit 2); user ID (uint8, if bit 3); measurement status (16 bits,
-  if bit 4).
-- Flag bit 0 is the unit: 0 = mmHg, 1 = kPa. Convert kPa to mmHg in the parser (heartbp-clinical-safety
-  §6). Store and display mmHg only.
-- SFLOAT is 16 bits: 4-bit signed exponent, 12-bit signed mantissa. `0x07FF` (NaN), `0x0800` (NRes),
-  `0x07FE` (+INF) and `0x0802` (−INF) reject the measurement.
-- Measurement status bits (body movement, cuff too loose, irregular pulse, improper position) are stored
-  with the reading and shown as plain-language notes. They are not diagnoses.
-- Cuffs often send stored past measurements on connect. De-duplicate by device timestamp.
-- The parser is a pure function in `domain/` with unit tests over byte fixtures: kPa, missing optional
-  fields and every special value.
 
 ## Emergency location and calling
 
@@ -211,10 +128,6 @@ Bluetooth SIG Blood Pressure Service:
 - iOS: dialing with `tel:` puts the app in the background, so location continues during the call only
   with `UIBackgroundModes` `location`. Enable background location updates only while an emergency is
   active and stop them when it ends.
-- Plugin order: list the expo-location plugin before react-native-ble-manager. The Bluetooth plugin adds
-  `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` with `maxSdkVersion=30` when they are not already
-  declared, which would remove emergency location on Android 12+. Check the merged manifest of the
-  first development build (unverified).
 - The emergency is started by the user in the foreground. A location foreground service started from
   that action counts as foreground access. **Do not request `ACCESS_BACKGROUND_LOCATION`.** On Android
   14 the service needs `FOREGROUND_SERVICE_LOCATION` and type `location`, declared in the Play Console.
@@ -230,9 +143,6 @@ Bluetooth SIG Blood Pressure Service:
   `android.blockedPermissions`; it only reads the picked contact.
 
 Sources: docs.expo.dev (notifications, localization, build-properties, sqlite, development builds,
-new-architecture), developer.android.com (schedule-exact-alarms, bt-permissions, health-connect
-get-started, fgs-types-required), Play policy on exact alarms, developer.apple.com (setNotifyValue,
-UILocalNotification), GitHub sources of react-native-ble-manager, react-native-ble-plx (with
-RxAndroidBle), react-native-ble-nitro, @kingstinct/react-native-healthkit, react-native-health,
-react-native-health-connect, and registry.npmjs.org for versions and licenses. Bluetooth SIG assigned
-numbers and BLS 1.1.1.
+new-architecture), developer.android.com (schedule-exact-alarms, fgs-types-required), Play policy on
+exact alarms, developer.apple.com (UILocalNotification), and registry.npmjs.org for versions and
+licenses.

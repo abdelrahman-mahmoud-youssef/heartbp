@@ -1,5 +1,4 @@
 import { openAppDatabaseInBackground } from '@/core/db/open-database';
-import { SecureTokenStore, type SessionTokens } from '@/core/network/session';
 import { liveScheduler } from '@/features/medications/data/live-scheduler';
 
 import { fakeBackgroundTask } from '../../../test/fakes/expo-background-task';
@@ -40,7 +39,7 @@ test('a failed refresh is reported to the system, not thrown', async () => {
   await expect(runTask()).resolves.toBe(Failed);
 });
 
-test('signing in registers the refresh at most every 12 hours, and signing out removes it', async () => {
+test('the refresh is registered at most every 12 hours, and deleting the data removes it', async () => {
   defineReminderRefreshTask(jest.fn());
 
   await startReminderRefresh();
@@ -55,7 +54,6 @@ test('signing in registers the refresh at most every 12 hours, and signing out r
 describe('the task as the app defines it', () => {
   beforeEach(() => {
     jest.mocked(openAppDatabaseInBackground).mockClear();
-    jest.spyOn(SecureTokenStore.prototype, 'load').mockResolvedValue({} as SessionTokens);
   });
 
   afterEach(() => jest.restoreAllMocks());

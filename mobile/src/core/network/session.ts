@@ -1,3 +1,4 @@
+import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 import { ApiClient, ApiFailure, ApiFormatError } from './api-client';
@@ -12,16 +13,22 @@ export type SessionTokens = {
   refreshExpiresAt: string;
 };
 
-export interface TokenStore {
-  load(): Promise<SessionTokens | null>;
-  save(tokens: SessionTokens): Promise<void>;
+export type DeviceAccount = {
+  secret: string;
+  patientId: string | null;
+  tokens: SessionTokens | null;
+};
+
+export interface AccountStore {
+  load(): Promise<DeviceAccount | null>;
+  save(account: DeviceAccount): Promise<void>;
   clear(): Promise<void>;
 }
 
-export class SignedOutError extends Error {
+export class SessionEndedError extends Error {
   constructor() {
-    super('the session has ended');
-    this.name = 'SignedOutError';
+    super('the device account was reset');
+    this.name = 'SessionEndedError';
   }
 }
 
@@ -48,39 +55,44 @@ export function decodeSession(path: string) {
   };
 }
 
+export function createDeviceSecret(): string {
+  const binary = String.fromCharCode(...getRandomBytes(32));
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const REGISTER_PATH = '/v1/auth/device/register';
+const SESSION_PATH = '/v1/auth/device/session';
 const REFRESH_PATH = '/v1/auth/refresh';
 
 export class SessionManager {
-  private tokens: SessionTokens | null = null;
+  private account: DeviceAccount | null = null;
+  private loading: Promise<DeviceAccount> | undefined;
+  private pending: Promise<SessionTokens> | undefined;
+  private writes: Promise<void> = Promise.resolve();
   private generation = 0;
-  private pendingRefresh: Promise<SessionTokens> | undefined;
-  private expiredListener: () => void = () => undefined;
 
   constructor(
     private readonly api: ApiClient,
-    private readonly store: TokenStore,
+    private readonly store: AccountStore,
+    private readonly newSecret: () => string = createDeviceSecret,
   ) {}
 
-  async load(): Promise<boolean> {
-    this.tokens = await this.store.load();
-    return this.tokens != null;
+  async load(): Promise<void> {
+    await this.current();
   }
 
-  async begin(tokens: SessionTokens): Promise<void> {
+  // A register still in flight may be about to create the account, so it is waited for.
+  async hasAccount(): Promise<boolean> {
+    await this.pending?.catch(() => undefined);
+    return (await this.current()).patientId != null;
+  }
+
+  async forget(): Promise<void> {
     this.generation += 1;
-    await this.store.save(tokens);
-    this.tokens = tokens;
-  }
-
-  async end(): Promise<void> {
-    this.generation += 1;
-    this.tokens = null;
-    this.pendingRefresh = undefined;
-    await this.store.clear();
-  }
-
-  onExpired(listener: () => void): void {
-    this.expiredListener = listener;
+    this.account = null;
+    this.loading = undefined;
+    this.pending = undefined;
+    await this.write(null);
   }
 
   async request<T>(
@@ -89,86 +101,139 @@ export class SessionManager {
     decode: (body: unknown) => T,
     options: { body?: unknown; signal?: AbortSignal } = {},
   ): Promise<T> {
-    const used = this.current();
+    const used = await this.tokens();
     try {
       return await this.api.request(method, path, decode, { ...options, token: used.accessToken });
     } catch (error) {
       if (!(error instanceof ApiFailure && error.status === 401)) throw error;
-      const fresh = await this.refreshAfter(used);
+      const fresh = await this.renew(used);
       return this.api.request(method, path, decode, { ...options, token: fresh.accessToken });
     }
   }
 
-  private current(): SessionTokens {
-    if (this.tokens == null) throw new SignedOutError();
-    return this.tokens;
+  // The secret is stored before any request, so a register whose response was lost is simply repeated.
+  private current(): Promise<DeviceAccount> {
+    if (this.account != null) return Promise.resolve(this.account);
+    this.loading ??= this.loadOrCreate();
+    return this.loading;
+  }
+
+  private async loadOrCreate(): Promise<DeviceAccount> {
+    const generation = this.generation;
+    try {
+      let account = await this.store.load();
+      if (generation !== this.generation) throw new SessionEndedError();
+      if (account == null) {
+        account = { secret: this.newSecret(), patientId: null, tokens: null };
+        await this.write(account);
+      }
+      if (generation !== this.generation) throw new SessionEndedError();
+      this.account = account;
+      return account;
+    } finally {
+      if (generation === this.generation) this.loading = undefined;
+    }
+  }
+
+  private async tokens(): Promise<SessionTokens> {
+    const account = await this.current();
+    return account.tokens ?? this.once(() => this.signIn());
   }
 
   // The server revokes every session of a family when a rotated refresh token is presented again.
-  private refreshAfter(used: SessionTokens): Promise<SessionTokens> {
-    const current = this.current();
-    if (current.refreshToken !== used.refreshToken) return Promise.resolve(current);
-    this.pendingRefresh ??= this.refresh(current).finally(() => {
-      this.pendingRefresh = undefined;
-    });
-    return this.pendingRefresh;
+  private async renew(used: SessionTokens): Promise<SessionTokens> {
+    const account = await this.current();
+    const tokens = account.tokens;
+    if (tokens != null && tokens.refreshToken !== used.refreshToken) return tokens;
+    return this.once(() => (tokens == null ? this.signIn() : this.refresh(account, tokens)));
   }
 
-  // A response that arrives after sign-out must not bring the ended session back.
-  private async refresh(current: SessionTokens): Promise<SessionTokens> {
+  private once(run: () => Promise<SessionTokens>): Promise<SessionTokens> {
+    if (this.pending != null) return this.pending;
+    const pending = run().finally(() => {
+      if (this.pending === pending) this.pending = undefined;
+    });
+    this.pending = pending;
+    return pending;
+  }
+
+  // An expired or revoked refresh token is replaced by a session from the device secret.
+  private async refresh(account: DeviceAccount, tokens: SessionTokens): Promise<SessionTokens> {
     const generation = this.generation;
-    let fresh: SessionTokens;
     try {
-      fresh = await this.api.request('POST', REFRESH_PATH, decodeSession(REFRESH_PATH), {
-        body: { refresh_token: current.refreshToken },
+      const fresh = await this.api.request('POST', REFRESH_PATH, decodeSession(REFRESH_PATH), {
+        body: { refresh_token: tokens.refreshToken },
       });
+      return await this.adopt(generation, account, fresh);
     } catch (error) {
-      if (generation !== this.generation) throw new SignedOutError();
-      if (error instanceof ApiFailure && (error.status === 401 || error.status === 403)) {
-        this.tokens = null;
-        await this.store.clear();
-        this.expiredListener();
-        throw new SignedOutError();
+      if (generation !== this.generation) throw new SessionEndedError();
+      if (!(error instanceof ApiFailure && (error.status === 401 || error.status === 403))) {
+        throw error;
       }
+    }
+    const withoutTokens = { ...account, tokens: null };
+    this.account = withoutTokens;
+    await this.write(withoutTokens);
+    return this.signIn();
+  }
+
+  private async signIn(): Promise<SessionTokens> {
+    const generation = this.generation;
+    const account = await this.current();
+    try {
+      const fresh =
+        account.patientId == null
+          ? await this.api.request('POST', REGISTER_PATH, decodeSession(REGISTER_PATH), {
+              body: { device_secret: account.secret },
+            })
+          : await this.api.request('POST', SESSION_PATH, decodeSession(SESSION_PATH), {
+              body: { patient_id: account.patientId, device_secret: account.secret },
+            });
+      return await this.adopt(generation, account, fresh);
+    } catch (error) {
+      if (generation !== this.generation) throw new SessionEndedError();
       throw error;
     }
-    if (generation !== this.generation) throw new SignedOutError();
-    await this.store.save(fresh);
-    this.tokens = fresh;
+  }
+
+  // A response that arrives after the account was reset must not bring it back.
+  private async adopt(
+    generation: number,
+    account: DeviceAccount,
+    fresh: SessionTokens,
+  ): Promise<SessionTokens> {
+    if (generation !== this.generation) throw new SessionEndedError();
+    const updated = { secret: account.secret, patientId: fresh.patientId, tokens: fresh };
+    this.account = updated;
+    await this.write(updated);
     return fresh;
+  }
+
+  // Writes run in order, so a reset's clear can never be overtaken by an earlier save.
+  private write(account: DeviceAccount | null): Promise<void> {
+    const next = this.writes.then(() =>
+      account == null ? this.store.clear() : this.store.save(account),
+    );
+    this.writes = next.catch(() => undefined);
+    return next;
   }
 }
 
-const TOKENS_KEY = 'heartbp.session';
+const ACCOUNT_KEY = 'heartbp.deviceAccount';
 
-export class SecureTokenStore implements TokenStore {
-  async load(): Promise<SessionTokens | null> {
-    const raw = await SecureStore.getItemAsync(TOKENS_KEY);
-    if (raw == null) return null;
-    try {
-      return decodeSession(TOKENS_KEY)(JSON.parse(raw));
-    } catch {
-      return null;
-    }
+export class SecureAccountStore implements AccountStore {
+  async load(): Promise<DeviceAccount | null> {
+    const raw = await SecureStore.getItemAsync(ACCOUNT_KEY);
+    return raw == null ? null : (JSON.parse(raw) as DeviceAccount);
   }
 
-  async save(tokens: SessionTokens): Promise<void> {
-    await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(toStored(tokens)), {
+  async save(account: DeviceAccount): Promise<void> {
+    await SecureStore.setItemAsync(ACCOUNT_KEY, JSON.stringify(account), {
       keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
     });
   }
 
   async clear(): Promise<void> {
-    await SecureStore.deleteItemAsync(TOKENS_KEY);
+    await SecureStore.deleteItemAsync(ACCOUNT_KEY);
   }
-}
-
-function toStored(t: SessionTokens) {
-  return {
-    patient_id: t.patientId,
-    access_token: t.accessToken,
-    access_expires_at: t.accessExpiresAt,
-    refresh_token: t.refreshToken,
-    refresh_expires_at: t.refreshExpiresAt,
-  };
 }

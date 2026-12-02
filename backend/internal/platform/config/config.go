@@ -13,62 +13,33 @@ import (
 
 type Config struct {
 	Port string
-	Env  string
 	// Empty means the socket address is the client: nothing in front of the API is trusted.
 	ClientIPHeader string
 	Database       *pgxpool.Config
-	OTPKey         []byte
-	Sender         Sender
+	AuthKey        []byte
 	Auth           AuthLimits
 	Sync           SyncLimits
 }
 
-type Sender struct {
-	Kind     string
-	WhatsApp WhatsApp
-}
-
-type WhatsApp struct {
-	AccessToken      string
-	PhoneNumberID    string
-	TemplateName     string
-	TemplateLanguage string
-}
-
-// Every sign-in limit, in one place. Only IPMaxRequests can be overridden, through AUTH_IP_MAX_REQUESTS.
+// Every sign-in limit, in one place. The per-IP limits can be overridden through the environment.
 type AuthLimits struct {
-	CodeLifetime         time.Duration
-	CodeMaxAttempts      int
-	ResendCooldown       time.Duration
-	PhoneWindow          time.Duration
-	PhoneMaxRequests     int
-	IPWindow             time.Duration
-	IPMaxRequests        int
-	AccessTokenLifetime  time.Duration
-	RefreshTokenLifetime time.Duration
-	RefreshReuseGrace    time.Duration
-	SendsPerHour         int
-	SendCapWindow        time.Duration
-	CodeRecordRetention  time.Duration
-	ScrubbedRetention    time.Duration
+	IPWindow              time.Duration
+	RegisterIPMaxRequests int
+	SessionIPMaxRequests  int
+	AccessTokenLifetime   time.Duration
+	RefreshTokenLifetime  time.Duration
+	RefreshReuseGrace     time.Duration
 }
 
+// Mobile carriers put many patients behind one address, so the per-IP limits stay generous.
 func DefaultAuthLimits() AuthLimits {
 	return AuthLimits{
-		CodeLifetime:         10 * time.Minute,
-		CodeMaxAttempts:      5,
-		ResendCooldown:       60 * time.Second,
-		PhoneWindow:          time.Hour,
-		PhoneMaxRequests:     5,
-		IPWindow:             time.Hour,
-		IPMaxRequests:        200,
-		AccessTokenLifetime:  15 * time.Minute,
-		RefreshTokenLifetime: 30 * 24 * time.Hour,
-		RefreshReuseGrace:    60 * time.Second,
-		SendsPerHour:         500,
-		SendCapWindow:        time.Hour,
-		CodeRecordRetention:  24 * time.Hour,
-		ScrubbedRetention:    30 * 24 * time.Hour,
+		IPWindow:              time.Hour,
+		RegisterIPMaxRequests: 200,
+		SessionIPMaxRequests:  200,
+		AccessTokenLifetime:   15 * time.Minute,
+		RefreshTokenLifetime:  30 * 24 * time.Hour,
+		RefreshReuseGrace:     60 * time.Second,
 	}
 }
 
@@ -82,13 +53,6 @@ func DefaultSyncLimits() SyncLimits {
 }
 
 const (
-	EnvDevelopment = "development"
-	EnvStaging     = "staging"
-	EnvProduction  = "production"
-
-	SenderWhatsApp = "whatsapp"
-	SenderConsole  = "console"
-
 	RailwayClientIPHeader = "X-Real-IP"
 
 	maxIPRequests = 100000
@@ -127,49 +91,25 @@ func Load() (Config, error) {
 		cfg.ClientIPHeader = RailwayClientIPHeader
 	}
 
-	if raw, ok := os.LookupEnv("AUTH_IP_MAX_REQUESTS"); ok {
-		if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > maxIPRequests {
-			add(fmt.Errorf("AUTH_IP_MAX_REQUESTS must be a whole number from 1 to %d", maxIPRequests))
-		} else {
-			cfg.Auth.IPMaxRequests = n
+	for name, dst := range map[string]*int{
+		"AUTH_REGISTER_IP_MAX_REQUESTS": &cfg.Auth.RegisterIPMaxRequests,
+		"AUTH_SESSION_IP_MAX_REQUESTS":  &cfg.Auth.SessionIPMaxRequests,
+	} {
+		if raw, ok := os.LookupEnv(name); ok {
+			if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > maxIPRequests {
+				add(fmt.Errorf("%s must be a whole number from 1 to %d", name, maxIPRequests))
+			} else {
+				*dst = n
+			}
 		}
 	}
 
-	cfg.Env, err = required("APP_ENV")
-	add(err)
-	if err == nil && cfg.Env != EnvDevelopment && cfg.Env != EnvStaging && cfg.Env != EnvProduction {
-		add(errors.New("APP_ENV must be development, staging or production"))
-	}
-
-	key, err := required("OTP_HMAC_KEY")
+	key, err := required("AUTH_HMAC_KEY")
 	add(err)
 	if err == nil {
-		if cfg.OTPKey, err = hex.DecodeString(key); err != nil || len(cfg.OTPKey) < 32 {
-			add(errors.New("OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"))
+		if cfg.AuthKey, err = hex.DecodeString(key); err != nil || len(cfg.AuthKey) < 32 {
+			add(errors.New("AUTH_HMAC_KEY must be at least 32 bytes, hex-encoded"))
 		}
-	}
-
-	cfg.Sender.Kind, err = required("OTP_SENDER")
-	add(err)
-	switch {
-	case err != nil:
-	case cfg.Sender.Kind == SenderConsole:
-		if cfg.Env != EnvDevelopment {
-			add(errors.New("OTP_SENDER=console is allowed only when APP_ENV=development"))
-		}
-	case cfg.Sender.Kind == SenderWhatsApp:
-		w := &cfg.Sender.WhatsApp
-		for name, dst := range map[string]*string{
-			"WHATSAPP_ACCESS_TOKEN":      &w.AccessToken,
-			"WHATSAPP_PHONE_NUMBER_ID":   &w.PhoneNumberID,
-			"WHATSAPP_TEMPLATE_NAME":     &w.TemplateName,
-			"WHATSAPP_TEMPLATE_LANGUAGE": &w.TemplateLanguage,
-		} {
-			*dst, err = required(name)
-			add(err)
-		}
-	default:
-		add(errors.New("OTP_SENDER must be whatsapp or console"))
 	}
 
 	if len(errs) > 0 {

@@ -27,7 +27,7 @@ func audit(auditID, kind, refID string) string {
 
 func TestReadingsTargetsAndAuditRoundTrip(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	readingID, targetID, auditID := id(), id(), id()
 
 	for _, r := range e.push(s.AccessToken, reading(readingID, 0, `,"arm":"left","position":"sitting","note":"بعد الراحة"`), target(targetID, 0, ""), audit(auditID, "alert_raised", readingID)) {
@@ -57,7 +57,7 @@ func TestReadingsTargetsAndAuditRoundTrip(t *testing.T) {
 
 func TestReadingAndTargetConflictsAndTombstones(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	readingID, targetID := id(), id()
 	e.push(s.AccessToken, reading(readingID, 0, ""), target(targetID, 0, ""))
 	cursor := e.pull(s.AccessToken, 0).NextCursor
@@ -88,7 +88,7 @@ func TestReadingAndTargetConflictsAndTombstones(t *testing.T) {
 
 func TestAuditEventsAreAppendOnly(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	auditID, refID := id(), id()
 	expect(t, e.push(s.AccessToken, audit(auditID, "emergency_started", refID))[0], medsync.StatusApplied, 1)
 
@@ -105,7 +105,7 @@ func TestAuditEventsAreAppendOnly(t *testing.T) {
 
 func TestDoctorSetTargetsCannotBeChangedByThePatient(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	targetID := id()
 	_, err := e.Pool.Exec(t.Context(), `INSERT INTO bp_targets (id, patient_id, systolic_upper_mmhg, diastolic_upper_mmhg, set_by, effective_from, created_at, updated_at, version, change_seq)
 		VALUES ($1, $2, 135, 85, 'doctor', now(), now(), now(), 1, nextval('sync_change_seq'))`, targetID, s.PatientID)
@@ -136,9 +136,8 @@ func TestDoctorSetTargetsCannotBeChangedByThePatient(t *testing.T) {
 
 func TestReadingsAreIsolatedBetweenPatients(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	a := e.SignIn(t, "+201001234567")
-	e.Clock.Advance(e.Limits.ResendCooldown)
-	b := e.SignIn(t, "+201001234568")
+	a := e.NewPatient(t)
+	b := e.NewPatient(t)
 	readingID, targetID, auditID := id(), id(), id()
 	e.push(a.AccessToken, reading(readingID, 0, ""), target(targetID, 0, ""), audit(auditID, "alert_raised", readingID))
 
@@ -164,9 +163,8 @@ func TestReadingsAreIsolatedBetweenPatients(t *testing.T) {
 
 func TestDeleteAccountRemovesReadingsTargetsAndAudit(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	a := e.SignIn(t, "+201001234567")
-	e.Clock.Advance(e.Limits.ResendCooldown)
-	b := e.SignIn(t, "+201001234568")
+	a := e.NewPatient(t)
+	b := e.NewPatient(t)
 	for _, s := range []authtest.Session{a, b} {
 		readingID := id()
 		e.push(s.AccessToken, reading(readingID, 0, ""), target(id(), 0, ""), audit(id(), "alert_raised", readingID))

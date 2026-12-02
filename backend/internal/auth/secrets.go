@@ -5,41 +5,16 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"fmt"
-	"math/big"
 	"net/netip"
-	"uuid"
 )
 
-const codeDigits = 6
+const deviceSecretBytes = 32
 
-var codeSpace = big.NewInt(1_000_000)
-
-func newCode() (string, error) {
-	n, err := rand.Int(rand.Reader, codeSpace)
-	if err != nil {
-		return "", fmt.Errorf("generate code: %w", err)
-	}
-	return fmt.Sprintf("%0*d", codeDigits, n.Int64()), nil
-}
-
-// Binding the MAC to the challenge ID means a code from one challenge never verifies another.
-func codeMAC(key []byte, challengeID uuid.UUID, code string) []byte {
+// Keyed, so a copy of the database alone cannot be used to test guessed secrets.
+func deviceSecretHash(key, secret []byte) []byte {
 	mac := hmac.New(sha256.New, key)
-	mac.Write(challengeID[:])
-	mac.Write([]byte(code))
-	return mac.Sum(nil)
-}
-
-func codeMatches(key []byte, challengeID uuid.UUID, code string, stored []byte) bool {
-	return hmac.Equal(codeMAC(key, challengeID, code), stored)
-}
-
-// Keyed so that rate-limit rows kept after an account is deleted do not reveal the number.
-func phoneHash(key []byte, phone string) []byte {
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte("phone:"))
-	mac.Write([]byte(phone))
+	mac.Write([]byte("device:"))
+	mac.Write(secret)
 	return mac.Sum(nil)
 }
 

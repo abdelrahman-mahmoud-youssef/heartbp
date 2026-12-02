@@ -2,12 +2,13 @@ import { auditEvents } from '@/core/audit/audit-events';
 import { AuditLog } from '@/core/audit/audit-log';
 import type { Db } from '@/core/db/db';
 import { syncOutbox } from '@/core/db/sync-tables';
-import { SessionManager, type SessionTokens, type TokenStore } from '@/core/network/session';
+import { SessionManager, type SessionTokens } from '@/core/network/session';
 import { SyncEngine } from '@/core/network/sync-engine';
 import { medicationSyncEntities } from '@/features/medications/data/sync-entities';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { fakeServer, json, type Call } from '../../../../test/fakes/fake-server';
+import { registered } from '../../../../test/fakes/memory-account-store';
 import { clinicalDefaults } from '../domain/clinical-data';
 import { validateReading, type ValidReading } from '../domain/reading-input';
 import { emptyTargetsDraft, validateTargets, type ValidTargets } from '../domain/target-input';
@@ -23,12 +24,6 @@ const tokens: SessionTokens = {
   refreshExpiresAt: '2026-12-28T10:00:00Z',
 };
 
-class MemoryStore implements TokenStore {
-  load = async () => tokens;
-  save = async () => undefined;
-  clear = async () => undefined;
-}
-
 const clock = new Date('2026-11-28T08:00:00Z');
 let ids = 0;
 const engines: SyncEngine[] = [];
@@ -36,7 +31,7 @@ const engines: SyncEngine[] = [];
 async function setup(handle: (call: Call) => Response | Promise<Response>) {
   const db: Db = await createMigratedDb();
   const { api, calls } = fakeServer(handle);
-  const session = new SessionManager(api, new MemoryStore());
+  const session = new SessionManager(api, registered(tokens));
   await session.load();
   const engine = new SyncEngine(db, session, [...medicationSyncEntities, ...readingSyncEntities], {
     now: () => clock,

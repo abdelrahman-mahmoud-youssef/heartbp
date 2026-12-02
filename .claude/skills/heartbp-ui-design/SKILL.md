@@ -86,7 +86,7 @@ duration numbers outside `core/theme/`. No `PlatformColor`, `DynamicColorIOS` or
 ## Hierarchy
 
 - A screen has at most one primary action, a full-width `PrimaryButton` in the primary color at the
-  bottom of the content in reading order. Screens whose job is reading (history, education) may have
+  bottom of the content in reading order. Screens whose job is reading (history) may have
   none rather than invent one. Secondary actions are outlined or text buttons. Destructive actions are
   never primary.
 - The global emergency button is not counted as the screen's primary action. It is always present in
@@ -102,7 +102,7 @@ duration numbers outside `core/theme/`. No `PlatformColor`, `DynamicColorIOS` or
 | Unstyled platform defaults: system blue tint, stock Material palette, wallpaper-driven dynamic color | The token palette, applied explicitly |
 | Purple-blue or any decorative gradients | Flat ink and paper |
 | Glass, blur and translucency: `expo-glass-effect`, Liquid Glass, `BlurView`, transparent headers or sheets | Opaque surfaces, borders for separation |
-| Generic stock illustrations, 3D blobs, mascots | No illustration, or a real photo or diagram in education content |
+| Generic stock illustrations, 3D blobs, mascots | No illustration |
 | Emoji as icons; icon-only controls | One icon family from `@expo/vector-icons`, always with a visible text label |
 | The same rounded card grid on every screen | Lists on the time rail, full-width rows, a single summary block per screen |
 | Centered walls of text | Start-aligned text, max about 60 characters per line |

@@ -40,7 +40,7 @@ conflicts with this project, the ruling below wins. Line references are to the v
 | expo-data-fetching | Its own `ApiError` class, catch-and-rethrow wrappers, a hand-rolled retry beside TanStack's, SWR as an alternative (SKILL.md:175-224,392-393) | One `ApiClient` with `ApiFailure` decoded from the API error shape. GET-only retries in the client, write retries only through the sync engine. No SWR. |
 | expo-data-fetching, expo-native-ui | `console.log` of input or responses in samples (expo-native-ui references/search.md:13) | Never log user input, responses or health data. |
 | expo-dev-client | `eas build … --submit` and `eas credentials` for signing errors (SKILL.md:59,166) | Cloud builds, submissions and credential changes only when the user asks for that exact action. Signing secrets are handled by the owner, never through the agent. |
-| eas-app-stores | Store metadata samples with `"medicalOrTreatmentInformation": "NONE"`, UTILITIES category, competitor keywords, emoji promo text (references/app-store-metadata.md:60,77,161,179,200) | Never copy them. HeartBP's store declarations (medical category, health data, Health Connect, exact alarms) are written with the user. |
+| eas-app-stores | Store metadata samples with `"medicalOrTreatmentInformation": "NONE"`, UTILITIES category, competitor keywords, emoji promo text (references/app-store-metadata.md:60,77,161,179,200) | Never copy them. HeartBP's store declarations (medical category, health data, exact alarms) are written with the user. |
 | expo-upgrade | `install expo@next` (beta), React Compiler "recommended", deleting babel/metro config, `rm -rf node_modules`, `watchman watch-del-all`, `prebuild --clean` (SKILL.md:24,43-45,63,72-87,116) | An SDK upgrade is its own task, asked for by the user. Stable SDKs only. Keep the template's React Compiler setting as it is. Destructive cleanup steps only with the user's go-ahead. Never commit `android/` or `ios/`. |
 | expo-upgrade, expo-native-ui | Adding react-native-worklets, Reanimated, keyboard-controller, segmented-control, slider, datetimepicker, picker, expo-haptics as part of a change | Unapproved dependencies. Propose each with license and maintenance first. |
 | react-native-best-practices | Whole skill: performance guidance for FPS, TTI, bundle size and memory | Diagnostic reference only, after a measured problem on a release build. Never a reason to refactor working code. |
@@ -69,7 +69,7 @@ conflicts with this project, the ruling below wins. Line references are to the v
 | golang-design-patterns, golang-concurrency | `samber/ro`, `samber/lo`, `samber/mo` | No samber libraries. Use the standard library (`slices`, `maps`, `iter`). |
 | golang-error-handling | `samber/oops`, samber slog handlers; user IDs and variable data in error attributes | Stdlib `errors` and `fmt.Errorf("…: %w", err)`. Errors and log attributes carry opaque IDs only. Never readings, names, phone numbers or notes. |
 | golang-error-handling, golang-naming | Error string prefix rules disagree (`"pkg: not found"` vs bare) | Sentinel errors are lowercase with no package prefix: `errors.New("reading not found")`. Wrap context with `%w`. |
-| golang-naming | Package names SHOULD be singular | The domain packages are plural by decision: `patients`, `readings`, `medications`, `alerts`, `emergency`, `doctors`. |
+| golang-naming | Package names SHOULD be singular | The domain packages are plural by decision: `patients`, `readings`, `medications`, `alerts`, `emergency`. |
 | golang-naming | Bool fields must start with `is`/`has` | Applies to hand-written code. sqlc-generated code follows the column names. |
 | golang-code-style | Calls with 4+ arguments one per line; slices and maps never nil | gofmt decides layout. A nil slice is fine internally. Render JSON arrays as `[]` at the response boundary. |
 | golang-safety | "Treat every untested assumption about nil as a latent crash", nil checks on pointers from external sources, defensive copies of returned slices | Validate once where input enters. No nil checks for values the constructor or type guarantees. No defensive copies unless the caller mutates shared state. The typed-nil, append-aliasing, defer-in-loop and narrowing-conversion guidance stays. |
@@ -79,9 +79,9 @@ conflicts with this project, the ruling below wins. Line references are to the v
 | golang-context | Hand-rolled trace and span IDs | One request ID per request, carried in context and added to every slog record. No tracing system until one is decided. |
 | golang-security | Bind to 127.0.0.1, never 0.0.0.0 | Listen on `":" + PORT`. Railway routes to the container and terminates TLS. |
 | golang-security | `ListenAndServeTLS` in the app | No TLS in the app. Railway terminates it. |
-| golang-security | Every server MUST set WriteTimeout (kills SSE) | Keep server timeouts. In the SSE handler clear the write deadline with `http.NewResponseController(w).SetWriteDeadline(time.Time{})`. |
+| golang-security | Every server MUST set WriteTimeout | Agreed. Keep the server timeouts in `httpx`. |
 | golang-security | Logging username, IP, path and full DB errors in "good" examples | Log IDs, route pattern, status, duration, and for Postgres errors only SQLSTATE and constraint name. Never `PgError.Detail`, bodies, or user-supplied values. |
-| golang-security | Per-IP limiter keyed on `r.RemoteAddr` in an unbounded map | Behind Railway's proxy `RemoteAddr` is the proxy. Rate limiting, if needed, is keyed on the authenticated user ID. |
+| golang-security | Per-IP limiter keyed on `r.RemoteAddr` in an unbounded map | Behind Railway's proxy `RemoteAddr` is the proxy. The auth endpoints' per-IP limits use Railway's `X-Real-IP`, count IPv6 by /64 and are stored in Postgres (heartbp-go-backend, Device account). |
 | golang-security | "Every layer should protect itself" | Validate at the boundary once. The skill's own boundary rule stands. |
 | golang-testing | testify, testify/mock, testify/suite; mocks of a `Database` interface | Stdlib `testing` with table-driven tests and plain comparisons (go-cmp is an open decision). No database mocks. |
 | golang-testing | docker-compose via `exec.Command`, `time.Sleep`, raw `schema.sql` | testcontainers-go Postgres module, schema applied by running the goose migrations. |
@@ -104,8 +104,5 @@ Applies whichever skill, plugin or example suggests the package.
 
 | Package | Ruling |
 |---|---|
-| react-native-ble-plx | Not chosen. On 2026-11-25 it was a legacy-bridge module with an open iOS crash under the New Architecture (#1278) and an unmerged TurboModule rewrite, and its package.json license (MIT) contradicts its LICENSE file (Apache-2.0). Bluetooth goes through react-native-ble-manager behind the `BloodPressureCuff` adapter. Revisit only if that changes. |
-| react-native-health | Not allowed: no New Architecture support, no blood pressure write, no commit since 2024-10. HealthKit goes through @kingstinct/react-native-healthkit. |
-| react-native-health-link, expo-health-connect | Not allowed. The first depends on react-native-health and an old Health Connect major; the second is deprecated and merged into react-native-health-connect v4. |
 | @testing-library/jest-native | Deprecated. Use React Native Testing Library's built-in matchers. |
 | create-expo-app without `--no-agents-md` | When the app is scaffolded, pass `--no-agents-md`. Without it the template writes `AGENTS.md` and `.claude/settings.json`, which only the user may change. |

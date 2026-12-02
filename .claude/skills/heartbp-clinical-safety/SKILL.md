@@ -12,11 +12,11 @@ Sources, citations and the pending default values are in [references/sources.md]
 ## 1. Targets come from the doctor
 
 - A patient's target ranges (systolic and diastolic upper limits, optional lower limits, optional pulse
-  range) are the ones their doctor gave them (decided 2026-11-28). Until doctor features exist, the
-  patient types them in on the targets screen, stored in `bp_targets` with `set_by = 'patient'` and
-  `effective_from`. A row with `set_by = 'doctor'` comes only from the doctor's side: the API refuses a
-  patient push that claims it, or that changes or deletes such a row (`doctor_set`), and on the device it
-  wins over the patient's own row and is shown read-only.
+  range) are the ones their doctor gave them (decided 2026-11-28). The patient types in what their
+  doctor told them on the targets screen, stored in `bp_targets` with `set_by = 'patient'` and
+  `effective_from`. A row with `set_by = 'doctor'` never comes from the patient: the API refuses a
+  patient push that claims it, or that changes or deletes such a row (`doctor_set`), and on the device
+  such a row wins over the patient's own row and is shown read-only.
 - A value equal to a limit is within target.
 - No clinical threshold appears as a literal in code, in either codebase. Evaluation code receives
   targets and the default set as data.
@@ -70,7 +70,7 @@ No other status exists.
   button visible throughout. This applies after a doctor has set targets too.
 - The app never tells the user they are not having an emergency. There is no "you're fine" path and no
   algorithm that downgrades a red flag.
-- **The emergency route is never blocked**: not by onboarding, sign-in, sync, a permission prompt,
+- **The emergency route is never blocked**: not by onboarding, sync, a permission prompt,
   an update dialog or a loading state. heartbp-mobile-architecture and heartbp-ui-design implement
   this rule. This skill owns it.
 
@@ -95,20 +95,19 @@ Wording describes the reading against the target and tells the person who to con
 
 ## 6. Entry validation and units
 
-- Readings are validated once, where they enter: the manual entry form, the Bluetooth parser, the
-  health-platform import and the API decoder. Later code trusts them.
+- Readings are entered by hand only. They are validated once, where they enter: the entry form and
+  the API decoder. Later code trusts them.
 - Units are always explicit: field names end in `Mmhg` or `Bpm` (`systolic_mmhg`, `pulse_bpm`), and the
   UI always prints the unit.
-- Stored values are integers. Bluetooth kPa values are converted with 1 mmHg = 133.3224 Pa (the
-  constant and its source are in the reference file), then every fractional mmHg or bpm value is
-  rounded half away from zero, in the parser only. Both codebases use that one rule.
+- Stored values are integers. Any fractional mmHg or bpm value (such as an average) is rounded half
+  away from zero. Both codebases use that one rule.
 - Two plausibility tiers, both from the reference file and both `pending` review:
   - **Reject** values that cannot come from a working upper-arm cuff: systolic not greater than
     diastolic, or pressure above the cuff's maximum. The API enforces this tier too.
   - **Confirm** values outside a validated device's measurement range: the user sees "Please check
     this value" and can save it. A real but extreme reading, such as a very slow pulse, must never be
     blocked.
-- `measured_at` is the measurement time, not the save time. Device timestamps are kept.
+- `measured_at` is the measurement time, not the save time.
 
 ## 7. Health data never leaves through side channels
 
@@ -163,13 +162,13 @@ is not a notified contact.
 
 ## 10. Evaluation is the same on both sides
 
-The device evaluates a reading for immediate feedback, and the server evaluates it for doctor
-alerts. Both implement the same rules and are tested against one case table:
+The device evaluates a reading for immediate feedback. Any server-side evaluation implements the same
+rules, and both are tested against one case table:
 `backend/internal/alerts/testdata/evaluation_cases.json`. The mobile domain test (Jest) reads the same file
 by relative path. A rule change updates the table first.
 
 - The Go side is `internal/alerts` (one Strategy type per rule), written 2026-11-28 and run only by its
-  tests until doctor alerts exist. Its tests load the default set from
+  tests; nothing on the server calls it. Its tests load the default set from
   `mobile/assets/clinical/default_categories.json`; seeding the set into Postgres comes with the first
   server-side evaluation.
 - Both sides return the findings sorted by their string form (`aboveTarget:systolic`,

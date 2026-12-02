@@ -6,10 +6,10 @@ import { DataProvider, type DataServices } from '@/core/data-services';
 import i18n from '@/core/i18n/i18n';
 import type { Language } from '@/core/i18n/language';
 import {
+  DeviceProvider,
   ServicesProvider,
-  SessionProvider,
+  type DeviceControl,
   type Services,
-  type SessionControl,
 } from '@/core/providers';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 
@@ -21,15 +21,15 @@ const safeAreaMetrics = {
 type Options = {
   language: Language;
   services?: Services;
-  session?: SessionControl;
+  device?: DeviceControl;
   data?: DataServices;
 };
 
-export async function renderApp(ui: ReactElement, { language, services, session, data }: Options) {
+export async function renderApp(ui: ReactElement, { language, services, device, data }: Options) {
   await i18n.changeLanguage(language);
   let tree = <ThemeProvider language={language}>{ui}</ThemeProvider>;
   if (data != null) tree = <DataProvider value={data}>{tree}</DataProvider>;
-  if (session != null) tree = <SessionProvider value={session}>{tree}</SessionProvider>;
+  if (device != null) tree = <DeviceProvider value={device}>{tree}</DeviceProvider>;
   if (services != null) tree = <ServicesProvider value={services}>{tree}</ServicesProvider>;
   return render(<SafeAreaProvider initialMetrics={safeAreaMetrics}>{tree}</SafeAreaProvider>);
 }

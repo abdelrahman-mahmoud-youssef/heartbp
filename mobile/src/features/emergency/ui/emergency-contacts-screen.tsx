@@ -11,7 +11,6 @@ import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
-import { defaultCountry, regionName } from '@/features/account/domain/countries';
 
 import { pickFromAddressBook } from '../data/address-book';
 import {
@@ -21,6 +20,7 @@ import {
 } from '../data/emergency-location';
 import { validateContact, type ContactDraft, type ContactErrors } from '../domain/contact-input';
 import { maxEmergencyContacts } from '../domain/emergency-config';
+import { defaultRegion, regionName } from '../domain/region';
 
 const emptyDraft: ContactDraft = { name: '', phone: '' };
 
@@ -34,7 +34,7 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
   const styles = useThemedStyles(makeStyles);
   const { contacts } = useData();
   const { data: list } = useLiveQuery(contacts.listQuery());
-  const [region] = useState(() => defaultCountry(getLocales()[0]?.regionCode).region);
+  const [region] = useState(() => defaultRegion(getLocales()[0]?.regionCode));
   const [draft, setDraft] = useState(emptyDraft);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [pickNotice, setPickNotice] = useState<'chooseDenied' | 'pickedNoPhone' | null>(null);

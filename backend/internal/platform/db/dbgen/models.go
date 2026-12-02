@@ -78,6 +78,12 @@ type AuditEvent struct {
 	ChangeSeq  int64
 }
 
+type AuthAttempt struct {
+	Kind      string
+	IpHash    []byte
+	CreatedAt time.Time
+}
+
 type BpReading struct {
 	ID            uuid.UUID
 	PatientID     uuid.UUID
@@ -172,22 +178,10 @@ type MedicationSchedule struct {
 	ChangeSeq    int64
 }
 
-type OtpChallenge struct {
-	ID         uuid.UUID
-	PhoneE164  *string
-	IpHash     []byte
-	CodeHmac   []byte
-	ExpiresAt  *time.Time
-	Attempts   int32
-	ConsumedAt *time.Time
-	CreatedAt  time.Time
-	PhoneHash  []byte
-}
-
 type Patient struct {
-	ID        uuid.UUID
-	PhoneE164 string
-	CreatedAt time.Time
+	ID               uuid.UUID
+	CreatedAt        time.Time
+	DeviceSecretHash []byte
 }
 
 type RefreshToken struct {

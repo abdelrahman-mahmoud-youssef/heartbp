@@ -6,7 +6,6 @@ import { migrationsApplied } from '@/core/db/migrations-applied';
 import { openAppDatabaseInBackground } from '@/core/db/open-database';
 import i18n from '@/core/i18n/i18n';
 import { reminderText } from '@/core/i18n/reminder-text';
-import { SecureTokenStore } from '@/core/network/session';
 import { refreshRemindersInBackground } from '@/features/medications/data/background-reminder-refresh';
 import { liveScheduler } from '@/features/medications/data/live-scheduler';
 import { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
@@ -47,7 +46,6 @@ export function stopReminderRefresh(): Promise<void> {
 
 function refreshFromLocalCopy() {
   return refreshRemindersInBackground({
-    isSignedIn: async () => (await new SecureTokenStore().load()) != null,
     liveScheduler: liveScheduler.current,
     openDatabase: async () => {
       const db = await openAppDatabaseInBackground();

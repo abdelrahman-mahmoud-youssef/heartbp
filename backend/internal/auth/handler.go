@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"log/slog"
 	"math"
@@ -25,41 +26,37 @@ func NewHandler(service *Service, clientIP func(*http.Request) string, logger *s
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
-	mux.Handle("POST /v1/auth/otp/request", httpx.Handle(h.logger, h.requestCode))
-	mux.Handle("POST /v1/auth/otp/verify", httpx.Handle(h.logger, h.verifyCode))
+	mux.Handle("POST /v1/auth/device/register", httpx.Handle(h.logger, h.register))
+	mux.Handle("POST /v1/auth/device/session", httpx.Handle(h.logger, h.startSession))
 	mux.Handle("POST /v1/auth/refresh", httpx.Handle(h.logger, h.refresh))
 	mux.Handle("POST /v1/auth/logout", h.Require(httpx.Handle(h.logger, h.logout)))
 	mux.Handle("DELETE /v1/me", h.Require(httpx.Handle(h.logger, h.deleteAccount)))
 }
 
-type phoneRequest struct {
-	Phone  string `json:"phone"`
-	Region string `json:"region,omitempty"`
-	e164   string
+type registerRequest struct {
+	DeviceSecret string `json:"device_secret"`
+	secret       []byte
 }
 
-func (r *phoneRequest) Validate() error {
-	phone, err := normalizePhone(r.Phone, strings.ToUpper(r.Region))
-	if err != nil {
-		return httpx.ValidationError(map[string]string{"phone": "invalid"})
+func (r *registerRequest) Validate() error {
+	secret, err := base64.RawURLEncoding.DecodeString(r.DeviceSecret)
+	if err != nil || len(secret) != deviceSecretBytes {
+		return httpx.ValidationError(map[string]string{"device_secret": "invalid"})
 	}
-	r.e164 = phone
+	r.secret = secret
 	return nil
 }
 
-type verifyRequest struct {
-	phoneRequest `json:",inline"`
-	Code         string `json:"code"`
+type sessionRequest struct {
+	PatientID       uuid.UUID `json:"patient_id"`
+	registerRequest `json:",inline"`
 }
 
-func (r *verifyRequest) Validate() error {
-	if err := r.phoneRequest.Validate(); err != nil {
-		return err
+func (r *sessionRequest) Validate() error {
+	if r.PatientID == (uuid.UUID{}) {
+		return httpx.ValidationError(map[string]string{"patient_id": "invalid"})
 	}
-	if len(r.Code) != codeDigits || strings.Trim(r.Code, "0123456789") != "" {
-		return httpx.ValidationError(map[string]string{"code": "invalid"})
-	}
-	return nil
+	return r.registerRequest.Validate()
 }
 
 type refreshRequest struct {
@@ -73,10 +70,6 @@ func (r *refreshRequest) Validate() error {
 	return nil
 }
 
-type codeRequestedResponse struct {
-	ResendAfterSeconds int `json:"resend_after_seconds"`
-}
-
 type sessionResponse struct {
 	PatientID        uuid.UUID `json:"patient_id"`
 	AccessToken      string    `json:"access_token"`
@@ -85,24 +78,24 @@ type sessionResponse struct {
 	RefreshExpiresAt time.Time `json:"refresh_expires_at"`
 }
 
-func (h *Handler) requestCode(w http.ResponseWriter, r *http.Request) error {
-	in, err := httpx.Decode[phoneRequest](r)
+func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
+	in, err := httpx.Decode[registerRequest](r)
 	if err != nil {
 		return err
 	}
-	resendAfter, err := h.service.RequestCode(r.Context(), in.e164, h.clientIP(r))
+	session, err := h.service.Register(r.Context(), in.secret, h.clientIP(r))
 	if err != nil {
 		return mapError(w, err)
 	}
-	return httpx.JSON(w, http.StatusAccepted, codeRequestedResponse{ResendAfterSeconds: seconds(resendAfter)})
+	return httpx.JSON(w, http.StatusOK, toSessionResponse(session))
 }
 
-func (h *Handler) verifyCode(w http.ResponseWriter, r *http.Request) error {
-	in, err := httpx.Decode[verifyRequest](r)
+func (h *Handler) startSession(w http.ResponseWriter, r *http.Request) error {
+	in, err := httpx.Decode[sessionRequest](r)
 	if err != nil {
 		return err
 	}
-	session, err := h.service.VerifyCode(r.Context(), in.e164, in.Code)
+	session, err := h.service.StartSession(r.Context(), in.PatientID, in.secret, h.clientIP(r))
 	if err != nil {
 		return mapError(w, err)
 	}
@@ -152,15 +145,11 @@ func mapError(w http.ResponseWriter, err error) error {
 	switch {
 	case errors.As(err, &limited):
 		w.Header().Set("Retry-After", strconv.Itoa(seconds(limited.RetryAfter)))
-		return &httpx.Error{Status: http.StatusTooManyRequests, Code: httpx.CodeRateLimited, Message: "too many code requests"}
-	case errors.Is(err, ErrCodeInvalid):
-		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeOTPInvalid, Message: "code does not match"}
-	case errors.Is(err, ErrCodeExpired):
-		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeOTPExpired, Message: "no valid code; request a new one"}
-	case errors.Is(err, ErrCodeLocked):
-		return &httpx.Error{Status: http.StatusTooManyRequests, Code: httpx.CodeOTPLocked, Message: "too many wrong codes; request a new one"}
+		return &httpx.Error{Status: http.StatusTooManyRequests, Code: httpx.CodeRateLimited, Message: "too many requests"}
+	case errors.Is(err, ErrDeviceUnknown):
+		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeDeviceUnknown, Message: "no account matches this device"}
 	case errors.Is(err, ErrRefreshInvalid):
-		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeRefreshInvalid, Message: "sign in again"}
+		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeRefreshInvalid, Message: "start a new session with the device secret"}
 	}
 	return err
 }

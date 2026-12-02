@@ -11,7 +11,8 @@ import { EVERY_DAY } from '@/features/medications/domain/weekdays';
 
 import { createMigratedDb } from '../../../test/create-test-db';
 import { apiError, fakeServer, json, type Call } from '../../../test/fakes/fake-server';
-import { SessionManager, type SessionTokens, type TokenStore } from './session';
+import { MemoryAccountStore, registered } from '../../../test/fakes/memory-account-store';
+import { SessionManager, type SessionTokens } from './session';
 import { SyncEngine } from './sync-engine';
 
 const tokens: SessionTokens = {
@@ -22,20 +23,17 @@ const tokens: SessionTokens = {
   refreshExpiresAt: '2026-12-27T10:00:00Z',
 };
 
-class MemoryStore implements TokenStore {
-  load = async () => tokens;
-  save = async () => undefined;
-  clear = async () => undefined;
-}
-
 const clock = new Date('2026-11-27T08:00:00Z');
 let ids = 0;
 const engines: SyncEngine[] = [];
 
-async function setup(handle: (call: Call) => Response | Promise<Response>) {
+async function setup(
+  handle: (call: Call) => Response | Promise<Response>,
+  store: MemoryAccountStore = registered(tokens),
+) {
   const db: Db = await createMigratedDb();
   const { api, calls } = fakeServer(handle);
-  const session = new SessionManager(api, new MemoryStore());
+  const session = new SessionManager(api, store);
   await session.load();
   const afterPull = jest.fn();
   const engine = new SyncEngine(db, session, medicationSyncEntities, {
@@ -393,6 +391,43 @@ test('a lost connection keeps the outbox and retries later with backoff', async 
   await engine.run();
 
   expect(calls.filter((c) => c.path === '/v1/sync/push').length).toBeGreaterThanOrEqual(2);
+  expect(db.select().from(syncOutbox).all()).toEqual([]);
+  expect(engine.getState().phase).toBe('idle');
+  jest.useRealTimers();
+});
+
+test('a device first used offline registers when the network returns, then pushes', async () => {
+  jest.useFakeTimers();
+  let online = false;
+  const { db, engine, calls, repo } = await setup((call) => {
+    if (!online) throw new TypeError('Network request failed');
+    if (call.path === '/v1/auth/device/register') {
+      return json(200, {
+        patient_id: 'patient-1',
+        access_token: 'access-1',
+        access_expires_at: '2026-11-27T10:15:00Z',
+        refresh_token: 'refresh-1',
+        refresh_expires_at: '2026-12-27T10:00:00Z',
+      });
+    }
+    return acceptAll(call);
+  }, new MemoryAccountStore());
+  repo.create(draft());
+
+  await engine.run();
+  expect(engine.getState().phase).toBe('offline');
+  expect(db.select().from(syncOutbox).all()).toHaveLength(2);
+
+  online = true;
+  await jest.advanceTimersByTimeAsync(5_000);
+  await engine.run();
+
+  const firstPush = calls.findIndex((c) => c.path === '/v1/sync/push');
+  expect(calls.slice(0, firstPush).map((c) => c.path)).toEqual([
+    '/v1/auth/device/register',
+    '/v1/auth/device/register',
+  ]);
+  expect(calls[firstPush].auth).toBe('Bearer access-1');
   expect(db.select().from(syncOutbox).all()).toEqual([]);
   expect(engine.getState().phase).toBe('idle');
   jest.useRealTimers();

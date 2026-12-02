@@ -22,8 +22,8 @@ the `heartbp-*` rule wins.
 
 | Area | Decision |
 |---|---|
-| Mobile | Expo SDK 58 (React Native, TypeScript strict) on EAS development builds, expo-router, expo-sqlite with Drizzle as the encrypted local copy of server data, TanStack Query for online-only reads, i18next with native RTL, expo-notifications, @kingstinct/react-native-healthkit and react-native-health-connect (behind one adapter), react-native-ble-manager (Bluetooth cuffs, behind one adapter), Jest with jest-expo and React Native Testing Library. Versions, licenses and sources: heartbp-mobile-architecture |
-| Backend | Go, `net/http` ServeMux (the brief allowed chi; ServeMux was chosen, and chi needs the user's approval), PostgreSQL via pgx and sqlc, goose, River on the same Postgres (no Redis), log/slog, SSE for live doctor alerts |
+| Mobile | Expo SDK 58 (React Native, TypeScript strict) on EAS development builds, expo-router, expo-sqlite with Drizzle as the encrypted local copy of server data, TanStack Query for online-only reads, i18next with native RTL, expo-notifications, Jest with jest-expo and React Native Testing Library. Versions, licenses and sources: heartbp-mobile-architecture |
+| Backend | Go, `net/http` ServeMux (the brief allowed chi; ServeMux was chosen, and chi needs the user's approval), PostgreSQL via pgx and sqlc, goose, River on the same Postgres (no Redis), log/slog |
 | Hosting | Railway with Railpack, private networking to Postgres |
 
 **Go UUIDs (decided).** The backend uses the Go 1.27 standard library `uuid` package, with
@@ -45,13 +45,20 @@ same on both sides:
 - A dose event is identified on the server by its medication and scheduled local time, so two devices
   that projected the same dose converge on one row.
 - Local notifications are always scheduled from the local copy, never fetched at reminder time.
-- On sign-out, the local database, its key and the outbox are deleted from the device.
+- On "Delete my data", the local database, its key and the outbox are deleted from the device.
 heartbp-go-backend and heartbp-mobile-architecture hold each side's details.
 
-**Sign-in (decided 2026-11-27).** Patients sign in with their phone number and a one-time code delivered
-as a WhatsApp authentication template through the Meta WhatsApp Cloud API. In-app account deletion is
-required: it deletes the account and all of the patient's data on the server, then everything on the
-device. How doctors sign in is decided with the doctor features.
+**Device account (decided 2026-12-02).** There is no sign-in: no phone number, code, SMS or email. On
+first open the phone generates a 256-bit device secret and keeps it in SecureStore. The first request
+that needs the server registers it (`POST /v1/auth/device/register`), which creates the patient and
+returns a session; the server stores only a keyed HMAC of the secret. When the refresh token is expired
+or revoked, the phone gets a new session from the secret (`POST /v1/auth/device/session`). The app is
+fully usable offline before it ever registers. "Delete my data" in Account deletes the account and
+all of the patient's data on the server (only if the device registered), then everything on the device,
+including the secret, so the next use starts a new account.
+
+**Product scope (decided 2026-12-02).** Readings are entered by hand. No doctor accounts or
+doctor-facing features: the patient shares a PDF report from History. No education content.
 
 **Mobile decisions (decided 2026-11-25).**
 - **UUIDv7 on the device:** `uuid` 14.x (MIT, `v7()`). React Native has no global
@@ -142,8 +149,7 @@ Bad: `// Save the reading to the database` above `repo.Save(reading)`.
 
 ### Validate once, at the boundary
 
-Input is validated where it enters: the HTTP decoder, the form, the Bluetooth parser, the health
-import. After that the types carry the guarantee. No nil checks, range re-checks or "just in case"
+Input is validated where it enters: the HTTP decoder, the form. After that the types carry the guarantee. No nil checks, range re-checks or "just in case"
 guards for things the type system, a constructor or an earlier boundary already guarantees.
 
 Bad:
@@ -165,7 +171,7 @@ Good: `NewReading` is only built by the validated decoder, and `Record` trusts i
 | Constructor injection | Go constructors wired in `main`; mobile repositories, adapters and the API client created once in `core/providers.tsx` and passed through one services context | Every dependency is visible and replaceable in tests without globals or service locators. |
 | Strategy | Reading evaluation and alert rules, both sides | Several independent rules exist from day one (per-measure target checks, the severe-range recheck), each enabled per patient and tested in isolation against the shared case table. |
 | Event / outbox | River `InsertTx` on the server; the SQLite `sync_outbox` table on the device | Notifications, emergency fan-out and sync happen if and only if the data change committed. |
-| Adapter | HealthKit / Health Connect, Bluetooth, notifications, location | Platform APIs stay behind one class each, so plugin or OS changes touch one file and tests use fakes. |
+| Adapter | notifications, location, SMS, contacts | Platform APIs stay behind one class each, so plugin or OS changes touch one file and tests use fakes. |
 
 No other pattern without naming, in your reply, the problem it solves. No interface with a single
 implementation unless a test needs a fake of an external system.

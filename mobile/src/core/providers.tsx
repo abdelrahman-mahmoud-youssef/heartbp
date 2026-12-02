@@ -18,8 +18,9 @@ import { reminderText } from '@/core/i18n/reminder-text';
 import { toLanguage } from '@/core/i18n/language';
 import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
-import { SecureTokenStore, SessionManager, type SessionTokens } from '@/core/network/session';
+import { SecureAccountStore, SessionManager } from '@/core/network/session';
 import { OnboardingProvider, useOnboardingControl } from '@/core/onboarding';
+import { retirePhoneSignIn } from '@/core/retire-phone-sign-in';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import { deleteReportFiles } from '@/features/history/data/report-file';
 import {
@@ -42,33 +43,23 @@ export type Services = {
   acknowledgeDatabaseReset: () => void;
 };
 
-export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
-
-export type SessionControl = {
-  status: SessionStatus;
-  signIn: (tokens: SessionTokens) => Promise<void>;
-  endSession: () => Promise<void>;
+export type DeviceControl = {
+  resetDevice: () => Promise<void>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
-const SessionContext = createContext<SessionControl | null>(null);
+const DeviceContext = createContext<DeviceControl | null>(null);
 
-export function useSession(): SessionControl {
-  const session = useContext(SessionContext);
-  if (session == null) {
-    throw new Error('useSession must be used inside AppProviders');
+export function useDevice(): DeviceControl {
+  const device = useContext(DeviceContext);
+  if (device == null) {
+    throw new Error('useDevice must be used inside AppProviders');
   }
-  return session;
+  return device;
 }
 
-export function SessionProvider({
-  value,
-  children,
-}: {
-  value: SessionControl;
-  children: ReactNode;
-}) {
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+export function DeviceProvider({ value, children }: { value: DeviceControl; children: ReactNode }) {
+  return <DeviceContext.Provider value={value}>{children}</DeviceContext.Provider>;
 }
 
 export function useServices(): Services {
@@ -87,18 +78,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [queryClient] = useState(createQueryClient);
   const [apiClient] = useState(() => new ApiClient(apiBaseUrl(), currentLanguage));
-  const [session] = useState(() => new SessionManager(apiClient, new SecureTokenStore()));
+  const [session] = useState(() => new SessionManager(apiClient, new SecureAccountStore()));
   const [notifications] = useState(() => new ReminderNotifications(reminderText(i18n)));
-  const database = useAppDatabase();
   const onboarding = useOnboardingControl();
-  const sessionControl = useSessionControl(
-    session,
-    notifications,
-    database.reset,
-    onboarding.reset,
-  );
+  const database = useAppDatabase(onboarding.reset);
+  const device = useDeviceControl(session, notifications, database.reset, onboarding.reset);
 
   useEffect(connectQueryManagers, []);
+  useEffect(() => void session.load().catch(() => undefined), [session]);
   useEffect(showRemindersWhileOpen, []);
 
   const services = useMemo(
@@ -115,70 +102,52 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <ServicesProvider value={services}>
-      <SessionProvider value={sessionControl}>
+      <DeviceProvider value={device}>
         <OnboardingProvider value={onboarding}>
           <QueryClientProvider client={queryClient}>
             <ThemeProvider language={toLanguage(i18n.language)}>{children}</ThemeProvider>
           </QueryClientProvider>
         </OnboardingProvider>
-      </SessionProvider>
+      </DeviceProvider>
     </ServicesProvider>
   );
 }
 
-// Ending a session for any reason leaves nothing of the patient on the device.
-function useSessionControl(
+// Deleting the data leaves nothing of the patient on the device, and the next open starts a new account.
+function useDeviceControl(
   session: SessionManager,
   notifications: ReminderNotifications,
   resetDatabase: () => Promise<void>,
   resetOnboarding: () => void,
-) {
-  const [status, setStatus] = useState<SessionStatus>('loading');
-
-  const endSession = useCallback(async () => {
-    await session.end();
+): DeviceControl {
+  const resetDevice = useCallback(async () => {
+    await session.forget();
     await stopReminderRefresh().catch(() => undefined);
     await afterReminderRebuilds(() => notifications.cancelAll()).catch(() => undefined);
     await deleteReportFiles().catch(() => undefined);
     await resetDatabase();
     resetOnboarding();
-    setStatus('signedOut');
   }, [session, notifications, resetDatabase, resetOnboarding]);
-
-  useEffect(() => {
-    session.onExpired(() => void endSession());
-    void session.load().then(
-      (signedIn) => setStatus(signedIn ? 'signedIn' : 'signedOut'),
-      () => setStatus('signedOut'),
-    );
-  }, [session, endSession]);
-
-  const signIn = useCallback(
-    async (tokens: SessionTokens) => {
-      await session.begin(tokens);
-      setStatus('signedIn');
-    },
-    [session],
-  );
-
-  return useMemo(() => ({ status, signIn, endSession }), [status, signIn, endSession]);
+  return useMemo(() => ({ resetDevice }), [resetDevice]);
 }
 
-function useAppDatabase() {
+function useAppDatabase(resetOnboarding: () => void) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<DatabaseState>({ status: 'opening' });
 
   useEffect(() => {
     let active = true;
-    openAppDatabase().then(
-      ({ db, reset }) =>
-        active ? setState({ status: 'ready', db, reset }) : db.$client.closeSync(),
-      (error: unknown) => active && setState({ status: 'failed', error }),
-    );
+    retirePhoneSignIn(resetOnboarding)
+      .then(openAppDatabase)
+      .then(
+        ({ db, reset }) =>
+          active ? setState({ status: 'ready', db, reset }) : db.$client.closeSync(),
+        (error: unknown) => active && setState({ status: 'failed', error }),
+      );
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, resetOnboarding]);
 
   const retry = useCallback(() => {
     if (state.status === 'ready') state.db.$client.closeSync();

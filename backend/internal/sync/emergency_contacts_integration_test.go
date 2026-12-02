@@ -17,7 +17,7 @@ func contact(contactID string, base int, name, extra string) string {
 
 func TestEmergencyContactsSyncWithConflictsAndTombstones(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	contactID := id()
 
 	expect(t, e.push(s.AccessToken, contact(contactID, 0, "أحمد", ""))[0], medsync.StatusApplied, 1)
@@ -42,9 +42,8 @@ func TestEmergencyContactsSyncWithConflictsAndTombstones(t *testing.T) {
 
 func TestEmergencyContactsAreIsolatedAndDeletedWithTheAccount(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	a := e.SignIn(t, "+201001234567")
-	e.Clock.Advance(e.Limits.ResendCooldown)
-	b := e.SignIn(t, "+201001234568")
+	a := e.NewPatient(t)
+	b := e.NewPatient(t)
 	contactID := id()
 	e.push(a.AccessToken, contact(contactID, 0, "أحمد", ""))
 	e.push(b.AccessToken, contact(id(), 0, "أحمد", ""))

@@ -184,12 +184,9 @@ formatters:
 | Root Directory | `/backend` | Monorepo. Railway builds only this directory. |
 | `RAILPACK_GO_BIN` | `api` | Railpack builds the named command under `cmd/`. |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Private network URL of the Postgres service. Never use `DATABASE_PUBLIC_URL` from the service. |
-| `APP_ENV` | `development` on staging for now, `production` in production | Staging runs `development` with the console code sender until the WhatsApp settings exist (decided 2026-11-28); then it moves to `staging`. Config refuses the console sender unless `APP_ENV=development`. |
-| `OTP_HMAC_KEY` | 32 random bytes, hex | Keys the stored code MACs, the phone and IP hashes behind the rate limits, and the derivation of successor refresh tokens. Rotating it invalidates codes in flight, restarts the rate-limit windows and ends the 60-second refresh grace for tokens rotated just before. |
-| `OTP_SENDER` | `whatsapp` | `console` exists for development only. |
-| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` | From Meta Business | System-user token. The template is an authentication template with a copy-code button and `code_expiration_minutes` equal to the code lifetime (10). |
+| `AUTH_HMAC_KEY` | at least 32 random bytes, hex | Keys the stored device secret hashes, the IP hashes behind the rate limits, and the derivation of successor refresh tokens. Rotating it makes every stored device secret hash unmatchable, so each phone gets `device_unknown` once its refresh token lapses; it also restarts the rate-limit windows and ends the 60-second refresh grace for tokens rotated just before. |
 | Healthcheck path | `/readyz` | Returns 200 once migrations ran and the pool pings. Used only during deploy. `/healthz` is liveness only. |
-| `AUTH_IP_MAX_REQUESTS` | unset (200) | Optional. Code requests per client IP per hour; a whole number from 1 to 100000, checked at startup. Set only for a test, then removed. `railway variable delete` does not redeploy: run `railway redeploy` afterwards, or the running deployment keeps the old value. |
+| `AUTH_REGISTER_IP_MAX_REQUESTS`, `AUTH_SESSION_IP_MAX_REQUESTS` | unset (200 each) | Optional. Register and session requests per client IP per hour; a whole number from 1 to 100000, checked at startup. Set only for a test, then removed. `railway variable delete` does not redeploy: run `railway redeploy` afterwards, or the running deployment keeps the old value. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | Defaults to 0, which means SIGKILL right after SIGTERM. Must exceed the 25 s shutdown deadline in `main`. |
 
 - Listen on `":" + cfg.Port`. `PORT` is injected by Railway. That form binds all interfaces, IPv4 and
@@ -219,8 +216,8 @@ formatters:
     run the pinned CLI (`npx @railway/cli@5.74.0`, never a global upgrade) with its binary first on
     `PATH`. Commands: `railway config plan`, then `railway config apply --yes`, from the repo root
     with the staging environment linked.
-  - Not in the file: `OTP_HMAC_KEY` is `preserve()`, so its value is set once with
-    `railway variable set OTP_HMAC_KEY --stdin` from a generator and never appears in the repo or in
+  - Not in the file: `AUTH_HMAC_KEY` is `preserve()`, so its value is set once with
+    `railway variable set AUTH_HMAC_KEY --stdin` from a generator and never appears in the repo or in
     output. The generated `*.up.railway.app` domain comes from `railway domain` (the file leaves
     networking unmanaged, so an apply never removes it). `PORT` is injected by Railway. The project and
     the environment were created with `railway init` and `railway environment new`; `railway init` also

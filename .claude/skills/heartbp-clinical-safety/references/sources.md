@@ -115,10 +115,6 @@ mirrored and checked in Go; all pending clinical review):
 - trend notice: 3 or more readings above target, or in Stage 2 or higher without targets, within the
   last 7 days
 
-Unit conversion (not a clinical value, so no review needed): NIST Special Publication 811, Appendix
-B.9, "centimeter of mercury, conventional (cmHg) = 1.333 224 E+00 kPa", so 1 mmHg = 133.3224 Pa and
-mmHg = kPa × 1000 / 133.3224. Round half away from zero to an integer after conversion.
-
 Device validation context: Stergiou GS et al. Universal standard for the validation of blood pressure
 measuring devices (AAMI/ESH/ISO). *J Hypertens* 2018;36(3):472–478. doi:10.1097/HJH.0000000000001634.
 ISO 81060-2:2018 covers validation and does not define a display range (the standard is paywalled,

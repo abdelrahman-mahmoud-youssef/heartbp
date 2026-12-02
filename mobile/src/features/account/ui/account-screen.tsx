@@ -11,16 +11,13 @@ import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
 import { LanguageSwitch } from './language-switch';
-import { useDeleteAccount, useSignOut, useUnsavedChanges } from './use-account';
+import { useDeleteData } from './use-account';
 
 export function AccountScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
-  const signOut = useSignOut();
-  const deleteAccount = useDeleteAccount();
-  const unsavedChanges = useUnsavedChanges();
+  const deleteData = useDeleteData();
   const [confirming, setConfirming] = useState(false);
-  const [unsaved, setUnsaved] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ErrorMessage>();
 
@@ -36,34 +33,6 @@ export function AccountScreen() {
     }
   };
 
-  const startSignOut = () =>
-    run(async () => {
-      const count = await unsavedChanges();
-      if (count === 0) return signOut();
-      setUnsaved(count);
-      setBusy(false);
-    });
-
-  if (unsaved > 0) {
-    return (
-      <Screen testID="unsaved-changes-screen">
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('account.unsavedTitle')}
-        </Text>
-        <Text style={styles.body}>{t('account.unsavedBody', { count: unsaved })}</Text>
-        {failure != null && <ErrorNotice message={failure} />}
-        <SecondaryButton label={t('account.stay')} onPress={() => setUnsaved(0)} />
-        <SecondaryButton
-          label={t('account.signOutAnyway')}
-          tone="destructive"
-          disabled={busy}
-          onPress={() => void run(signOut)}
-          testID="sign-out-anyway"
-        />
-      </Screen>
-    );
-  }
-
   if (confirming) {
     return (
       <Screen testID="delete-account-screen">
@@ -76,7 +45,7 @@ export function AccountScreen() {
           label={t('account.deleteConfirm')}
           tone="destructive"
           disabled={busy}
-          onPress={() => void run(deleteAccount)}
+          onPress={() => void run(deleteData)}
           testID="confirm-delete"
         />
         <SecondaryButton
@@ -106,15 +75,8 @@ export function AccountScreen() {
         testID="open-emergency-number"
       />
       <LanguageSwitch />
-      <Text style={styles.body}>{t('account.signOutHint')}</Text>
-      {failure != null && <ErrorNotice message={failure} />}
       <SecondaryButton
-        label={t('account.signOut')}
-        disabled={busy}
-        onPress={() => void startSignOut()}
-      />
-      <SecondaryButton
-        label={t('account.deleteAccount')}
+        label={t('account.deleteData')}
         tone="destructive"
         onPress={() => setConfirming(true)}
       />

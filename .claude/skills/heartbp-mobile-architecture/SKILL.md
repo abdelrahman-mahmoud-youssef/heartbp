@@ -1,6 +1,6 @@
 ---
 name: heartbp-mobile-architecture
-description: Structure and rules for the HeartBP mobile app in mobile/ (Expo SDK 58, React Native, TypeScript strict) — feature-first folders, expo-router routes and guards, server data with TanStack Query, an encrypted local copy (expo-sqlite, Drizzle) synced with the server through an outbox, Arabic-first i18n and native RTL, EAS development builds, platform permissions (exact-alarm medication reminders, HealthKit/Health Connect, Bluetooth cuffs, emergency location and calling) and Jest testing. Use for any TypeScript/React Native work under mobile/ that is not purely visual styling, including builds, SDK upgrades and store releases. Supersedes expo-project-structure, expo-router, expo-data-fetching, expo-dev-client, expo-upgrade, eas-app-stores and react-native-best-practices where they conflict (rulings in heartbp-conventions). For a new screen load heartbp-ui-design too (it owns colors, type, spacing and screen design). Load heartbp-clinical-safety too when the work touches readings, targets, symptoms, alerts, notifications or the emergency flow.
+description: Structure and rules for the HeartBP mobile app in mobile/ (Expo SDK 58, React Native, TypeScript strict) — feature-first folders, expo-router routes and guards, server data with TanStack Query, an encrypted local copy (expo-sqlite, Drizzle) synced with the server through an outbox, Arabic-first i18n and native RTL, EAS development builds, the device account (no sign-in), platform permissions (exact-alarm medication reminders, emergency location, SMS and calling) and Jest testing. Use for any TypeScript/React Native work under mobile/ that is not purely visual styling, including builds, SDK upgrades and store releases. Supersedes expo-project-structure, expo-router, expo-data-fetching, expo-dev-client, expo-upgrade, eas-app-stores and react-native-best-practices where they conflict (rulings in heartbp-conventions). For a new screen load heartbp-ui-design too (it owns colors, type, spacing and screen design). Load heartbp-clinical-safety too when the work touches readings, targets, symptoms, alerts, notifications or the emergency flow.
 ---
 
 # HeartBP mobile architecture
@@ -28,7 +28,7 @@ one light token set (heartbp-ui-design).
 | expo-dev-client | 58.x | MIT | EAS development builds |
 | expo-build-properties | 58.x | MIT | `minSdkVersion: 26` |
 | expo-sqlite | 58.x | MIT | encrypted local copy of the patient's server data, built with SQLCipher (`useSQLCipher: true`), and `expo-sqlite/kv-store` for small settings |
-| expo-crypto | 58.x | MIT | random bytes for the database key and for UUIDv7 |
+| expo-crypto | 58.x | MIT | random bytes for the database key, the device secret and UUIDv7 |
 | uuid | 14.x | MIT | `v7()` for device-generated IDs, fed with expo-crypto bytes |
 | drizzle-orm / drizzle-kit | 0.45.x / 0.31.x | Apache-2.0 / MIT | typed schema, queries, migrations |
 | @tanstack/react-query | 5.x | MIT | online-only server reads (see below) |
@@ -38,7 +38,7 @@ one light token set (heartbp-ui-design).
 | expo-font | 58.x | MIT | fonts embedded at build time |
 | @expo/vector-icons | 15.x | MIT | the one icon family (Ionicons), always with a text label |
 | @react-native-community/datetimepicker | 9.2.x (SDK 58 bundled) | MIT | native time and date pickers; its config plugin applies the token colors to the Android dialogs |
-| expo-secure-store | 58.x | MIT | auth tokens and the database key only |
+| expo-secure-store | 58.x | MIT | the device account (secret, patient ID, tokens) and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |
 | expo-background-task, expo-task-manager | 58.x | MIT | best-effort background refresh of the reminder schedule (platform reference, rule 9) |
 | expo-location | 58.x | MIT | one foreground fix for the emergency message (platform reference, Emergency location) |
@@ -47,9 +47,6 @@ one light token set (heartbp-ui-design).
 | libphonenumber-js | 1.13.x | MIT | emergency contact numbers to E.164 on the device, offline |
 | expo-print, expo-sharing | 58.x | MIT | the doctor report: HTML to PDF in the system web view, then the share sheet |
 | expo-file-system, expo-asset | 58.x | MIT | reading the bundled Arabic font into the report and deleting the PDF (both already came with `expo`) |
-| @kingstinct/react-native-healthkit | 16.x | MIT | HealthKit (iOS), needs `react-native-nitro-modules` (MIT) |
-| react-native-health-connect | 4.x | MIT | Health Connect (Android) |
-| react-native-ble-manager | 13.x | Apache-2.0 | Bluetooth cuffs |
 | jest, jest-expo | 30.x, 58.x | MIT | test runner and Expo preset (dev) |
 | @testing-library/react-native, test-renderer | 14.x, 1.x | MIT | component tests; `test-renderer` is RNTL 14's required peer (dev) |
 | better-sqlite3, @types/better-sqlite3 | 13.x, 9.x | MIT | in-memory SQLite for repository tests under Node (dev) |
@@ -86,8 +83,8 @@ Keep the template's `typedRoutes` and React Compiler settings.
 
 ## Development builds, not Expo Go
 
-SQLite migrations with native config, notifications with exact alarms, HealthKit, Health Connect and
-Bluetooth all need native code that Expo Go does not contain. The app runs only in an EAS development
+SQLCipher, notifications with exact alarms and background tasks all need native code that Expo Go
+does not contain. The app runs only in an EAS development
 build (`expo-dev-client`): `eas build --profile development --platform android|ios`, then
 `npx expo start --dev-client`. Rebuild after adding a native library or changing app config. Never
 write a fallback path "for Expo Go".
@@ -107,13 +104,12 @@ mobile/
     ├── app/                      expo-router routes only: each file renders a feature screen
     │   ├── _layout.tsx           providers, ErrorBoundary (with the call button), root Stack
     │   ├── emergency.tsx         always reachable (see Routing)
-    │   ├── (auth)/               sign-in, shown while signed out
     │   └── (main)/               _layout.tsx runs the migration gate and the one data provider;
     │                             onboarding.tsx until setup is done, then (tabs)/ (JavaScript Tabs)
     ├── core/
     │   ├── db/                   database client factory, shared tables, migration gate
     │   ├── i18n/                 ar.json (template), en.json, init, direction, format.ts
-    │   ├── network/              ApiClient, ApiFailure, SyncEngine
+    │   ├── network/              ApiClient, ApiFailure, SessionManager, SyncEngine
     │   ├── theme/                tokens, ThemeProvider, useTokens, contrast (see heartbp-ui-design)
     │   ├── ui/                   shared primitives: Screen, PrimaryButton, StatusMessage
     │   └── providers.tsx         services context, QueryClient, i18n, theme, session
@@ -123,8 +119,7 @@ mobile/
         └── ui/                   screens, components, hooks
 ```
 
-Features: `home`, `onboarding`, `medications`, `readings`, `history`, `sharing`, `emergency`,
-`education`.
+Features: `onboarding`, `medications` (also Today), `readings`, `history`, `emergency`, `account`.
 A feature imports another feature only through its `domain/` types or a hook it exports from
 `ui/`. Nothing imports another feature's `data/`.
 
@@ -141,11 +136,11 @@ A feature imports another feature only through its `domain/` types or a hook it 
 | Need | Tool |
 |---|---|
 | Patient data, read from the local copy of the server's data (readings, doses, schedules, targets, symptoms, contacts) | Drizzle on expo-sqlite; repositories expose queries, hooks wrap them in `useLiveQuery` |
-| Online-only server reads (education articles, doctor search, sharing status) | TanStack Query hooks, one `queryKeys` factory |
-| App-wide state (session, locale, onboarding done) | one React context each, in `core/providers.tsx` |
+| Online-only server reads (none yet) | TanStack Query hooks, one `queryKeys` factory |
+| App-wide state (locale, onboarding done, device reset) | one React context each, in `core/providers.tsx` |
 | Screen state | `useState` / `useReducer` in the screen |
 | Small settings (locale choice, reminder notice dismissed) | `expo-sqlite/kv-store` |
-| Auth tokens, database key | `expo-secure-store`, nothing else |
+| Device account (secret, patient ID, tokens), database key | `expo-secure-store`, nothing else |
 
 - Screens never call `fetch`, never touch the database client and never format clinical values
   themselves. They call a feature hook (`useRecordReading()`), which calls the repository. Query
@@ -157,8 +152,8 @@ A feature imports another feature only through its `domain/` types or a hook it 
 - TanStack Query is never used for patient-created data. Its cache is not the source of truth and is
   not persisted. Wire `focusManager` to `AppState` and `onlineManager` to expo-network's
   `addNetworkStateListener`.
-- SecureStore holds the access and refresh tokens and the database key, nothing else. User and profile objects go in
-  SQLite: some iOS releases reject SecureStore values above about 2 KB.
+- SecureStore holds the device account and the database key, nothing else. User and profile objects
+  go in SQLite: some iOS releases reject SecureStore values above about 2 KB.
 
 ## Data, sync and offline
 
@@ -190,14 +185,38 @@ data.
    projected the same dose under different IDs converge on the server's row.
 5. **Reminders are always scheduled from the local copy**, never fetched at reminder time, and the
    rolling window is refilled after every pull.
-6. **Sign-out** deletes the local database file, its SecureStore key and the outbox, so nothing of the
-   patient stays on the device. Account deletion does the same after the server confirms.
+6. **Delete my data** deletes the local database file, its SecureStore key and the outbox, so nothing
+   of the patient stays on the device (see Device account).
 
 Why a local copy at all, and not just a cache (Qistak persists its TanStack Query cache): the patient
 must see and act on doses and reminders while offline for days, and the emergency flow cannot wait for
 the network, so the copy needs real tables, queries and migrations.
 
 Code shapes are in the state-and-data reference.
+
+## Device account (decided 2026-12-02)
+
+There is no sign-in, no sign-out and no `(auth)` route group (heartbp-conventions, Device account).
+
+- `SessionManager` (`core/network/session.ts`) keeps `{secret, patientId, tokens}` in one SecureStore
+  item, `heartbp.deviceAccount` (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`). On first open it creates the
+  secret with expo-crypto `getRandomBytes(32)` (base64url) and stores it before any request.
+- The app works offline from the first open: local data and the outbox work at once, and the device
+  registers on the first sync push once the network is there.
+- The first request that needs the server calls `POST /v1/auth/device/register`. Register, session and
+  refresh share one pending promise, so concurrent requests make one call. A lost register response is
+  answered by registering again with the same secret, which the server treats as the same patient.
+- A 401 or 403 from `POST /v1/auth/refresh` clears the tokens and calls `POST /v1/auth/device/session`.
+  If that also fails (`device_unknown`), local data is kept and sync stays in its error state and
+  retries. Nothing is wiped.
+- A generation counter makes a response that arrives after a reset unable to bring the account back.
+  Store writes run in order.
+- "Delete my data" (Account): calls `DELETE /v1/me` only if the device has registered (otherwise it is
+  local only and works offline), then `resetDevice` forgets the account, unregisters the background
+  task, cancels notifications, deletes report files, the database and its key (the outbox goes with
+  it) and the onboarding flag. The next use starts a new account.
+- Installs from the phone sign-in era (SecureStore key `heartbp.session`) have their local database and
+  onboarding flag wiped once on open, then that key is deleted (`core/retire-phone-sign-in.ts`).
 
 ## Readings, targets and the crisis path (decided 2026-11-28)
 
@@ -247,12 +266,12 @@ Code shapes are in the state-and-data reference.
 
 ## Onboarding (decided 2026-11-29)
 
-- After sign-in, `(main)/_layout.tsx` shows `onboarding` under `Stack.Protected guard={!done}` and
+- `(main)/_layout.tsx` shows `onboarding` under `Stack.Protected guard={!done}` and
   `(tabs)` under `guard={done}`. Onboarding sits inside `(main)` so it shares the one migration gate
   and `DataServicesProvider`. Other `(main)` routes stay registered and reachable.
 - "Onboarding done" is its own context (`core/onboarding.tsx`), kept in kv-store and cleared by
-  `endSession`: contacts belong to the account, so the next patient on the phone sets up their own.
-  Language and the emergency number belong to the device and stay.
+  `resetDevice` ("Delete my data"): contacts belong to the account, so the next account on the phone
+  sets up its own. Language and the emergency number belong to the device and stay.
 - Steps: welcome (start or skip all), the emergency number, emergency contacts and location, then
   reminders (platform rule 3). Each reuses its normal screen with an `onContinue`/`onDone` prop
   that adds a secondary Continue, so each screen keeps one primary action. Every step can be
@@ -277,7 +296,7 @@ Code shapes are in the state-and-data reference.
   (pure, every text value through `escapeHtml`, `lang` and `dir` from the app language, the Arabic
   Noto Sans files embedded as `data:` fonts because the Android web view prints with no base URL),
   and `data/report-file.ts` prints, shares and deletes. The PDF lives only in `cache/reports` and is
-  deleted when the share sheet closes, before the next report and at sign-out. An empty period makes
+  deleted when the share sheet closes, before the next report and on "Delete my data". An empty period makes
   no PDF. Readings show the same status as in the app; a guideline range is always named with its
   organisation, and no target set is stated (heartbp-clinical-safety §5).
 
@@ -285,12 +304,13 @@ Code shapes are in the state-and-data reference.
 
 - expo-router with `typedRoutes` (on in the SDK 58 template). Navigate with typed `Link` and
   `router.push`, never with string-built paths.
-- Auth and onboarding guards use `<Stack.Protected guard={…}>`.
+- The root Stack always shows `(main)` and `emergency`; there is no auth guard. The onboarding guard
+  inside `(main)` uses `<Stack.Protected guard={…}>`.
 - **The emergency route is never blocked** (heartbp-clinical-safety §4):
   - `/emergency` is a `Stack.Screen` in the root layout, **outside every `Stack.Protected` block**.
     Expo Router includes every route unless a Protected block excludes it.
-  - The root layout renders its Stack immediately. It does not wait for migrations, fonts, the session
-    or sync. The migration gate (`useMigrations`) runs in the `(main)` layout.
+  - The root layout renders its Stack immediately. It does not wait for migrations, fonts, the device
+    account or sync. The migration gate (`useMigrations`) runs in the `(main)` layout.
   - The emergency screen reads emergency contacts best-effort. If the database is not ready or fails,
     it still shows the call button, and "Alert my contacts" opens an empty SMS composer.
   - The root `ErrorBoundary` and the migration-failure screen show a localized message, a retry button
@@ -315,8 +335,7 @@ Code shapes are in the state-and-data reference.
   is decided then, if Hermes lacks it (heartbp-conventions).
 - **Language:** the device language if it is Arabic or English (from `expo-localization`
   `getLocales()`), otherwise Arabic. A choice made in settings is stored in kv-store and wins
-  (`core/i18n/language-setting.ts`, read by `startupLanguage` when i18n starts). The switch is on the
-  sign-in screen and in Account. `chooseLanguage` stores the choice and calls `applyLayoutDirection`,
+  (`core/i18n/language-setting.ts`, read by `startupLanguage` when i18n starts). The switch is in Account. `chooseLanguage` stores the choice and calls `applyLayoutDirection`,
   which sets `forceRTL` before it reloads, so the restarted app needs no second reload. Reminder
   signatures include the wording, so a language change redoes reminders already scheduled.
 - **Direction uses React Native's native RTL**, configured by the expo-localization plugin:
@@ -342,7 +361,7 @@ Code shapes are in the state-and-data reference.
   `format.ts` also maps any Arabic-Indic digits to Western. Times are 12-hour (ص/م in Arabic, AM/PM in
   English). Unit tests assert the digits and markers, and that no translation holds Arabic-Indic
   digits. A time with its marker follows the paragraph direction; it is not forced LTR.
-- LTR fragments inside Arabic text (phone numbers, codes, `120/80`) are wrapped in Unicode isolates
+- LTR fragments inside Arabic text (phone numbers, `120/80`) are wrapped in Unicode isolates
   (U+2066 … U+2069) by one helper, `isolateLtr()`. Blood pressure values and charts render in an LTR
   `View` (`style={{ direction: 'ltr' }}`).
 
@@ -353,10 +372,7 @@ Code shapes are in the state-and-data reference.
   `bestEffort` with a visible notice when it is not. One repeating trigger per dose time (details and
   limit math in the platform reference). Reconcile from SQLite on start, on return to foreground and
   after a timezone change; a background task also refreshes it, best-effort.
-- **Health data:** one `HealthStore` adapter over @kingstinct/react-native-healthkit (iOS) and
-  react-native-health-connect (Android). Imported readings pass the same entry validation as manual ones.
-- **Bluetooth:** one `BloodPressureCuff` adapter over react-native-ble-manager. Blood Pressure Service
-  `0x1810`, measurement `0x2A35` by indication.
+- **Readings** are entered by hand only.
 - **Location and calling:** location only during an active emergency. The dialer opens with React
   Native's built-in `Linking.openURL('tel:…')`, which needs no package.
 
@@ -371,7 +387,7 @@ leaves the rest of the app working. Full details, config and evidence are in the
 | repositories and sync | Jest with `drizzle-orm/better-sqlite3` on `':memory:'` | The same schema and migrations as the app. No database mocks. The API side uses a hand-written fake `ApiClient`. |
 | data-changing migrations | Jest with better-sqlite3 | Apply the migrations before the new one, insert rows, apply the new one, check the rows. |
 | hooks and screens | React Native Testing Library through `test/render-app.tsx` | Providers, a fresh QueryClient, i18n in Arabic, the in-memory database. Also rendered in English. |
-| flows | manual on a development build until the end-to-end tool is chosen at release | Medication reminder, reading entry (manual and fake cuff), emergency flow. |
+| flows | manual on a development build until the end-to-end tool is chosen at release | Medication reminder, reading entry, emergency flow. |
 
 - The jest-expo preset stubs the native SQLite module, which is why repository tests use better-sqlite3.
   Repositories take the Drizzle database as a constructor argument typed for the synchronous SQLite

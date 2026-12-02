@@ -20,9 +20,7 @@ export default defineRailway((ctx, project) => {
     env: {
       RAILPACK_GO_BIN: 'api',
       DATABASE_URL: db.env.DATABASE_URL,
-      APP_ENV: 'development',
-      OTP_SENDER: 'console',
-      OTP_HMAC_KEY: preserve(),
+      AUTH_HMAC_KEY: preserve(),
     },
   });
 

@@ -2,16 +2,15 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/riverqueue/river"
 
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/db/dbgen"
@@ -23,9 +22,7 @@ const (
 )
 
 var (
-	ErrCodeInvalid    = errors.New("code invalid")
-	ErrCodeExpired    = errors.New("code expired")
-	ErrCodeLocked     = errors.New("code locked")
+	ErrDeviceUnknown  = errors.New("device unknown")
 	ErrRefreshInvalid = errors.New("refresh token invalid")
 	ErrUnauthorized   = errors.New("access token invalid")
 )
@@ -50,137 +47,103 @@ type Principal struct {
 type Service struct {
 	pool   *pgxpool.Pool
 	q      *dbgen.Queries
-	jobs   *river.Client[pgx.Tx]
 	limits config.AuthLimits
 	key    []byte
 	now    func() time.Time
-	logger *slog.Logger
 }
 
-func NewService(pool *pgxpool.Pool, jobs *river.Client[pgx.Tx], limits config.AuthLimits, key []byte, now func() time.Time, logger *slog.Logger) *Service {
-	return &Service{pool: pool, q: dbgen.New(pool), jobs: jobs, limits: limits, key: key, now: now, logger: logger}
+func NewService(pool *pgxpool.Pool, limits config.AuthLimits, key []byte, now func() time.Time) *Service {
+	return &Service{pool: pool, q: dbgen.New(pool), limits: limits, key: key, now: now}
 }
 
-// The response is the same whether or not the number belongs to a patient.
-func (s *Service) RequestCode(ctx context.Context, phone, ip string) (time.Duration, error) {
-	now := s.now()
-	ipKey, phoneKey := ipHash(s.key, rateLimitAddress(ip)), phoneHash(s.key, phone)
+type attemptKind string
+
+const (
+	attemptRegister attemptKind = "register"
+	attemptSession  attemptKind = "session"
+)
+
+// Register is idempotent per secret: a phone that lost the response gets its account back by asking again.
+func (s *Service) Register(ctx context.Context, secret []byte, ip string) (Session, error) {
+	if err := s.admit(ctx, attemptRegister, s.limits.RegisterIPMaxRequests, ip); err != nil {
+		return Session{}, err
+	}
+	return s.signIn(ctx, func(q *dbgen.Queries) (uuid.UUID, error) {
+		id, err := q.UpsertDevicePatient(ctx, dbgen.UpsertDevicePatientParams{ID: uuid.NewV7(), DeviceSecretHash: deviceSecretHash(s.key, secret)})
+		if err != nil {
+			return uuid.UUID{}, fmt.Errorf("upsert patient: %w", err)
+		}
+		return id, nil
+	})
+}
+
+// An unknown account and a wrong secret are the same error, so neither can be told apart.
+func (s *Service) StartSession(ctx context.Context, patientID uuid.UUID, secret []byte, ip string) (Session, error) {
+	if err := s.admit(ctx, attemptSession, s.limits.SessionIPMaxRequests, ip); err != nil {
+		return Session{}, err
+	}
+	return s.signIn(ctx, func(q *dbgen.Queries) (uuid.UUID, error) {
+		stored, err := q.GetDeviceSecretHash(ctx, patientID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return uuid.UUID{}, ErrDeviceUnknown
+		}
+		if err != nil {
+			return uuid.UUID{}, fmt.Errorf("load device secret: %w", err)
+		}
+		if !hmac.Equal(stored, deviceSecretHash(s.key, secret)) {
+			return uuid.UUID{}, ErrDeviceUnknown
+		}
+		return patientID, nil
+	})
+}
+
+func (s *Service) signIn(ctx context.Context, patient func(*dbgen.Queries) (uuid.UUID, error)) (Session, error) {
+	now := s.now().UTC().Truncate(time.Microsecond)
+	var session Session
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		// One lock keeps every count exact; the timeout stops a burst from holding every pooled connection.
-		if err := q.SetCodeRequestLockTimeout(ctx); err != nil {
-			return fmt.Errorf("set lock timeout: %w", err)
-		}
-		if err := q.LockCodeRequests(ctx); err != nil {
-			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == lockNotAvailable {
-				return &RateLimitedError{RetryAfter: busyRetryAfter}
-			}
-			return fmt.Errorf("lock code requests: %w", err)
-		}
-		history, err := s.history(ctx, q, phoneKey, ipKey, now)
+		patientID, err := patient(q)
 		if err != nil {
 			return err
 		}
-		if wait := waitBeforeRequest(history, now, s.limits); wait > 0 {
-			return &RateLimitedError{RetryAfter: wait}
+		familyID := uuid.NewV7()
+		if err := q.InsertTokenFamily(ctx, dbgen.InsertTokenFamilyParams{ID: familyID, PatientID: patientID}); err != nil {
+			return fmt.Errorf("insert token family: %w", err)
 		}
-		sent, err := q.CountChallengesSince(ctx, now.Add(-s.limits.SendCapWindow))
+		session, err = s.issue(ctx, q, patientID, familyID, now)
+		return err
+	})
+	return session, err
+}
+
+// The attempt commits on its own, so a wrong secret still counts against the limit.
+func (s *Service) admit(ctx context.Context, kind attemptKind, limit int, ip string) error {
+	now := s.now()
+	key := ipHash(s.key, rateLimitAddress(ip))
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		// One lock keeps every count exact; the timeout stops a burst from holding every pooled connection.
+		if err := q.SetAuthAttemptLockTimeout(ctx); err != nil {
+			return fmt.Errorf("set lock timeout: %w", err)
+		}
+		if err := q.LockAuthAttempts(ctx); err != nil {
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == lockNotAvailable {
+				return &RateLimitedError{RetryAfter: busyRetryAfter}
+			}
+			return fmt.Errorf("lock auth attempts: %w", err)
+		}
+		count, err := q.CountAuthAttemptsSince(ctx, dbgen.CountAuthAttemptsSinceParams{Kind: string(kind), IpHash: key, CreatedAt: now.Add(-s.limits.IPWindow)})
 		if err != nil {
-			return fmt.Errorf("count recent sends: %w", err)
+			return fmt.Errorf("count attempts: %w", err)
 		}
-		if sent >= int64(s.limits.SendsPerHour) {
-			s.logger.WarnContext(ctx, "code send cap reached", "sends_last_hour", sent, "cap", s.limits.SendsPerHour)
-			return nil
+		if count >= int64(limit) {
+			return &RateLimitedError{RetryAfter: s.limits.IPWindow}
 		}
-		id := uuid.NewV7()
-		if err := q.InsertChallenge(ctx, dbgen.InsertChallengeParams{ID: id, PhoneE164: &phone, PhoneHash: phoneKey, IpHash: ipKey, CreatedAt: now}); err != nil {
-			return fmt.Errorf("insert challenge: %w", err)
-		}
-		if _, err := s.jobs.InsertTx(ctx, tx, SendCodeArgs{ChallengeID: id}, &river.InsertOpts{MaxAttempts: sendCodeMaxAttempts}); err != nil {
-			return fmt.Errorf("enqueue code: %w", err)
+		if err := q.InsertAuthAttempt(ctx, dbgen.InsertAuthAttemptParams{Kind: string(kind), IpHash: key, CreatedAt: now}); err != nil {
+			return fmt.Errorf("insert attempt: %w", err)
 		}
 		return nil
 	})
-	if err != nil {
-		return 0, err
-	}
-	return s.limits.ResendCooldown, nil
-}
-
-func (s *Service) history(ctx context.Context, q *dbgen.Queries, phoneKey, ipKey []byte, now time.Time) (requestHistory, error) {
-	var h requestHistory
-	var err error
-	if h.PhoneCount, err = q.CountChallengesByPhoneSince(ctx, dbgen.CountChallengesByPhoneSinceParams{PhoneHash: phoneKey, CreatedAt: now.Add(-s.limits.PhoneWindow)}); err != nil {
-		return h, fmt.Errorf("count phone requests: %w", err)
-	}
-	if h.IPCount, err = q.CountChallengesByIPSince(ctx, dbgen.CountChallengesByIPSinceParams{IpHash: ipKey, CreatedAt: now.Add(-s.limits.IPWindow)}); err != nil {
-		return h, fmt.Errorf("count ip requests: %w", err)
-	}
-	last, err := q.LatestChallengeCreatedAt(ctx, phoneKey)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-	case err != nil:
-		return h, fmt.Errorf("latest challenge: %w", err)
-	default:
-		h.LastForPhone = &last
-	}
-	return h, nil
-}
-
-func (s *Service) VerifyCode(ctx context.Context, phone, code string) (Session, error) {
-	now := s.now().UTC().Truncate(time.Microsecond)
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return Session{}, fmt.Errorf("begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	q := s.q.WithTx(tx)
-
-	challenge, err := q.LatestOpenChallengeForUpdate(ctx, phoneHash(s.key, phone))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Session{}, ErrCodeExpired
-	}
-	if err != nil {
-		return Session{}, fmt.Errorf("load challenge: %w", err)
-	}
-	if challenge.ExpiresAt == nil || !now.Before(*challenge.ExpiresAt) {
-		return Session{}, ErrCodeExpired
-	}
-	if int(challenge.Attempts) >= s.limits.CodeMaxAttempts {
-		return Session{}, ErrCodeLocked
-	}
-	if !codeMatches(s.key, challenge.ID, code, challenge.CodeHmac) {
-		if err := q.IncrementChallengeAttempts(ctx, challenge.ID); err != nil {
-			return Session{}, fmt.Errorf("count attempt: %w", err)
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return Session{}, fmt.Errorf("commit attempt: %w", err)
-		}
-		if int(challenge.Attempts)+1 >= s.limits.CodeMaxAttempts {
-			return Session{}, ErrCodeLocked
-		}
-		return Session{}, ErrCodeInvalid
-	}
-
-	if err := q.ConsumeChallenge(ctx, dbgen.ConsumeChallengeParams{ID: challenge.ID, ConsumedAt: &now}); err != nil {
-		return Session{}, fmt.Errorf("consume challenge: %w", err)
-	}
-	patientID, err := q.UpsertPatient(ctx, dbgen.UpsertPatientParams{ID: uuid.NewV7(), PhoneE164: phone})
-	if err != nil {
-		return Session{}, fmt.Errorf("upsert patient: %w", err)
-	}
-	familyID := uuid.NewV7()
-	if err := q.InsertTokenFamily(ctx, dbgen.InsertTokenFamilyParams{ID: familyID, PatientID: patientID}); err != nil {
-		return Session{}, fmt.Errorf("insert token family: %w", err)
-	}
-	session, err := s.issue(ctx, q, patientID, familyID, now)
-	if err != nil {
-		return Session{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return Session{}, fmt.Errorf("commit sign-in: %w", err)
-	}
-	return session, nil
 }
 
 // A refresh token works once. Presenting a used one outside the grace window means it was copied, so
@@ -273,23 +236,12 @@ func (s *Service) Logout(ctx context.Context, p Principal) error {
 	})
 }
 
-// Deleting the patient cascades to tokens and patient data; challenges keep only their hashes for the rate limits.
+// Deleting the patient cascades to the device secret, the tokens and all patient data.
 func (s *Service) DeleteAccount(ctx context.Context, p Principal) error {
-	now := s.now()
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		phone, err := q.GetPatientPhone(ctx, p.PatientID)
-		if err != nil {
-			return fmt.Errorf("load patient: %w", err)
-		}
-		if err := q.ScrubChallenges(ctx, dbgen.ScrubChallengesParams{PhoneHash: phoneHash(s.key, phone), ConsumedAt: &now}); err != nil {
-			return fmt.Errorf("scrub challenges: %w", err)
-		}
-		if err := q.DeletePatient(ctx, p.PatientID); err != nil {
-			return fmt.Errorf("delete patient: %w", err)
-		}
-		return nil
-	})
+	if err := s.q.DeletePatient(ctx, p.PatientID); err != nil {
+		return fmt.Errorf("delete patient: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) Authenticate(ctx context.Context, accessToken string) (Principal, error) {

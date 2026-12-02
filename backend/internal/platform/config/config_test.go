@@ -9,18 +9,15 @@ import (
 const secret = "s3cr3t-value"
 
 var keys = []string{
-	"PORT", "DATABASE_URL", "APP_ENV", "OTP_HMAC_KEY", "OTP_SENDER",
-	"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_LANGUAGE",
-	"RAILWAY_ENVIRONMENT_ID", "AUTH_IP_MAX_REQUESTS",
+	"PORT", "DATABASE_URL", "AUTH_HMAC_KEY", "RAILWAY_ENVIRONMENT_ID",
+	"AUTH_REGISTER_IP_MAX_REQUESTS", "AUTH_SESSION_IP_MAX_REQUESTS",
 }
 
 func validEnv() map[string]string {
 	return map[string]string{
-		"PORT":         "8080",
-		"DATABASE_URL": "postgres://heartbp:" + secret + "@localhost:5432/heartbp",
-		"APP_ENV":      "development",
-		"OTP_HMAC_KEY": strings.Repeat("ab", 32),
-		"OTP_SENDER":   "console",
+		"PORT":          "8080",
+		"DATABASE_URL":  "postgres://heartbp:" + secret + "@localhost:5432/heartbp",
+		"AUTH_HMAC_KEY": strings.Repeat("ab", 32),
 	}
 }
 
@@ -45,87 +42,60 @@ func setEnv(t *testing.T, env map[string]string) {
 }
 
 func TestLoad(t *testing.T) {
-	whatsapp := with(map[string]string{
-		"APP_ENV":                    "production",
-		"OTP_SENDER":                 "whatsapp",
-		"WHATSAPP_ACCESS_TOKEN":      secret,
-		"WHATSAPP_PHONE_NUMBER_ID":   "1234567890",
-		"WHATSAPP_TEMPLATE_NAME":     "verification_code",
-		"WHATSAPP_TEMPLATE_LANGUAGE": "ar",
-	})
-
 	tests := []struct {
 		name     string
 		env      map[string]string
 		wantErrs []string
 	}{
-		{name: "development with the console sender", env: validEnv()},
-		{name: "production with the WhatsApp sender", env: whatsapp},
+		{name: "all required variables", env: validEnv()},
 		{
 			name: "nothing set",
 			env:  map[string]string{},
 			wantErrs: []string{
 				"missing required environment variable PORT",
 				"missing required environment variable DATABASE_URL",
-				"missing required environment variable APP_ENV",
-				"missing required environment variable OTP_HMAC_KEY",
-				"missing required environment variable OTP_SENDER",
+				"missing required environment variable AUTH_HMAC_KEY",
 			},
-		},
-		{
-			name:     "console sender outside development",
-			env:      with(map[string]string{"APP_ENV": "production"}),
-			wantErrs: []string{"OTP_SENDER=console is allowed only when APP_ENV=development"},
-		},
-		{
-			name:     "console sender in staging",
-			env:      with(map[string]string{"APP_ENV": "staging"}),
-			wantErrs: []string{"OTP_SENDER=console is allowed only when APP_ENV=development"},
-		},
-		{
-			name: "WhatsApp sender without its settings",
-			env:  with(map[string]string{"OTP_SENDER": "whatsapp"}),
-			wantErrs: []string{
-				"missing required environment variable WHATSAPP_ACCESS_TOKEN",
-				"missing required environment variable WHATSAPP_PHONE_NUMBER_ID",
-				"missing required environment variable WHATSAPP_TEMPLATE_NAME",
-				"missing required environment variable WHATSAPP_TEMPLATE_LANGUAGE",
-			},
-		},
-		{
-			name:     "unknown sender",
-			env:      with(map[string]string{"OTP_SENDER": "sms"}),
-			wantErrs: []string{"OTP_SENDER must be whatsapp or console"},
-		},
-		{
-			name:     "unknown environment",
-			env:      with(map[string]string{"APP_ENV": "prod"}),
-			wantErrs: []string{"APP_ENV must be development, staging or production"},
 		},
 		{
 			name:     "short HMAC key",
-			env:      with(map[string]string{"OTP_HMAC_KEY": "abcd"}),
-			wantErrs: []string{"OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"},
+			env:      with(map[string]string{"AUTH_HMAC_KEY": "abcd"}),
+			wantErrs: []string{"AUTH_HMAC_KEY must be at least 32 bytes, hex-encoded"},
 		},
 		{
 			name:     "HMAC key that is not hex",
-			env:      with(map[string]string{"OTP_HMAC_KEY": secret + strings.Repeat("z", 64)}),
-			wantErrs: []string{"OTP_HMAC_KEY must be at least 32 bytes, hex-encoded"},
+			env:      with(map[string]string{"AUTH_HMAC_KEY": secret + strings.Repeat("z", 64)}),
+			wantErrs: []string{"AUTH_HMAC_KEY must be at least 32 bytes, hex-encoded"},
 		},
 		{
-			name:     "IP limit not a number",
-			env:      with(map[string]string{"AUTH_IP_MAX_REQUESTS": secret}),
-			wantErrs: []string{"AUTH_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+			name:     "register IP limit not a number",
+			env:      with(map[string]string{"AUTH_REGISTER_IP_MAX_REQUESTS": secret}),
+			wantErrs: []string{"AUTH_REGISTER_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
 		},
 		{
-			name:     "IP limit of zero",
-			env:      with(map[string]string{"AUTH_IP_MAX_REQUESTS": "0"}),
-			wantErrs: []string{"AUTH_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+			name:     "register IP limit of zero",
+			env:      with(map[string]string{"AUTH_REGISTER_IP_MAX_REQUESTS": "0"}),
+			wantErrs: []string{"AUTH_REGISTER_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
 		},
 		{
-			name:     "IP limit set but empty",
-			env:      with(map[string]string{"AUTH_IP_MAX_REQUESTS": ""}),
-			wantErrs: []string{"AUTH_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+			name:     "register IP limit set but empty",
+			env:      with(map[string]string{"AUTH_REGISTER_IP_MAX_REQUESTS": ""}),
+			wantErrs: []string{"AUTH_REGISTER_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+		},
+		{
+			name:     "session IP limit not a number",
+			env:      with(map[string]string{"AUTH_SESSION_IP_MAX_REQUESTS": secret}),
+			wantErrs: []string{"AUTH_SESSION_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+		},
+		{
+			name:     "session IP limit of zero",
+			env:      with(map[string]string{"AUTH_SESSION_IP_MAX_REQUESTS": "0"}),
+			wantErrs: []string{"AUTH_SESSION_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
+		},
+		{
+			name:     "session IP limit set but empty",
+			env:      with(map[string]string{"AUTH_SESSION_IP_MAX_REQUESTS": ""}),
+			wantErrs: []string{"AUTH_SESSION_IP_MAX_REQUESTS must be a whole number from 1 to 100000"},
 		},
 		{
 			name:     "port not a number",
@@ -153,7 +123,7 @@ func TestLoad(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Load() error = %v", err)
 				}
-				if cfg.Database == nil || len(cfg.OTPKey) != 32 || cfg.Auth != DefaultAuthLimits() || cfg.Sync != DefaultSyncLimits() {
+				if cfg.Database == nil || len(cfg.AuthKey) != 32 || cfg.Auth != DefaultAuthLimits() || cfg.Sync != DefaultSyncLimits() {
 					t.Fatalf("Load() = %+v", cfg)
 				}
 				return
@@ -199,12 +169,12 @@ func TestClientIPHeader(t *testing.T) {
 
 func TestIPMaxRequests(t *testing.T) {
 	tests := []struct {
-		name string
-		env  map[string]string
-		want int
+		name                   string
+		env                    map[string]string
+		wantRegister, wantSess int
 	}{
-		{name: "unset keeps the default", env: validEnv(), want: 200},
-		{name: "set overrides it", env: with(map[string]string{"AUTH_IP_MAX_REQUESTS": "3"}), want: 3},
+		{name: "unset keeps the defaults", env: validEnv(), wantRegister: 200, wantSess: 200},
+		{name: "each overrides its own limit", env: with(map[string]string{"AUTH_REGISTER_IP_MAX_REQUESTS": "3", "AUTH_SESSION_IP_MAX_REQUESTS": "4"}), wantRegister: 3, wantSess: 4},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -214,8 +184,8 @@ func TestIPMaxRequests(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Load() error = %v", err)
 			}
-			if cfg.Auth.IPMaxRequests != tc.want {
-				t.Errorf("IPMaxRequests = %d, want %d", cfg.Auth.IPMaxRequests, tc.want)
+			if cfg.Auth.RegisterIPMaxRequests != tc.wantRegister || cfg.Auth.SessionIPMaxRequests != tc.wantSess {
+				t.Errorf("limits = %d, %d; want %d, %d", cfg.Auth.RegisterIPMaxRequests, cfg.Auth.SessionIPMaxRequests, tc.wantRegister, tc.wantSess)
 			}
 		})
 	}

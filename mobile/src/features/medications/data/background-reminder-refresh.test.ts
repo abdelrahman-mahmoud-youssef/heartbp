@@ -44,7 +44,6 @@ async function setup(change: Partial<BackgroundRefreshDeps> = {}) {
   const close = jest.fn();
   const openDatabase = jest.fn(async () => ({ db, close }));
   const deps: BackgroundRefreshDeps = {
-    isSignedIn: async () => true,
     liveScheduler: () => null,
     openDatabase,
     isMigrated: () => true,
@@ -94,15 +93,6 @@ test('a background run removes the reminders of a stopped medication', async () 
   expect(fakeNotifications.scheduled.size).toBe(0);
 });
 
-test('signed out, nothing is opened or scheduled', async () => {
-  const { deps, openDatabase } = await setup({ isSignedIn: async () => false });
-
-  await expect(refreshRemindersInBackground(deps)).resolves.toBe('signedOut');
-
-  expect(openDatabase).not.toHaveBeenCalled();
-  expect(fakeNotifications.calls.scheduled).toEqual([]);
-});
-
 test('with no database key on the device, nothing is scheduled', async () => {
   const { deps } = await setup({ openDatabase: async () => null });
 
@@ -140,15 +130,6 @@ test('with the app in memory, the run reuses its scheduler and opens no connecti
 
   expect(live.sync).toHaveBeenCalledTimes(1);
   expect(openDatabase).not.toHaveBeenCalled();
-});
-
-test('signed out, even a live scheduler is left alone', async () => {
-  const live = { sync: jest.fn() };
-  const { deps } = await setup({ isSignedIn: async () => false, liveScheduler: () => live });
-
-  await expect(refreshRemindersInBackground(deps)).resolves.toBe('signedOut');
-
-  expect(live.sync).not.toHaveBeenCalled();
 });
 
 test('a background run keeps the daily measuring reminder in the plan', async () => {

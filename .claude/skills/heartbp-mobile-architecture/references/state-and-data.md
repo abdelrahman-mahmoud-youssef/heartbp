@@ -32,8 +32,7 @@ export const readings = sqliteTable('readings', {
   pulseBpm: integer('pulse_bpm'),
   measuredAt: integer('measured_at', { mode: 'timestamp_ms' }).notNull(),
   utcOffsetMinutes: integer('utc_offset_minutes').notNull(),
-  source: text('source', { enum: ['manual', 'cuff', 'healthKit', 'healthConnect'] }).notNull(),
-  deviceStatus: text('device_status'),
+  source: text('source', { enum: readingSources }).notNull(),
 });
 
 export const syncOutbox = sqliteTable('sync_outbox', {
@@ -212,7 +211,7 @@ The rules are in heartbp-conventions (Data architecture); this is the device sid
   | Response | Action |
   |---|---|
   | 2xx | apply as above |
-  | 401 | refresh the session once and retry. If that fails, stop and ask the patient to sign in |
+  | 401 | `SessionManager` renews the session once and retries (see below). If that fails, the run ends in its error state and retries later |
   | 429, 5xx, timeout, no network | stop the run and retry later with backoff |
   | other 4xx on push | set `failed_code` on the outbox rows, keep them, and show them on the sync status screen |
 
@@ -221,11 +220,13 @@ The rules are in heartbp-conventions (Data architecture); this is the device sid
 - One class with one `run(): Promise<void>`, guarded so only one run is active. `kick()` starts a run if
   none is active, or asks the active run to go once more. No background fetch task until a measured need
   exists.
-- A refresh failure caused by the network is not a sign-out. Only a 401 or 403 from the refresh call
-  ends the session. (KeepComing's refresh cleared the session on any error, network failures included;
-  that is not reused.)
-- **Sign-out** closes the database, deletes the database file (`deleteDatabaseSync`) and its key from
-  SecureStore, and deletes the tokens. The outbox lives in the same file, so it goes with it.
+- A refresh failure caused by the network changes nothing. Only a 401 or 403 from the refresh call
+  clears the tokens, and the device secret then gets a new session (`POST /v1/auth/device/session`).
+  If that fails too, local data is kept and the run retries later; nothing is wiped. (KeepComing's
+  refresh cleared the session on any error, network failures included; that is not reused.)
+- **Delete my data** closes the database, deletes the database file (`deleteDatabaseSync`) and its key
+  from SecureStore, and deletes the device account. The outbox lives in the same file, so it goes with
+  it.
 
 ## API client
 
@@ -236,14 +237,15 @@ the sync engine through the idempotency key, never by the client. The code is
 
 ```ts
 const client = new ApiClient(apiBaseUrl(), currentLanguage);
-const article = await client.request('GET', `/v1/articles/${id}`, decodeArticle, { signal });
+const session = new SessionManager(client, new SecureAccountStore());
+const page = await session.request('GET', `/v1/sync/pull?since=${since}`, decodePullPage);
 ```
 
 - `request(method, path, decode, { body, signal })`. Pass TanStack Query's `signal`, so unmounting or
   `cancelQueries` aborts the fetch and any pending retry.
 - Headers: `Accept: application/json`, `Accept-Language` from the current language, and
-  `Content-Type: application/json` only when there is a body. Authorization is added when
-  authentication is decided.
+  `Content-Type: application/json` only when there is a body. `SessionManager.request` passes the
+  access token, which the client sends as `Authorization: Bearer`.
 - The base URL comes from `extra.apiBaseUrl`, set and validated in `app.config.ts`
   (`resolveApiBaseUrl`): EAS builds require `HEARTBP_API_BASE_URL` with https; local runs default to
   `http://localhost:8080`. The EAS `development` and `preview` environments set it to the staging API;
@@ -259,8 +261,9 @@ code `unknown`, which the sync engine treats as a 5xx and retries later.
 - Each DTO has a hand-written `decode` function that checks the shape and throws
   `new ApiFormatError(path)`. The message names the endpoint only, never the payload, so raw health
   data never reaches a log. This is the one validation point for server data.
-- Single-flight token refresh: concurrent 401s share one pending refresh promise
-  (`pendingRefresh ??= refresh()`, cleared when it settles), and the refresh call has its own timeout.
+- Single-flight session calls: register, session and refresh share one pending promise in
+  `SessionManager` (`once()`, cleared when it settles), so concurrent 401s or first requests make one
+  call.
 
 ## Test harness
 

@@ -9,7 +9,7 @@ import { newId } from '@/core/db/ids';
 import { SyncEngine } from '@/core/network/sync-engine';
 import { ContactsRepository } from '@/features/emergency/data/contacts-repository';
 import { emergencySyncEntities } from '@/features/emergency/data/sync-entities';
-import { useServices, useSession } from '@/core/providers';
+import { useServices } from '@/core/providers';
 import { DoseEventsRepository } from '@/features/medications/data/dose-events-repository';
 import { MedicationsRepository } from '@/features/medications/data/medications-repository';
 import { liveScheduler } from '@/features/medications/data/live-scheduler';
@@ -88,7 +88,6 @@ export function createDataServices(
 // Runs inside the migration gate, so every table exists before the first query.
 export function DataServicesProvider({ children }: { children: ReactNode }) {
   const { database, session, notifications } = useServices();
-  const { status } = useSession();
   if (database.status !== 'ready') {
     throw new Error('DataServicesProvider needs an open database');
   }
@@ -96,7 +95,6 @@ export function DataServicesProvider({ children }: { children: ReactNode }) {
   const [data] = useState(() => createDataServices(db, session, notifications));
 
   useEffect(() => {
-    if (status !== 'signedIn') return;
     void startReminderRefresh().catch(() => undefined);
     const refresh = () => {
       void data.scheduler.sync();
@@ -116,7 +114,7 @@ export function DataServicesProvider({ children }: { children: ReactNode }) {
       appState.remove();
       network.remove();
     };
-  }, [data, status]);
+  }, [data]);
 
   useEffect(() => liveScheduler.attach(data.scheduler), [data]);
   useEffect(() => () => data.syncEngine.dispose(), [data]);

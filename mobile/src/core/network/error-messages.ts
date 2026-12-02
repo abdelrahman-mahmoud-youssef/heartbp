@@ -1,11 +1,9 @@
 import { ApiFailure, NetworkError } from './api-client';
-import { SignedOutError } from './session';
+import { SessionEndedError } from './session';
 
 const byCode = {
   rate_limited: 'apiErrors.rateLimited',
-  otp_invalid: 'apiErrors.otpInvalid',
-  otp_expired: 'apiErrors.otpExpired',
-  otp_locked: 'apiErrors.otpLocked',
+  device_unknown: 'apiErrors.accountUnreachable',
   refresh_invalid: 'apiErrors.sessionEnded',
   unauthorized: 'apiErrors.sessionEnded',
   validation_failed: 'apiErrors.validationFailed',
@@ -23,7 +21,7 @@ export type ErrorMessage = {
 
 export function errorMessage(error: unknown): ErrorMessage {
   if (error instanceof NetworkError) return { key: 'apiErrors.network' };
-  if (error instanceof SignedOutError) return { key: 'apiErrors.sessionEnded' };
+  if (error instanceof SessionEndedError) return { key: 'apiErrors.sessionEnded' };
   if (error instanceof ApiFailure) {
     const key = byCode[error.code as keyof typeof byCode] ?? 'apiErrors.unknown';
     return { key, requestId: error.requestId };

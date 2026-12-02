@@ -93,7 +93,7 @@ func expect(t *testing.T, r result, status string, version float64) {
 
 func TestPushThenPull(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	medID, schedID, doseID := id(), id(), id()
 
 	results := e.push(s.AccessToken, medication(medID, 0, ""), schedule(schedID, medID, 0), dose(doseID, medID, schedID, 0, "taken"))
@@ -128,7 +128,7 @@ func TestPushThenPull(t *testing.T) {
 
 func TestVersionConflictsAndTombstones(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	medID := id()
 	e.push(s.AccessToken, medication(medID, 0, ""))
 	cursor := e.pull(s.AccessToken, 0).NextCursor
@@ -150,7 +150,7 @@ func TestVersionConflictsAndTombstones(t *testing.T) {
 
 func TestDoseStatusRules(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	medID, schedID, doseID := id(), id(), id()
 	e.push(s.AccessToken, medication(medID, 0, ""), schedule(schedID, medID, 0))
 
@@ -181,9 +181,8 @@ func TestDoseStatusRules(t *testing.T) {
 
 func TestPatientsCannotSeeOrTouchEachOther(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	a := e.SignIn(t, "+201001234567")
-	e.Clock.Advance(e.Limits.ResendCooldown)
-	b := e.SignIn(t, "+201001234568")
+	a := e.NewPatient(t)
+	b := e.NewPatient(t)
 	medID, schedID, doseID := id(), id(), id()
 	e.push(a.AccessToken, medication(medID, 0, ""), schedule(schedID, medID, 0), dose(doseID, medID, schedID, 0, "taken"))
 
@@ -210,7 +209,7 @@ func TestPatientsCannotSeeOrTouchEachOther(t *testing.T) {
 
 func TestPullPagesAndPushLimit(t *testing.T) {
 	e := newEnv(t, config.SyncLimits{MaxPushChanges: 5, PullPageSize: 2})
-	s := e.SignIn(t, "+201001234567")
+	s := e.NewPatient(t)
 	var changes []string
 	for range 5 {
 		changes = append(changes, medication(id(), 0, ""))
@@ -258,9 +257,8 @@ func TestSyncNeedsAToken(t *testing.T) {
 
 func TestDeleteAccountRemovesSyncedData(t *testing.T) {
 	e := newEnv(t, config.DefaultSyncLimits())
-	a := e.SignIn(t, "+201001234567")
-	e.Clock.Advance(e.Limits.ResendCooldown)
-	b := e.SignIn(t, "+201001234568")
+	a := e.NewPatient(t)
+	b := e.NewPatient(t)
 	for _, s := range []authtest.Session{a, b} {
 		medID, schedID := id(), id()
 		e.push(s.AccessToken, medication(medID, 0, ""), schedule(schedID, medID, 0), dose(id(), medID, schedID, 0, "taken"))

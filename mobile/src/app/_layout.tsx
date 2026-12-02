@@ -7,7 +7,7 @@ import { I18nManager } from 'react-native';
 
 import { applyLayoutDirection } from '@/core/i18n/direction';
 import i18n, { currentLanguage } from '@/core/i18n/i18n';
-import { AppProviders, useSession } from '@/core/providers';
+import { AppProviders } from '@/core/providers';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
 import { StatusMessage } from '@/core/ui/status-message';
@@ -35,16 +35,10 @@ export default function RootLayout() {
 
 function RootStack() {
   const screenOptions = useStackScreenOptions();
-  const { status } = useSession();
   return (
     <Stack screenOptions={screenOptions}>
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={status !== 'signedOut'}>
-        <Stack.Screen name="(main)" />
-      </Stack.Protected>
-      {/* Outside every guard: the emergency route is never blocked (heartbp-clinical-safety §4). */}
+      <Stack.Screen name="(main)" />
+      {/* Outside (main), so no gate can block the emergency route (heartbp-clinical-safety §4). */}
       <Stack.Screen name="emergency" />
     </Stack>
   );

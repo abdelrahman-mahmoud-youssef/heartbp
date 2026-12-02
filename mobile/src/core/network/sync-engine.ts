@@ -6,7 +6,7 @@ import { syncCursor, syncOutbox } from '@/core/db/sync-tables';
 
 import { ApiFailure, ApiFormatError, NetworkError } from './api-client';
 import type { SessionManager } from './session';
-import { SignedOutError } from './session';
+import { SessionEndedError } from './session';
 import { boolean, integer, object, string, type WireObject } from './wire';
 
 const PUSH_PATH = '/v1/sync/push';
@@ -125,7 +125,7 @@ export class SyncEngine {
       this.update(counts);
       if (counts.pending > 0) this.rerun = true;
     } catch (error) {
-      if (this.disposed || error instanceof SignedOutError) return;
+      if (this.disposed || error instanceof SessionEndedError) return;
       this.update({ phase: error instanceof NetworkError ? 'offline' : 'error', ...this.counts() });
       this.scheduleRetry();
     }

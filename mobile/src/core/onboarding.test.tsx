@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MainLayout from '@/app/(main)/_layout';
 import type { Db } from '@/core/db/db';
-import { ServicesProvider, SessionProvider, type Services } from '@/core/providers';
+import { DeviceProvider, ServicesProvider, type Services } from '@/core/providers';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
 
@@ -20,6 +20,9 @@ jest.mock('drizzle-orm/expo-sqlite/migrator', () => ({
 }));
 jest.mock('expo-sqlite', () => ({
   addDatabaseChangeListener: () => ({ remove: () => undefined }),
+}));
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
 }));
 
 const metrics = {
@@ -69,13 +72,11 @@ test('until onboarding is done the app shows it, and afterwards the tabs', async
     return (
       <SafeAreaProvider initialMetrics={metrics}>
         <ServicesProvider value={services}>
-          <SessionProvider
-            value={{ status: 'signedOut', signIn: jest.fn(), endSession: jest.fn() }}
-          >
+          <DeviceProvider value={{ resetDevice: jest.fn() }}>
             <OnboardingProvider value={{ done, complete: jest.fn(), reset: jest.fn() }}>
               <ThemeProvider language="ar">{children}</ThemeProvider>
             </OnboardingProvider>
-          </SessionProvider>
+          </DeviceProvider>
         </ServicesProvider>
       </SafeAreaProvider>
     );

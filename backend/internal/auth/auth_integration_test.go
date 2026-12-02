@@ -4,11 +4,8 @@ package auth_test
 
 import (
 	"context"
-	"encoding/json/v2"
-	"fmt"
 	"log/slog"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -23,12 +20,15 @@ import (
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/jobs"
 )
 
-const phone = "+201001234567"
+func sessionBody(patientID, secret string) string {
+	return `{"patient_id":"` + patientID + `","device_secret":"` + secret + `"}`
+}
 
-func TestSignInFlow(t *testing.T) {
+func TestRegisterCreatesAnAccountForTheDevice(t *testing.T) {
 	h := authtest.New(t)
+	secret := authtest.NewDeviceSecret()
 
-	first := h.SignIn(t, phone)
+	first := h.Register(t, secret)
 	if first.PatientID == "" || first.AccessToken == "" || first.RefreshToken == "" {
 		t.Fatalf("session = %+v", first)
 	}
@@ -36,233 +36,267 @@ func TestSignInFlow(t *testing.T) {
 		t.Errorf("access lifetime = %v", got)
 	}
 
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	second := h.SignIn(t, phone)
-	if second.PatientID != first.PatientID {
-		t.Errorf("signing in again made a new patient: %s, %s", first.PatientID, second.PatientID)
+	again := h.Register(t, secret)
+	if again.PatientID != first.PatientID {
+		t.Errorf("registering the same secret again made a new patient: %s, %s", first.PatientID, again.PatientID)
+	}
+	if again.RefreshToken == first.RefreshToken {
+		t.Error("registering again returned the same refresh token")
+	}
+	if other := h.NewPatient(t); other.PatientID == first.PatientID {
+		t.Error("two devices share a patient")
 	}
 
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	other := h.SignIn(t, "+201001234568")
-	if other.PatientID == first.PatientID {
-		t.Error("two numbers share a patient")
+	var stored []byte
+	if err := h.Pool.QueryRow(t.Context(), `SELECT device_secret_hash FROM patients WHERE id = $1::uuid`, first.PatientID).Scan(&stored); err != nil {
+		t.Fatal(err)
 	}
-
-	var stored int
-	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges WHERE code_hmac IS NOT NULL AND length(code_hmac) = 32`).Scan(&stored); err != nil || stored != 3 {
-		t.Errorf("challenges with a 32-byte MAC = %d, %v", stored, err)
-	}
-}
-
-func TestSignInThroughTheWhatsAppSender(t *testing.T) {
-	codes := make(chan string, 16)
-	var mu sync.Mutex
-	failWith := 0
-	graph := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var msg struct {
-			Template struct {
-				Components []struct {
-					Parameters []struct {
-						Text string `json:"text"`
-					} `json:"parameters"`
-				} `json:"components"`
-			} `json:"template"`
-		}
-		if err := json.UnmarshalRead(r.Body, &msg); err != nil || len(msg.Template.Components) == 0 {
-			http.Error(w, "bad body", http.StatusBadRequest)
-			return
-		}
-		mu.Lock()
-		code := failWith
-		mu.Unlock()
-		w.Header().Set("Content-Type", "application/json")
-		if code != 0 {
-			w.WriteHeader(http.StatusBadRequest)
-			fmt.Fprintf(w, `{"error":{"message":"x","type":"OAuthException","code":%d,"fbtrace_id":"A"}}`, code)
-			return
-		}
-		codes <- msg.Template.Components[0].Parameters[0].Text
-		_, _ = w.Write([]byte(`{"messaging_product":"whatsapp","messages":[{"id":"wamid.X"}]}`))
-	}))
-	t.Cleanup(graph.Close)
-	sender := auth.NewWhatsAppSender(graph.Client(), graph.URL, config.WhatsApp{
-		AccessToken: "test-token", PhoneNumberID: "1029384756", TemplateName: "verification_code", TemplateLanguage: "ar",
-	})
-	h := authtest.NewWithSender(t, sender, codes)
-
-	if s := h.SignIn(t, phone); s.AccessToken == "" {
-		t.Fatal("no session")
-	}
-	h.WaitForSendJob(t, "completed")
-
-	mu.Lock()
-	failWith = 131026
-	mu.Unlock()
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"+201001234568"}`)
-	if attempt := h.WaitForSendJob(t, "cancelled"); attempt != 1 {
-		t.Errorf("an undeliverable number was tried %d times", attempt)
-	}
-
-	mu.Lock()
-	failWith = 130429
-	mu.Unlock()
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"+201001234569"}`)
-	if attempt := h.WaitForSendJob(t, "discarded"); attempt != 3 {
-		t.Errorf("a throttled send was tried %d times, want 3", attempt)
+	if len(stored) != 32 || strings.Contains(string(stored), secret) {
+		t.Errorf("stored hash has %d bytes", len(stored))
 	}
 }
 
-func TestRequestCodeLooksTheSameForUnknownNumbers(t *testing.T) {
+func TestSessionWithTheDeviceSecret(t *testing.T) {
 	h := authtest.New(t)
-	h.SignIn(t, phone)
+	secret := authtest.NewDeviceSecret()
+	registered := h.Register(t, secret)
 
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	known := h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
-	unknown := h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"+201009999999"}`)
-	if known.Code != unknown.Code || known.Body != unknown.Body {
-		t.Errorf("known %d %s, unknown %d %s", known.Code, known.Body, unknown.Code, unknown.Body)
+	res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", sessionBody(registered.PatientID, secret))
+	if res.Code != http.StatusOK {
+		t.Fatalf("session = %d %s", res.Code, res.Body)
+	}
+	var s authtest.Session
+	res.Decode(t, &s)
+	if s.PatientID != registered.PatientID || s.AccessToken == registered.AccessToken || s.RefreshToken == registered.RefreshToken {
+		t.Fatalf("session = %+v", s)
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", registered.AccessToken, ""); res.Code != http.StatusNoContent {
+		t.Fatalf("the registered session was ended by the new one: %d", res.Code)
+	}
+	if next := refresh2(t, h, s.RefreshToken); next.PatientID != registered.PatientID {
+		t.Errorf("refresh after the session call = %+v", next)
 	}
 }
 
-func TestRequestCodeRateLimits(t *testing.T) {
+func TestSessionRejectsAWrongSecretAndAnUnknownAccount(t *testing.T) {
 	h := authtest.New(t)
-	request := func(p string) authtest.Response {
-		return h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+p+`"}`)
-	}
+	secret := authtest.NewDeviceSecret()
+	registered := h.Register(t, secret)
+	other := h.NewPatient(t)
 
-	if res := request(phone); res.Code != http.StatusAccepted || res.Body != `{"resend_after_seconds":60}` {
-		t.Fatalf("first = %d %q", res.Code, res.Body)
-	}
-	res := request(phone)
-	if res.Code != http.StatusTooManyRequests || !strings.Contains(res.Body, `"code":"rate_limited"`) || res.Header.Get("Retry-After") != "60" {
-		t.Fatalf("inside cooldown = %d %s retry %q", res.Code, res.Body, res.Header.Get("Retry-After"))
-	}
-
-	for range h.Limits.PhoneMaxRequests - 1 {
-		h.Clock.Advance(h.Limits.ResendCooldown)
-		if res := request(phone); res.Code != http.StatusAccepted {
-			t.Fatalf("within the hourly limit = %d %s", res.Code, res.Body)
+	for name, body := range map[string]string{
+		"wrong secret":        sessionBody(registered.PatientID, authtest.NewDeviceSecret()),
+		"another device's id": sessionBody(other.PatientID, secret),
+		"unknown account":     sessionBody("0193a3f1-0000-7000-8000-000000000000", secret),
+	} {
+		res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", body)
+		if res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"code":"device_unknown"`) || strings.Contains(res.Body, "access_token") {
+			t.Errorf("%s = %d %s", name, res.Code, res.Body)
 		}
 	}
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	if res := request(phone); res.Code != http.StatusTooManyRequests {
-		t.Fatalf("over the hourly limit = %d", res.Code)
-	}
-	h.Clock.Advance(h.Limits.PhoneWindow)
-	if res := request(phone); res.Code != http.StatusAccepted {
-		t.Fatalf("after the window = %d %s", res.Code, res.Body)
-	}
-
 }
 
-func TestRequestCodeLimitsEachIP(t *testing.T) {
+func TestSessionAfterTheRefreshTokenExpired(t *testing.T) {
 	h := authtest.New(t)
-	request := func(i int) authtest.Response {
-		return h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", fmt.Sprintf(`{"phone":"+20100123%04d"}`, i))
+	secret := authtest.NewDeviceSecret()
+	registered := h.Register(t, secret)
+
+	h.Clock.Advance(h.Limits.RefreshTokenLifetime + 90*24*time.Hour)
+	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+registered.RefreshToken+`"}`); res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"refresh_invalid"`) {
+		t.Fatalf("expired refresh = %d %s", res.Code, res.Body)
 	}
-	for i := range h.Limits.IPMaxRequests {
-		if res := request(i); res.Code != http.StatusAccepted {
-			t.Fatalf("request %d = %d %s", i, res.Code, res.Body)
+	res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", sessionBody(registered.PatientID, secret))
+	if res.Code != http.StatusOK {
+		t.Fatalf("session after months away = %d %s", res.Code, res.Body)
+	}
+	var s authtest.Session
+	res.Decode(t, &s)
+	if s.PatientID != registered.PatientID {
+		t.Fatalf("the session call returned another patient: %s", s.PatientID)
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", s.AccessToken, ""); res.Code != http.StatusNoContent {
+		t.Fatalf("the new access token = %d", res.Code)
+	}
+}
+
+func TestRegisterAndSessionAreLimitedPerIP(t *testing.T) {
+	limits := config.DefaultAuthLimits()
+	limits.RegisterIPMaxRequests, limits.SessionIPMaxRequests = 2, 3
+	h := authtest.NewWithLimits(t, limits)
+	secret := authtest.NewDeviceSecret()
+	registered := h.Register(t, secret)
+	h.NewPatient(t)
+
+	res := h.Do(t, http.MethodPost, "/v1/auth/device/register", "", `{"device_secret":"`+authtest.NewDeviceSecret()+`"}`)
+	if res.Code != http.StatusTooManyRequests || !strings.Contains(res.Body, `"code":"rate_limited"`) || res.Header.Get("Retry-After") != "3600" {
+		t.Fatalf("register over the limit = %d %s %v", res.Code, res.Body, res.Header)
+	}
+	if res := h.DoFrom(t, "198.51.100.7:4000", http.MethodPost, "/v1/auth/device/register", "", `{"device_secret":"`+authtest.NewDeviceSecret()+`"}`); res.Code != http.StatusOK {
+		t.Fatalf("register from another IP = %d %s", res.Code, res.Body)
+	}
+
+	wrong := sessionBody(registered.PatientID, authtest.NewDeviceSecret())
+	right := sessionBody(registered.PatientID, secret)
+	for i, body := range []string{wrong, wrong, right} {
+		if res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", body); res.Code == http.StatusTooManyRequests {
+			t.Fatalf("session %d was limited by the register count: %s", i, res.Body)
 		}
 	}
-	if res := request(h.Limits.IPMaxRequests); res.Code != http.StatusTooManyRequests {
-		t.Fatalf("over the IP limit = %d %s", res.Code, res.Body)
+	if res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", right); res.Code != http.StatusTooManyRequests {
+		t.Fatalf("session over the limit, wrong secrets counted = %d %s", res.Code, res.Body)
+	}
+
+	h.Clock.Advance(limits.IPWindow)
+	if res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", right); res.Code != http.StatusOK {
+		t.Fatalf("session after the window = %d %s", res.Code, res.Body)
 	}
 }
 
-func TestConcurrentRequestsCannotExceedTheIPLimit(t *testing.T) {
-	h := authtest.New(t)
-	total := h.Limits.IPMaxRequests + 10
+func TestConcurrentRegistersCannotExceedTheIPLimit(t *testing.T) {
+	limits := config.DefaultAuthLimits()
+	limits.RegisterIPMaxRequests = 20
+	h := authtest.NewWithLimits(t, limits)
+	total := limits.RegisterIPMaxRequests + 10
 	codes := make(chan int, total)
 	var wg sync.WaitGroup
-	for i := range total {
+	for range total {
 		wg.Go(func() {
-			codes <- h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", fmt.Sprintf(`{"phone":"+20100123%04d"}`, i)).Code
+			codes <- h.Do(t, http.MethodPost, "/v1/auth/device/register", "", `{"device_secret":"`+authtest.NewDeviceSecret()+`"}`).Code
 		})
 	}
 	wg.Wait()
 	close(codes)
 	accepted := 0
 	for c := range codes {
-		if c == http.StatusAccepted {
+		if c == http.StatusOK {
 			accepted++
 		}
 	}
-	if accepted != h.Limits.IPMaxRequests {
-		t.Errorf("%d of %d parallel requests accepted, want %d", accepted, total, h.Limits.IPMaxRequests)
+	if accepted != limits.RegisterIPMaxRequests {
+		t.Errorf("%d of %d parallel registers accepted, want %d", accepted, total, limits.RegisterIPMaxRequests)
 	}
 }
 
-func TestVerifyWrongCodesLockTheChallenge(t *testing.T) {
+func TestConcurrentRegistersOfOneSecretShareAnAccount(t *testing.T) {
 	h := authtest.New(t)
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
-	code := h.Code(t)
-	wrong := "000000"
-	if code == wrong {
-		wrong = "111111"
+	secret := authtest.NewDeviceSecret()
+	ids := make(chan string, 4)
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() { ids <- h.Register(t, secret).PatientID })
 	}
-	verify := func(c string) authtest.Response {
-		return h.Do(t, http.MethodPost, "/v1/auth/otp/verify", "", `{"phone":"`+phone+`","code":"`+c+`"}`)
-	}
-
-	for i := 1; i < h.Limits.CodeMaxAttempts; i++ {
-		if res := verify(wrong); res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"otp_invalid"`) {
-			t.Fatalf("wrong code %d = %d %s", i, res.Code, res.Body)
+	wg.Wait()
+	close(ids)
+	first := <-ids
+	for id := range ids {
+		if id != first {
+			t.Fatalf("one secret made two accounts: %s, %s", first, id)
 		}
 	}
-	if res := verify(wrong); res.Code != http.StatusTooManyRequests || !strings.Contains(res.Body, `"otp_locked"`) {
-		t.Fatalf("last wrong code = %d %s", res.Code, res.Body)
+}
+
+func TestDeleteAccountRemovesEverything(t *testing.T) {
+	h := authtest.New(t)
+	secret := authtest.NewDeviceSecret()
+	s := h.Register(t, secret)
+
+	if res := h.Do(t, http.MethodDelete, "/v1/me", s.AccessToken, ""); res.Code != http.StatusNoContent {
+		t.Fatalf("delete = %d %s", res.Code, res.Body)
 	}
-	if res := verify(code); res.Code != http.StatusTooManyRequests {
-		t.Fatalf("right code after lock = %d %s", res.Code, res.Body)
+	for _, table := range []string{"patients", "token_families", "refresh_tokens", "access_tokens"} {
+		var n int
+		if err := h.Pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table).Scan(&n); err != nil || n != 0 {
+			t.Errorf("%s has %d rows, %v", table, n, err)
+		}
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`); res.Code != http.StatusUnauthorized {
+		t.Fatalf("refresh after deletion = %d", res.Code)
+	}
+	if res := h.Do(t, http.MethodPost, "/v1/auth/device/session", "", sessionBody(s.PatientID, secret)); res.Code != http.StatusUnauthorized {
+		t.Fatalf("session after deletion = %d %s", res.Code, res.Body)
+	}
+	if again := h.Register(t, secret); again.PatientID == s.PatientID {
+		t.Error("registering after deletion reused the deleted patient")
 	}
 }
 
-func TestVerifyRejectsExpiredAndReusedCodes(t *testing.T) {
+func TestProtectedRoutesNeedAToken(t *testing.T) {
 	h := authtest.New(t)
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
-	code := h.Code(t)
-	verify := func() authtest.Response {
-		return h.Do(t, http.MethodPost, "/v1/auth/otp/verify", "", `{"phone":"`+phone+`","code":"`+code+`"}`)
-	}
-
-	h.Clock.Advance(h.Limits.CodeLifetime)
-	if res := verify(); res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"otp_expired"`) {
-		t.Fatalf("expired = %d %s", res.Code, res.Body)
-	}
-
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
-	code = h.Code(t)
-	if res := verify(); res.Code != http.StatusOK {
-		t.Fatalf("fresh code = %d %s", res.Code, res.Body)
-	}
-	if res := verify(); res.Code != http.StatusUnauthorized {
-		t.Fatalf("reused code = %d %s", res.Code, res.Body)
+	for _, token := range []string{"", "not-a-token"} {
+		res := h.Do(t, http.MethodDelete, "/v1/me", token, "")
+		if res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"code":"unauthorized"`) {
+			t.Errorf("token %q = %d %s", token, res.Code, res.Body)
+		}
 	}
 }
 
-func TestResendInvalidatesTheOlderCode(t *testing.T) {
+func TestMalformedRequests(t *testing.T) {
 	h := authtest.New(t)
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
-	old := h.Code(t)
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`)
-	fresh := h.Code(t)
-	if old == fresh {
-		t.Skip("the two random codes happen to be equal")
+	secret := authtest.NewDeviceSecret()
+	for _, tc := range []struct{ path, body, code string }{
+		{"/v1/auth/device/register", `{"device_secret":""}`, "validation_failed"},
+		{"/v1/auth/device/register", `{"device_secret":"` + secret[:42] + `"}`, "validation_failed"},
+		{"/v1/auth/device/register", `{"device_secret":"` + secret + `="}`, "validation_failed"},
+		{"/v1/auth/device/register", `{"device_secret":"` + strings.Repeat("+", 43) + `"}`, "validation_failed"},
+		{"/v1/auth/device/register", `{"device_secret":"` + secret + `","phone":"+201001234567"}`, "malformed_request"},
+		{"/v1/auth/device/register", `not json`, "malformed_request"},
+		{"/v1/auth/device/session", `{"device_secret":"` + secret + `"}`, "validation_failed"},
+		{"/v1/auth/device/session", `{"patient_id":"nope","device_secret":"` + secret + `"}`, "malformed_request"},
+		{"/v1/auth/refresh", `{"refresh_token":""}`, "validation_failed"},
+	} {
+		res := h.Do(t, http.MethodPost, tc.path, "", tc.body)
+		if !strings.Contains(res.Body, `"code":"`+tc.code+`"`) {
+			t.Errorf("%s %s = %d %s", tc.path, tc.body, res.Code, res.Body)
+		}
+	}
+}
+
+func TestTheDeviceSecretNeverReachesTheLog(t *testing.T) {
+	h := authtest.New(t)
+	secret := authtest.NewDeviceSecret()
+	s := h.Register(t, secret)
+	h.Do(t, http.MethodPost, "/v1/auth/device/session", "", sessionBody(s.PatientID, secret))
+	h.Do(t, http.MethodPost, "/v1/auth/device/session", "", sessionBody(s.PatientID, secret[:40]+"AAA"))
+	h.Do(t, http.MethodPost, "/v1/auth/device/register", "", `{"device_secret":"`+secret+`x"}`)
+
+	if logs := h.Logs(); strings.Contains(logs, secret[:20]) {
+		t.Errorf("the log holds the device secret: %s", logs)
+	}
+}
+
+func TestPurgeDeletesOldAttemptsAndSeeds(t *testing.T) {
+	h := authtest.New(t)
+	s := h.NewPatient(t)
+	refresh2(t, h, s.RefreshToken)
+	h.Clock.Advance(h.Limits.RefreshReuseGrace + time.Second)
+	now := h.Clock.Now()
+	for i, at := range []time.Time{now.Add(-h.Limits.IPWindow - time.Minute), now.Add(-h.Limits.IPWindow + time.Minute)} {
+		if _, err := h.Pool.Exec(t.Context(), `INSERT INTO auth_attempts (kind, ip_hash, created_at) VALUES ('register', $1, $2)`, []byte{byte(i)}, at); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	if res := h.Do(t, http.MethodPost, "/v1/auth/otp/verify", "", `{"phone":"`+phone+`","code":"`+old+`"}`); res.Code != http.StatusUnauthorized {
-		t.Fatalf("old code = %d %s", res.Code, res.Body)
+	worker := auth.NewPurgeWorker(h.Pool, h.Limits, h.Clock.Now, slog.New(slog.DiscardHandler))
+	if err := worker.Work(t.Context(), &river.Job[auth.PurgeSignInRecordsArgs]{}); err != nil {
+		t.Fatal(err)
 	}
-	if res := h.Do(t, http.MethodPost, "/v1/auth/otp/verify", "", `{"phone":"`+phone+`","code":"`+fresh+`"}`); res.Code != http.StatusOK {
-		t.Fatalf("fresh code = %d %s", res.Code, res.Body)
+
+	var seeds, old, recent int
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM refresh_tokens WHERE successor_seed IS NOT NULL`).Scan(&seeds); err != nil || seeds != 0 {
+		t.Errorf("successor seeds left after the grace window: %d, %v", seeds, err)
+	}
+	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FILTER (WHERE created_at < $1), count(*) FILTER (WHERE created_at >= $1) FROM auth_attempts`, now.Add(-h.Limits.IPWindow)).Scan(&old, &recent); err != nil {
+		t.Fatal(err)
+	}
+	if old != 0 || recent != 2 {
+		t.Errorf("attempts outside the window = %d, inside = %d; want 0, and 2 counting this test's register", old, recent)
 	}
 }
 
 func TestRefreshRotatesAndReuseRevokesTheFamily(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	secret := authtest.NewDeviceSecret()
+	s := h.Register(t, secret)
 	refresh := func(token string) authtest.Response {
 		return h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+token+`"}`)
 	}
@@ -289,8 +323,7 @@ func TestRefreshRotatesAndReuseRevokesTheFamily(t *testing.T) {
 		t.Fatalf("the access token survived reuse = %d %s", res.Code, res.Body)
 	}
 
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	other := h.SignIn(t, phone)
+	other := h.Register(t, secret)
 	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", other.AccessToken, ""); res.Code != http.StatusNoContent {
 		t.Fatalf("another device's session was revoked too: %d %s", res.Code, res.Body)
 	}
@@ -309,7 +342,7 @@ func refresh2(t *testing.T, h *authtest.Harness, token string) authtest.Session 
 
 func TestAccessAndRefreshExpiry(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	s := h.NewPatient(t)
 
 	h.Clock.Advance(h.Limits.AccessTokenLifetime)
 	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", s.AccessToken, ""); res.Code != http.StatusUnauthorized {
@@ -325,7 +358,7 @@ func TestAccessAndRefreshExpiry(t *testing.T) {
 
 func TestLogoutEndsTheSession(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	s := h.NewPatient(t)
 
 	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", s.AccessToken, ""); res.Code != http.StatusNoContent {
 		t.Fatalf("logout = %d %s", res.Code, res.Body)
@@ -338,66 +371,9 @@ func TestLogoutEndsTheSession(t *testing.T) {
 	}
 }
 
-func TestDeleteAccountRemovesEverything(t *testing.T) {
-	h := authtest.New(t)
-	s := h.SignIn(t, phone)
-
-	if res := h.Do(t, http.MethodDelete, "/v1/me", s.AccessToken, ""); res.Code != http.StatusNoContent {
-		t.Fatalf("delete = %d %s", res.Code, res.Body)
-	}
-	for _, table := range []string{"patients", "token_families", "refresh_tokens", "access_tokens"} {
-		var n int
-		if err := h.Pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table).Scan(&n); err != nil || n != 0 {
-			t.Errorf("%s has %d rows, %v", table, n, err)
-		}
-	}
-	var identifiable int
-	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges WHERE phone_e164 IS NOT NULL OR code_hmac IS NOT NULL OR consumed_at IS NULL`).Scan(&identifiable); err != nil || identifiable != 0 {
-		t.Errorf("%d challenges still hold a phone number or code, %v", identifiable, err)
-	}
-	if res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`); res.Code != http.StatusUnauthorized {
-		t.Fatalf("refresh after deletion = %d", res.Code)
-	}
-	if res := h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"`+phone+`"}`); res.Code != http.StatusTooManyRequests {
-		t.Fatalf("deleting the account reset the resend cooldown: %d", res.Code)
-	}
-
-	h.Clock.Advance(h.Limits.ResendCooldown)
-	again := h.SignIn(t, phone)
-	if again.PatientID == s.PatientID {
-		t.Error("signing in after deletion reused the deleted patient")
-	}
-}
-
-func TestProtectedRoutesNeedAToken(t *testing.T) {
-	h := authtest.New(t)
-	for _, token := range []string{"", "not-a-token"} {
-		res := h.Do(t, http.MethodDelete, "/v1/me", token, "")
-		if res.Code != http.StatusUnauthorized || !strings.Contains(res.Body, `"code":"unauthorized"`) {
-			t.Errorf("token %q = %d %s", token, res.Code, res.Body)
-		}
-	}
-}
-
-func TestMalformedRequests(t *testing.T) {
-	h := authtest.New(t)
-	for _, tc := range []struct{ path, body, code string }{
-		{"/v1/auth/otp/request", `{"phone":"123"}`, "validation_failed"},
-		{"/v1/auth/otp/request", `{"phone":"+201001234567","extra":1}`, "malformed_request"},
-		{"/v1/auth/otp/request", `not json`, "malformed_request"},
-		{"/v1/auth/otp/verify", `{"phone":"+201001234567","code":"12a456"}`, "validation_failed"},
-		{"/v1/auth/refresh", `{"refresh_token":""}`, "validation_failed"},
-	} {
-		res := h.Do(t, http.MethodPost, tc.path, "", tc.body)
-		if !strings.Contains(res.Body, `"code":"`+tc.code+`"`) {
-			t.Errorf("%s %s = %d %s", tc.path, tc.body, res.Code, res.Body)
-		}
-	}
-}
-
 func TestRefreshRetryInsideTheGraceWindowReturnsTheSamePair(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	s := h.NewPatient(t)
 
 	first := refresh2(t, h, s.RefreshToken)
 	h.Clock.Advance(h.Limits.RefreshReuseGrace)
@@ -419,7 +395,7 @@ func TestRefreshRetryInsideTheGraceWindowReturnsTheSamePair(t *testing.T) {
 
 func TestRefreshReuseAfterTheGraceWindowRevokesTheFamily(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	s := h.NewPatient(t)
 	next := refresh2(t, h, s.RefreshToken)
 
 	h.Clock.Advance(h.Limits.RefreshReuseGrace + time.Second)
@@ -436,7 +412,7 @@ func TestRefreshReuseAfterTheGraceWindowRevokesTheFamily(t *testing.T) {
 
 func TestAnInWindowRetryLeavesLaterTokensInTheChainValid(t *testing.T) {
 	h := authtest.New(t)
-	a := h.SignIn(t, phone)
+	a := h.NewPatient(t)
 	b := refresh2(t, h, a.RefreshToken)
 	c := refresh2(t, h, b.RefreshToken)
 
@@ -451,7 +427,7 @@ func TestAnInWindowRetryLeavesLaterTokensInTheChainValid(t *testing.T) {
 
 func TestConcurrentRetriesAllGetTheSamePair(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	s := h.NewPatient(t)
 
 	results := make(chan authtest.Response, 4)
 	var wg sync.WaitGroup
@@ -478,7 +454,7 @@ func TestConcurrentRetriesAllGetTheSamePair(t *testing.T) {
 
 func TestARetryAfterLogoutReturnsNothing(t *testing.T) {
 	h := authtest.New(t)
-	s := h.SignIn(t, phone)
+	s := h.NewPatient(t)
 	next := refresh2(t, h, s.RefreshToken)
 	if res := h.Do(t, http.MethodPost, "/v1/auth/logout", next.AccessToken, ""); res.Code != http.StatusNoContent {
 		t.Fatalf("logout = %d", res.Code)
@@ -487,98 +463,6 @@ func TestARetryAfterLogoutReturnsNothing(t *testing.T) {
 	res := h.Do(t, http.MethodPost, "/v1/auth/refresh", "", `{"refresh_token":"`+s.RefreshToken+`"}`)
 	if res.Code != http.StatusUnauthorized || strings.Contains(res.Body, "access_token") {
 		t.Fatalf("retry after logout = %d %s", res.Code, res.Body)
-	}
-}
-
-func TestSendCapGivesTheSameResponseAndLogsNoPhoneNumber(t *testing.T) {
-	limits := config.DefaultAuthLimits()
-	limits.SendsPerHour = 3
-	h := authtest.NewWithLimits(t, limits)
-
-	var bodies []string
-	for i := range 4 {
-		res := h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", fmt.Sprintf(`{"phone":"+20100123%04d"}`, i))
-		if res.Code != http.StatusAccepted {
-			t.Fatalf("request %d = %d %s", i, res.Code, res.Body)
-		}
-		bodies = append(bodies, res.Body)
-	}
-	if bodies[3] != bodies[0] {
-		t.Errorf("capped response %q differs from %q", bodies[3], bodies[0])
-	}
-	var challenges, jobsQueued int
-	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges`).Scan(&challenges); err != nil || challenges != 3 {
-		t.Errorf("challenges = %d, %v; want 3", challenges, err)
-	}
-	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM river_job WHERE kind = 'auth.send_code'`).Scan(&jobsQueued); err != nil || jobsQueued != 3 {
-		t.Errorf("send jobs = %d, %v; want 3", jobsQueued, err)
-	}
-	logs := h.Logs()
-	if !strings.Contains(logs, "code send cap reached") {
-		t.Errorf("no cap event in the log: %s", logs)
-	}
-	if strings.Contains(logs, "100123") || strings.Contains(logs, "+20") {
-		t.Errorf("the log holds a phone number: %s", logs)
-	}
-
-	h.Clock.Advance(time.Hour)
-	h.Do(t, http.MethodPost, "/v1/auth/otp/request", "", `{"phone":"+201001239999"}`)
-	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM otp_challenges`).Scan(&challenges); err != nil || challenges != 4 {
-		t.Errorf("after the hour, challenges = %d, %v; want 4", challenges, err)
-	}
-}
-
-func TestPurgeDeletesOldSignInRecordsAndKeepsRecentOnes(t *testing.T) {
-	h := authtest.New(t)
-	s := h.SignIn(t, "+201000000009")
-	refresh2(t, h, s.RefreshToken)
-	h.Clock.Advance(h.Limits.RefreshReuseGrace + time.Second)
-	now := h.Clock.Now()
-	day, lifetime := 24*time.Hour, h.Limits.CodeLifetime
-	rows := []struct {
-		name      string
-		phone     *string
-		expiresAt *time.Time
-		createdAt time.Time
-		purged    bool
-	}{
-		{"code expired more than a day ago", ptr("+201000000001"), ptr(now.Add(-day - time.Minute)), now.Add(-day - lifetime - time.Minute), true},
-		{"code expired less than a day ago", ptr("+201000000002"), ptr(now.Add(-day + time.Minute)), now.Add(-day), false},
-		{"code never sent, created long ago", ptr("+201000000003"), nil, now.Add(-day - lifetime - time.Minute), true},
-		{"code never sent, created recently", ptr("+201000000004"), nil, now.Add(-time.Hour), false},
-		{"code used to sign in two days ago", ptr("+201000000005"), ptr(now.Add(-2 * day)), now.Add(-2*day - lifetime), true},
-		{"scrubbed record older than the retention", nil, ptr(now.Add(-31 * day)), now.Add(-31 * day), true},
-		{"scrubbed record within the retention", nil, ptr(now.Add(-29 * day)), now.Add(-29 * day), false},
-	}
-	ids := make([]string, len(rows))
-	for i, r := range rows {
-		err := h.Pool.QueryRow(t.Context(), `
-			INSERT INTO otp_challenges (id, phone_e164, phone_hash, ip_hash, expires_at, created_at, consumed_at)
-			VALUES (gen_random_uuid(), $1::text, '\x01', '\x02', $2::timestamptz, $3::timestamptz,
-				CASE WHEN $1::text IS NULL THEN $3::timestamptz END)
-			RETURNING id::text`, r.phone, r.expiresAt, r.createdAt).Scan(&ids[i])
-		if err != nil {
-			t.Fatalf("insert %s: %v", r.name, err)
-		}
-	}
-
-	worker := auth.NewPurgeWorker(h.Pool, h.Limits, h.Clock.Now, slog.New(slog.DiscardHandler))
-	if err := worker.Work(t.Context(), &river.Job[auth.PurgeSignInRecordsArgs]{}); err != nil {
-		t.Fatal(err)
-	}
-
-	var seeds int
-	if err := h.Pool.QueryRow(t.Context(), `SELECT count(*) FROM refresh_tokens WHERE successor_seed IS NOT NULL`).Scan(&seeds); err != nil || seeds != 0 {
-		t.Errorf("successor seeds left after the grace window: %d, %v", seeds, err)
-	}
-	for i, r := range rows {
-		var exists bool
-		if err := h.Pool.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM otp_challenges WHERE id = $1::uuid)`, ids[i]).Scan(&exists); err != nil {
-			t.Fatal(err)
-		}
-		if exists == r.purged {
-			t.Errorf("%s: still there = %v, want purged = %v", r.name, exists, r.purged)
-		}
 	}
 }
 
@@ -609,5 +493,3 @@ func TestPurgeRunsAsAPeriodicJobOnStart(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 }
-
-func ptr[T any](v T) *T { return &v }

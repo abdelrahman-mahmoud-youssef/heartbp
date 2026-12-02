@@ -1,6 +1,6 @@
 ---
 name: heartbp-go-backend
-description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, phone sign-in with WhatsApp codes, the sync API (Postgres is the source of truth for patient data), the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Expo app (heartbp-mobile-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
+description: Structure and rules for the HeartBP Go service in backend/ — package layout by domain, thin handlers, services, sqlc repositories, device accounts (no sign-in), the sync API (Postgres is the source of truth for patient data), the API error shape, slog with request IDs, env config, River jobs enqueued in the same transaction, goose migrations, graceful shutdown, Railway deployment and Go testing. Use for any work under backend/ (new endpoint, query, migration, job, config, deploy, Go test). Supersedes golang-design-patterns, golang-dependency-injection, golang-database and golang-testing on structure and stack. Not for the Expo app (heartbp-mobile-architecture). Load heartbp-clinical-safety too when the work touches readings, targets, alerts, emergency, or what may appear in logs.
 ---
 
 # HeartBP Go backend
@@ -15,7 +15,7 @@ backend/
 ├── cmd/api/main.go             wiring only: config, pool, migrations, River, server, shutdown
 ├── internal/
 │   ├── health/                 GET /healthz (liveness) and GET /readyz (database ping)
-│   ├── auth/  sync/  patients/  readings/  medications/  alerts/  emergency/  doctors/
+│   ├── auth/  sync/  patients/  readings/  medications/  alerts/  emergency/
 │   │   ├── <domain>.go         domain types and errors
 │   │   ├── service.go          business logic
 │   │   ├── repository.go       wraps the generated queries, maps rows to domain types
@@ -133,7 +133,8 @@ Every non-2xx response has one shape:
 ## Config
 
 `config.Load()` reads the environment once in `main`, returns a typed `Config` or an error listing every
-missing or invalid variable, and the process exits. Nothing else calls `os.Getenv`.
+missing or invalid variable, and the process exits. Nothing else calls `os.Getenv`. Required:
+`PORT`, `DATABASE_URL`, `AUTH_HMAC_KEY` (hex, at least 32 bytes).
 
 ## Jobs (River)
 
@@ -201,49 +202,50 @@ Data architecture). The phone holds an encrypted copy and syncs it through two e
   (heartbp-clinical-safety §1).
 - Audit events: insert only; a repeated push returns the stored row (§8).
 - Emergency contacts (`emergency_contacts`, migration 00013): `name` (1–100 characters) and
-  `phone_e164`, which must already be canonical E.164 (checked with `phonenumbers`, the library sign-in
-  uses). The server only stores and syncs them: alerting contacts sends from the patient's phone
+  `phone_e164`, which must already be canonical E.164 (checked with `github.com/nyaruka/phonenumbers`).
+  The server only stores and syncs them: alerting contacts sends from the patient's phone
   (heartbp-clinical-safety §9), so no job reads them. Names and numbers never reach a log.
 
-## Sign-in
+## Device account
 
-Patients sign in with a phone number and a one-time code sent as a WhatsApp authentication template
-through the Meta WhatsApp Cloud API (heartbp-conventions, Sign-in).
+There is no sign-in. The phone holds a random device secret and the server knows the patient by it
+(heartbp-conventions, Device account).
 
-- `POST /v1/auth/otp/request`: normalizes the number to E.164, applies rate limits per phone number
-  and per client IP (stored in Postgres so they survive restarts), stores only an HMAC-SHA256 of the
-  6-digit code under a server secret, with its expiry and an attempt counter, and enqueues the send as a
-  River job in the same transaction. The response is identical whether or not the number is registered.
-- `POST /v1/auth/otp/verify`: constant-time comparison, the code locks after a fixed number of failed
-  attempts, and success creates the patient if new and issues a short-lived access token and a rotating
-  refresh token.
+- `POST /v1/auth/device/register` with `{"device_secret"}` (43 characters of base64url, 32 bytes):
+  creates the patient, or returns the existing one for the same secret, so it is idempotent per secret.
+  200 with the session shape `{patient_id, access_token, access_expires_at, refresh_token,
+  refresh_expires_at}`.
+- `POST /v1/auth/device/session` with `{"patient_id", "device_secret"}`: a fresh token pair. An unknown
+  account and a wrong secret both get 401 `device_unknown`; the keyed hashes are compared in constant
+  time. The phone calls it only when its refresh token is expired or revoked, which keeps an account
+  alive after months away.
+- The server stores only HMAC-SHA256 of the secret under `AUTH_HMAC_KEY`, in
+  `patients.device_secret_hash` (bytea, nullable, UNIQUE). Migration `00014_device_accounts.sql` added it
+  and the `auth_attempts` table, and dropped `otp_challenges` and `patients.phone_e164`.
+- Rate limits: per client IP (an IPv6 client counts by its /64; client address in the reference), kept
+  in `auth_attempts (kind, ip_hash, created_at)` so they survive restarts. Register and session are
+  counted separately, 200 an hour each by default (`AUTH_REGISTER_IP_MAX_REQUESTS`,
+  `AUTH_SESSION_IP_MAX_REQUESTS`, 1–100000, validated at startup). Each attempt, a wrong secret
+  included, commits in its own transaction under one advisory lock that waits at most 2 seconds;
+  then the request gets 429 `rate_limited` with `Retry-After`, so a burst cannot hold every pooled
+  connection.
 - Refresh tokens are stored hashed. Each refresh rotates the token. Reusing an already-rotated refresh
   token revokes the whole token family, except inside the refresh grace window (decided 2026-11-27):
   a token rotated within the last 60 seconds that is presented again returns the same successor pair,
-  so a client that lost the response is not signed out. The successor pair is derived with an HMAC from
+  so a client that lost the response keeps its session. The successor pair is derived with an HMAC from
   the presented token and a random seed stored on the used token row, so it can be returned again
   without storing tokens in plain text, and the key plus one old token cannot compute the chain. The
   daily purge clears seeds once the window has passed. A retry is refused (without revoking) once the
   successor has itself been rotated. Outside the window, reuse still revokes the family.
-- Limits (decided 2026-11-27): per phone 5 an hour, per client IP 200 an hour (mobile carriers put
-  many patients behind shared addresses; an IPv6 client counts by its /64; `AUTH_IP_MAX_REQUESTS`
-  overrides the 200, validated at startup), and a global cap of 500
-  WhatsApp sends an hour as cost protection. Over the cap, the request gets the same generic response,
-  nothing is sent, and the event is logged with counts only. One advisory lock serializes code requests,
-  so every count is exact; it waits at most 2 seconds, then the request gets 429 so a burst cannot hold
-  every pooled connection.
-- Retention (decided 2026-11-27): a daily River periodic job (`RunOnStart`, because River keeps the
-  schedule in memory and restarts it with each deploy) deletes code records 24 hours after they expire,
-  including the phone number of anyone who never signed in, and deletes scrubbed rate-limit records
-  older than 30 days.
-- `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `DELETE /v1/me`, which deletes the patient's
-  account, all their data and all their tokens. In-app account deletion is required.
-- Code lifetime, attempt limit, rate windows, the send cap, the refresh grace window, token lifetimes
-  and both retention periods live in one config block with defaults (`config.AuthLimits`).
-- Code senders: the WhatsApp Cloud API sender, tested against an `httptest` fake of the Graph API, and a
-  development sender that writes the code to the server console. Config refuses to start with the
-  development sender unless `APP_ENV` is `development`.
-- Logs never contain phone numbers, codes or tokens. Only IDs.
+- Retention: the daily River periodic job `auth.purge_sign_in_records` (`RunOnStart`, because River
+  keeps the schedule in memory and restarts it with each deploy) deletes `auth_attempts` older than the
+  IP window and clears successor seeds once the grace window has passed. It is the only River job.
+- `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `DELETE /v1/me`, which deletes the patient; the
+  delete cascades to the tokens and all patient data. In-app account deletion is required.
+- Access tokens live 15 minutes, refresh tokens 30 days. `config.AuthLimits` holds `IPWindow`,
+  `RegisterIPMaxRequests`, `SessionIPMaxRequests`, `AccessTokenLifetime`, `RefreshTokenLifetime` and
+  `RefreshReuseGrace`, with defaults.
+- Logs never contain device secrets or tokens. Only IDs.
 
 ## Design patterns in this service
 
@@ -276,16 +278,6 @@ That defaults to 0, so set it above the deadline (see the reference file).
 
 Settings, values and sources are in [references/infrastructure.md](references/infrastructure.md).
 
-## Live doctor alerts
-
-Server-Sent Events, not WebSockets, because the stream is one-way. Each event has an `id:` equal to the
-alert ID. On reconnect the handler reads `Last-Event-ID` and replays that doctor's alerts created after
-it, ordered by `created_at, id`.
-Clear the server write deadline for the stream with
-`http.NewResponseController(w).SetWriteDeadline(time.Time{})` and flush with `rc.Flush()`.
-`server.Shutdown` waits for active handlers and never cancels them, so open streams must end through a
-signal registered with `server.RegisterOnShutdown`. Otherwise every deploy hits the shutdown deadline.
-
 ## Testing
 
 - Unit tests are table-driven with `t.Run(tc.name, …)`. Compare with plain equality, `slices.Equal`
@@ -315,6 +307,5 @@ run                run the API with .env
 `-race` needs cgo. On Windows without a C compiler, run the race suite in a `golang:1.27.4` Linux
 container with the Docker socket mounted and `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`.
 
-The River client is insert-only until the first worker exists: River's `Start` fails with no workers
-registered. When the first worker lands, add `Queues` and `Workers` in `platform/jobs`, call `Start`
-in `main`, and keep `Stop` in the shutdown order.
+River's `Start` fails with no workers registered; the purge worker keeps it running. `main` starts
+River before serving and stops it after the HTTP server in the shutdown order.
