@@ -6,9 +6,11 @@ const join = (parts: Location[]) =>
 export const fakeFileSystem = {
   files: new Set<string>(),
   directories: new Set<string>(),
+  contents: new Map<string, string>(),
   reset() {
     this.files.clear();
     this.directories.clear();
+    this.contents.clear();
   },
 };
 
@@ -27,6 +29,14 @@ export class File {
 
   delete() {
     fakeFileSystem.files.delete(this.uri);
+  }
+
+  create() {
+    fakeFileSystem.files.add(this.uri);
+  }
+
+  write(content: string) {
+    fakeFileSystem.contents.set(this.uri, content);
   }
 
   async move(destination: File) {

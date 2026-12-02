@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
@@ -73,6 +73,15 @@ export function EmergencyScreen() {
             {t('clinical.emergency.smsUnavailable')}
           </Text>
         )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/nearest-hospitals')}
+          testID="open-hospitals"
+          style={({ pressed }) => [styles.alert, pressed && styles.pressed]}
+        >
+          <Icon name="medical" color={styles.alertLabel.color} />
+          <Text style={styles.alertLabel}>{t('hospitals.open')}</Text>
+        </Pressable>
         <LocationStatus state={location} />
       </ScrollView>
     </SafeAreaView>

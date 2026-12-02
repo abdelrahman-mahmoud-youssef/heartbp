@@ -49,6 +49,8 @@ func TestReadingValidation(t *testing.T) {
 		{"unknown arm", readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo","arm":"both"`), "changes[0].row.arm", "invalid"},
 		{"unknown position", readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo","position":"walking"`), "changes[0].row.position", "invalid"},
 		{"unknown source", strings.Replace(readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo"`), `"manual"`, `"guess"`, 1), "changes[0].row.source", "invalid"},
+		{"bluetooth source", strings.Replace(readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo"`), `"manual"`, `"bluetooth"`, 1), "changes[0].row.source", "invalid"},
+		{"health import source", strings.Replace(readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo"`), `"manual"`, `"health_import"`, 1), "changes[0].row.source", "invalid"},
 		{"long note", readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo","note":"` + strings.Repeat("x", noteMax+1) + `"`), "changes[0].row.note", "too_long"},
 		{"no measurement time", strings.Replace(readingChange(`,"systolic_mmhg":120,"diastolic_mmhg":80,"time_zone":"Africa/Cairo"`), `"measured_at":"2026-11-28T07:55:00Z",`, "", 1), "changes[0].row.measured_at", "required"},
 	}

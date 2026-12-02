@@ -56,12 +56,17 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="account"
+        name="hospitals"
         options={{
-          title: t('tabs.account'),
-          tabBarIcon: ({ focused }) => (
-            <Icon name="person-circle-outline" color={iconColor(focused)} />
-          ),
+          title: t('tabs.hospitals'),
+          tabBarIcon: ({ focused }) => <Icon name="medical-outline" color={iconColor(focused)} />,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: t('tabs.settings'),
+          tabBarIcon: ({ focused }) => <Icon name="settings-outline" color={iconColor(focused)} />,
         }}
       />
     </Tabs>

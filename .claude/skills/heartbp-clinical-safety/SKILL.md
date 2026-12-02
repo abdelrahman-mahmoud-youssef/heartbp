@@ -157,8 +157,11 @@ is not a notified contact.
   confirms it in onboarding, the app uses the device region and shows the number on the emergency
   screen. If the country has no entry, the call button opens the dialer empty. The
   number is never a literal in component code.
-- Finding the nearest suitable hospital is shown after the call and alert actions and must not delay
-  them. The data provider for it is an open decision.
+- Finding the nearest hospital (decided 2026-12-03: an OpenStreetMap extract for Cairo and Giza
+  bundled in the app) sits below the call and alert actions and never delays them. It works offline.
+  A hospital is called an emergency department only when OpenStreetMap tags it `emergency=yes`; a
+  missing tag claims nothing. Every hospital screen says the details come from OpenStreetMap, may be
+  out of date, and that in an emergency the patient calls 123 (`clinical.hospitals.*`).
 
 ## 10. Evaluation is the same on both sides
 

@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import type { Fix } from '../domain/emergency-message';
+export type Fix = { latitude: number; longitude: number; at: Date };
 
 export type LocationAccess = 'granted' | 'askable' | 'blocked';
 
@@ -13,7 +13,7 @@ export async function locationAccess(): Promise<LocationAccess> {
   return accessOf(await Location.getForegroundPermissionsAsync());
 }
 
-// Only from the contacts screen, after its explanation: a system dialog must never cover the call button.
+// Only after a screen's own explanation, never on the emergency screen: a system dialog must never cover the call button.
 export async function requestLocationAccess(): Promise<LocationAccess> {
   return accessOf(await Location.requestForegroundPermissionsAsync());
 }

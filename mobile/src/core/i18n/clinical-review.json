@@ -154,6 +154,15 @@
     "clinical.guide.title": {
       "status": "pending"
     },
+    "clinical.hospitals.dataNotice": {
+      "status": "pending"
+    },
+    "clinical.hospitals.emergencyListed": {
+      "status": "pending"
+    },
+    "clinical.hospitals.emergencyOnly": {
+      "status": "pending"
+    },
     "clinical.measure.diastolic": {
       "status": "pending"
     },

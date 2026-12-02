@@ -1,4 +1,4 @@
-export type Fix = { latitude: number; longitude: number; at: Date };
+import type { Fix } from '@/core/location';
 
 // Five decimals is about a metre: enough to find someone, no false precision.
 export function mapLink({ latitude, longitude }: Fix): string {

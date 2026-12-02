@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { useData } from '@/core/data-services';
+import { locationAccess, requestLocationAccess, type LocationAccess } from '@/core/location';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { PrimaryButton } from '@/core/ui/primary-button';
@@ -13,11 +14,6 @@ import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
 
 import { pickFromAddressBook } from '../data/address-book';
-import {
-  locationAccess,
-  requestLocationAccess,
-  type LocationAccess,
-} from '../data/emergency-location';
 import { validateContact, type ContactDraft, type ContactErrors } from '../domain/contact-input';
 import { maxEmergencyContacts } from '../domain/emergency-config';
 import { defaultRegion, regionName } from '../domain/region';

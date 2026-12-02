@@ -146,7 +146,7 @@ The plainest, highest-contrast screen in the app.
 - Pure white background, black text, one emergency red. No illustrations, no secondary navigation,
   no animation.
 - Top to bottom: one sentence of what to do, then the full-width "Call ambulance" button (at least
-  72 high), then "Alert my contacts", then the location status.
+  72 high), then "Alert my contacts", then "Find the nearest hospital", then the location status.
 - Each button label states exactly what happens. Every action works offline.
 - The ambulance button is visible before any network, location or hospital lookup finishes.
 

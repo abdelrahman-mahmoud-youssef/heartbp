@@ -5,14 +5,14 @@ import { AuditLog } from '@/core/audit/audit-log';
 import { newId } from '@/core/db/ids';
 import { formatDate, formatTime } from '@/core/i18n/format';
 import { toLanguage } from '@/core/i18n/language';
+import { freshFix, lastKnownFix, locationAccess, type Fix } from '@/core/location';
 import { useServices } from '@/core/providers';
 import { localDateOf } from '@/features/medications/domain/local-time';
 
 import { ContactsRepository } from '../data/contacts-repository';
 import { composeSms } from '../data/emergency-sms';
-import { freshFix, lastKnownFix, locationAccess } from '../data/emergency-location';
 import { emergencyLocationTimeoutMs } from '../domain/emergency-config';
-import { mapLink, type Fix } from '../domain/emergency-message';
+import { mapLink } from '../domain/emergency-message';
 
 export type LocationState =
   | { status: 'locating'; fallback: Fix | null }

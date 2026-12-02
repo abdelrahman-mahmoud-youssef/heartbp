@@ -84,7 +84,6 @@ const config: ExpoConfig = {
     ],
     ['expo-sqlite', { useSQLCipher: true }],
     ['expo-localization', { supportsRTL: true, supportedLocales: ['ar', 'en'] }],
-    ['expo-build-properties', { android: { minSdkVersion: 26 } }],
     ['expo-font', { fonts }],
     'expo-secure-store',
     'expo-notifications',
@@ -100,6 +99,7 @@ const config: ExpoConfig = {
       },
     ],
     ['expo-contacts', { contactsPermission: en.permissions.contacts }],
+    '@maplibre/maplibre-react-native',
     [
       '@react-native-community/datetimepicker',
       {

@@ -15,7 +15,7 @@
     "continue": "Continue"
   },
   "account": {
-    "title": "Account",
+    "title": "Settings",
     "deleteData": "Delete my data",
     "deleteTitle": "Delete all your data?",
     "deleteBody": "All your readings, medicines, targets and emergency contacts will be deleted from this phone and from our servers. This cannot be undone.",
@@ -38,7 +38,8 @@
     "today": "Today",
     "medications": "Medications",
     "history": "History",
-    "account": "Account",
+    "hospitals": "Hospitals",
+    "settings": "Settings",
     "readings": "Readings"
   },
   "medications": {
@@ -152,6 +153,36 @@
     "schedule": "Times and days",
     "everyDay": "Every day",
     "noMedications": "No current medications."
+  },
+  "hospitals": {
+    "title": "Hospitals in Cairo and Giza",
+    "open": "Find the nearest hospital",
+    "search": "Search by hospital name",
+    "searchHint": "In Arabic or English",
+    "sortedByDistance": "Sorted by distance from where you are now.",
+    "locating": "Finding where you are. Sorted by name until then.",
+    "sortedByName": "Sorted by name.",
+    "allowLocation": "Sort by distance from me",
+    "locationBlocked": "Sorted by name. To sort by distance, allow location for HeartBP in your phone settings.",
+    "count_one": "{{count}} hospital",
+    "count_other": "{{count}} hospitals",
+    "noMatch": "No hospital matches your search. Check the spelling or clear the search.",
+    "distance": "{{distance}} km away",
+    "mapLoading": "Loading the map…",
+    "mapUnavailable": "The map needs the internet. The list below works without it.",
+    "mapAttribution": "Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap",
+    "dataAttribution": "Hospital data © OpenStreetMap contributors (ODbL)",
+    "aboutTitle": "About the hospital data",
+    "aboutBody": "Hospital data © OpenStreetMap contributors, available under the Open Database License (ODbL). The list was made on {{date}} from every place OpenStreetMap marks as a hospital in the Cairo and Giza governorates.",
+    "shareData": "Share the hospital data file",
+    "shareTitle": "Hospital data from OpenStreetMap",
+    "openCopyright": "OpenStreetMap copyright and licence",
+    "call": "Call {{phone}}",
+    "directionsIos": "Directions in Apple Maps",
+    "directionsAndroid": "Directions in Google Maps",
+    "address": "Address: {{address}}",
+    "noPhone": "No phone number is listed for this hospital.",
+    "notFound": "This hospital is not in the list."
   },
   "sync": {
     "syncing": "Saving to your account…",
@@ -387,6 +418,11 @@
         "category": "American Heart Association range: {{category}}"
       },
       "disclaimer": "This report was made by the patient from blood pressure readings taken at home. It is not a diagnosis."
+    },
+    "hospitals": {
+      "dataNotice": "Hospital details come from OpenStreetMap and may be out of date. In an emergency, call {{number}}.",
+      "emergencyListed": "OpenStreetMap lists an emergency department here.",
+      "emergencyOnly": "Only hospitals listed with an emergency department"
     }
   },
   "emergencyBar": {
@@ -420,7 +456,7 @@
     "openSettings": "Open settings"
   },
   "permissions": {
-    "location": "HeartBP adds your location to the emergency message you choose to send to your contacts.",
+    "location": "HeartBP uses your location to sort hospitals by distance and to add it to the emergency message you choose to send to your contacts.",
     "contacts": "HeartBP lets you choose your emergency contacts from your address book."
   },
   "language": {
@@ -430,7 +466,7 @@
   },
   "onboarding": {
     "welcomeTitle": "Set up HeartBP",
-    "welcomeBody": "Three short steps: check your emergency number, add the people to text in an emergency, and turn on reminders. You can skip any step and do it later from the Account tab.",
+    "welcomeBody": "Three short steps: check your emergency number, add the people to text in an emergency, and turn on reminders. You can skip any step and do it later from the Settings tab.",
     "start": "Start",
     "skipAll": "Skip setup",
     "continue": "Continue",

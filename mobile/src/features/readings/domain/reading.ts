@@ -4,7 +4,7 @@ export type Arm = (typeof arms)[number];
 export const positions = ['sitting', 'standing', 'lying'] as const;
 export type Position = (typeof positions)[number];
 
-export const readingSources = ['manual', 'bluetooth', 'health_import'] as const;
+export const readingSources = ['manual'] as const;
 export type ReadingSource = (typeof readingSources)[number];
 
 export type Reading = {

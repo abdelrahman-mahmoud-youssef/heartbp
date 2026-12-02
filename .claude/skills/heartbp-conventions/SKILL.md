@@ -60,6 +60,10 @@ including the secret, so the next use starts a new account.
 **Product scope (decided 2026-12-02).** Readings are entered by hand. No doctor accounts or
 doctor-facing features: the patient shares a PDF report from History. No education content.
 
+**Hospitals (decided 2026-12-03).** Cairo and Giza hospitals come from an OpenStreetMap extract
+(`mobile/scripts/generate-hospitals.mjs`, Overpass API) bundled as `mobile/assets/data/hospitals.json`
+under the ODbL. The map is MapLibre React Native with OpenFreeMap tiles: no API key, no paid tiles.
+
 **Mobile decisions (decided 2026-11-25).**
 - **UUIDv7 on the device:** `uuid` 14.x (MIT, `v7()`). React Native has no global
   `crypto.getRandomValues`, which `uuid` needs, so IDs are generated as
@@ -101,7 +105,6 @@ doctor-facing features: the patient shares a PDF report from History. No educati
 - Moving Drizzle to 1.0 once it ships stable.
 - Server-side emergency fan-out: its SMS or voice provider, `emergencyAlertTimeout`, and the
   emergency job's attempts and send window. Until then alerting is the phone's SMS composer.
-- Data provider for "nearest suitable hospital".
 - Which clinical default category set applies (see heartbp-clinical-safety).
 
 ## Repo layout

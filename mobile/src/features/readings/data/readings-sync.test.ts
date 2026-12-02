@@ -232,7 +232,7 @@ test('pulled readings and audit rows are stored, and a deleted reading leaves th
     time_zone: 'Asia/Riyadh',
     arm: null,
     position: null,
-    source: 'bluetooth',
+    source: 'manual',
     note: 'بعد الراحة',
     created_at: '2026-11-27T06:31:00Z',
     updated_at: '2026-11-27T06:31:00Z',
@@ -277,7 +277,7 @@ test('pulled readings and audit rows are stored, and a deleted reading leaves th
     expect.objectContaining({
       id: row.id,
       systolicMmhg: 142,
-      source: 'bluetooth',
+      source: 'manual',
       note: 'بعد الراحة',
     }),
   ]);

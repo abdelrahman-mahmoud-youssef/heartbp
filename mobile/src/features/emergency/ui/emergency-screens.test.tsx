@@ -129,6 +129,22 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       expect(fakeLocation.requests).toBe(0);
     });
 
+    test('the call stays first, and the nearest hospitals open from below it', async () => {
+      const { db } = await setup();
+
+      await renderApp(<EmergencyScreen />, { language, services: services(db) });
+      await settle();
+
+      const ids = screen
+        .getAllByRole('button')
+        .map((b) => b.props.testID)
+        .filter((id) => id != null);
+      expect(ids.indexOf('call-ambulance')).toBe(0);
+      expect(ids.indexOf('open-hospitals')).toBeGreaterThan(ids.indexOf('call-ambulance'));
+      await fireEvent.press(screen.getByText(text(language, 'hospitals.open')));
+      expect(router.push).toHaveBeenCalledWith('/nearest-hospitals');
+    });
+
     test('an unconfirmed send is not recorded as a notified contact', async () => {
       const { db, data } = await setup();
       data.contacts.add({ name: 'Sara', phoneE164: '+12025550123' });

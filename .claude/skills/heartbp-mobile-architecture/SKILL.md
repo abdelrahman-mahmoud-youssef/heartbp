@@ -15,8 +15,8 @@ Re-check before pinning, and never bump as a side effect of another task.
 
 Expo SDK 58 (React Native 0.88, React 19.3, TypeScript ~6.0). The New Architecture is always on from
 SDK 55 and cannot be disabled, so every native library must support it (TurboModule, Fabric or Nitro).
-App ID `com.abdelrahmanmahmoud.heartbp` on both platforms. Android `minSdkVersion` 26 through
-`expo-build-properties`. TypeScript `strict: true`, path alias `@/*` → `./src/*`.
+App ID `com.abdelrahmanmahmoud.heartbp` on both platforms. Android `minSdkVersion` is React Native's
+default (24); no dependency needs more. TypeScript `strict: true`, path alias `@/*` → `./src/*`.
 `userInterfaceStyle: "light"` in the app config, with a dark status bar, because the first release has
 one light token set (heartbp-ui-design).
 
@@ -26,7 +26,6 @@ one light token set (heartbp-ui-design).
 | react-native-screens, react-native-safe-area-context | 4.x, 5.x | MIT | expo-router's native stack and safe areas |
 | expo-constants, expo-linking, expo-splash-screen, expo-status-bar | 58.x | MIT | expo-router peers, splash, status bar |
 | expo-dev-client | 58.x | MIT | EAS development builds |
-| expo-build-properties | 58.x | MIT | `minSdkVersion: 26` |
 | expo-sqlite | 58.x | MIT | encrypted local copy of the patient's server data, built with SQLCipher (`useSQLCipher: true`), and `expo-sqlite/kv-store` for small settings |
 | expo-crypto | 58.x | MIT | random bytes for the database key, the device secret and UUIDv7 |
 | uuid | 14.x | MIT | `v7()` for device-generated IDs, fed with expo-crypto bytes |
@@ -41,12 +40,13 @@ one light token set (heartbp-ui-design).
 | expo-secure-store | 58.x | MIT | the device account (secret, patient ID, tokens) and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |
 | expo-background-task, expo-task-manager | 58.x | MIT | best-effort background refresh of the reminder schedule (platform reference, rule 9) |
-| expo-location | 58.x | MIT | one foreground fix for the emergency message (platform reference, Emergency location) |
+| expo-location | 58.x | MIT | one foreground fix for the emergency message and for sorting hospitals by distance (platform reference, Emergency location) |
 | expo-sms | 58.x | MIT | the SMS composer for "Alert my contacts", several recipients on both platforms |
 | expo-contacts | 58.x | MIT | picking an emergency contact from the address book (`Contact.presentPicker`) |
 | libphonenumber-js | 1.13.x | MIT | emergency contact numbers to E.164 on the device, offline |
 | expo-print, expo-sharing | 58.x | MIT | the doctor report: HTML to PDF in the system web view, then the share sheet |
-| expo-file-system, expo-asset | 58.x | MIT | reading the bundled Arabic font into the report and deleting the PDF (both already came with `expo`) |
+| expo-file-system, expo-asset | 58.x | MIT | reading the bundled Arabic font into the report and deleting the PDF (both already came with `expo`), and writing the hospital data file to share |
+| @maplibre/maplibre-react-native | 11.5.2 (exact; Expo does not pin it) | MIT | the hospitals map, OpenFreeMap vector tiles, no API key on either platform |
 | jest, jest-expo | 30.x, 58.x | MIT | test runner and Expo preset (dev) |
 | @testing-library/react-native, test-renderer | 14.x, 1.x | MIT | component tests; `test-renderer` is RNTL 14's required peer (dev) |
 | better-sqlite3, @types/better-sqlite3 | 13.x, 9.x | MIT | in-memory SQLite for repository tests under Node (dev) |
@@ -104,6 +104,7 @@ mobile/
     ├── app/                      expo-router routes only: each file renders a feature screen
     │   ├── _layout.tsx           providers, ErrorBoundary (with the call button), root Stack
     │   ├── emergency.tsx         always reachable (see Routing)
+    │   ├── nearest-hospitals.tsx, hospital/[id].tsx   outside (main) too, so the emergency screen reaches them
     │   └── (main)/               _layout.tsx runs the migration gate and the one data provider;
     │                             onboarding.tsx until setup is done, then (tabs)/ (JavaScript Tabs)
     ├── core/
@@ -119,7 +120,8 @@ mobile/
         └── ui/                   screens, components, hooks
 ```
 
-Features: `onboarding`, `medications` (also Today), `readings`, `history`, `emergency`, `account`.
+Features: `onboarding`, `medications` (also Today), `readings`, `history`, `emergency`, `hospitals`,
+`account` (the Settings tab).
 A feature imports another feature only through its `domain/` types or a hook it exports from
 `ui/`. Nothing imports another feature's `data/`.
 
@@ -254,15 +256,26 @@ There is no sign-in, no sign-out and no `(auth)` route group (heartbp-convention
 - `features/emergency`: `emergency_contacts` (name, E.164 number) syncs through `upsertEntity`. Numbers
   are normalized on the device with `libphonenumber-js/max` (the default `min` metadata checks only the
   length, the server's library checks the digits too), a number without + read as the device region.
-  The contacts screen (`/emergency-contacts`, from Account) adds by typing or from the address book,
+  The contacts screen (`/emergency-contacts`, from Settings) adds by typing or from the address book,
   removes, and holds at most `maxEmergencyContacts`. It is also where location permission is asked,
   after its explanation.
 - The emergency screen reads contacts best-effort straight from the database (it sits outside the
   data provider), takes location only if already allowed, and "Alert my contacts" opens one SMS
   composer (expo-sms) for every contact, with the help sentence and a `maps.google.com/?q=lat,lng`
-  link to 5 decimals. Platform APIs sit behind the adapters in `features/emergency/data`
-  (`emergency-location.ts`, `emergency-sms.ts`, `address-book.ts`), and tests replace the modules at
-  their boundary (`test/fakes/expo-location.ts`, `expo-sms.ts`, `expo-contacts.ts`).
+  link to 5 decimals. Platform APIs sit behind adapters: `core/location.ts` (shared with hospitals)
+  and `features/emergency/data` (`emergency-sms.ts`, `address-book.ts`), and tests replace the modules
+  at their boundary (`test/fakes/expo-location.ts`, `expo-sms.ts`, `expo-contacts.ts`).
+- Hospitals (`features/hospitals`): the bundled OpenStreetMap extract, listed by straight-line
+  distance when location is already allowed or the patient taps "Sort by distance from me", by name
+  otherwise; search by Arabic or English name; a filter for `emergency=yes`. The list is the
+  accessible path to every hospital: the MapLibre map is hidden from screen readers. The map style is
+  fetched from OpenFreeMap and its place labels set to the app language; when it cannot load, the
+  screen says the map needs the internet and the list keeps working. Details show the name in the app
+  language (then the other, then OSM's default name), distance, a call button only when a number is
+  known, and directions in Apple Maps (iOS) or Google Maps (Android). The screen carries the
+  OpenStreetMap credit under the map and an "About the hospital data" section with the ODbL notice,
+  a button that shares the data file itself (ODbL 4.6) and a link to openstreetmap.org/copyright.
+  Regenerate the data with `npm run hospitals` (Overpass API, pinned endpoint).
 
 ## Onboarding (decided 2026-11-29)
 

@@ -23,7 +23,7 @@ const (
 var (
 	arms           = map[string]bool{"left": true, "right": true}
 	positions      = map[string]bool{"sitting": true, "standing": true, "lying": true}
-	readingSources = map[string]bool{"manual": true, "bluetooth": true, "health_import": true}
+	readingSources = map[string]bool{"manual": true}
 	auditKinds     = map[string]bool{
 		"alert_raised": true, "alert_delivered": true, "emergency_started": true, "contact_notified": true,
 		"call_launched": true, "emergency_ended": true, "target_changed": true,

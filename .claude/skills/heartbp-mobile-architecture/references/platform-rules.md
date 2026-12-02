@@ -8,7 +8,8 @@ folder, so a library or OS change touches one file and tests use a fake.
 
 - Expo SDK 58 targets compileSdk 37 and targetSdk 36 (Play requires target API 36 from 2026-08-31),
   iOS 16.4+ and Xcode 26.4+.
-- `["expo-build-properties", { "android": { "minSdkVersion": 26 } }]`. React Native's default is 24.
+- No `minSdkVersion` override: React Native's default of 24 applies, and no dependency needs more
+  (checked 2026-12-03, including MapLibre, which takes the app's value).
 - App ID `com.abdelrahmanmahmoud.heartbp` (`ios.bundleIdentifier`, `android.package`).
 - Permissions are declared in `app.config.ts` (`android.permissions`, `ios.infoPlist`) or by a
   library's config plugin, never by editing generated native folders. `android/` and `ios/` are not
