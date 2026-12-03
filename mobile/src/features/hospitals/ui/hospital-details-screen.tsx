@@ -107,7 +107,6 @@ export function HospitalDetails({ hospital }: { hospital: Hospital }) {
         </>
       )}
       <Notice text={t('clinical.hospitals.callNotice', { number: isolateLtr(EGYPT_AMBULANCE) })} />
-      <Text style={styles.attribution}>{t('hospitals.dataAttribution')}</Text>
     </View>
   );
 }
@@ -117,5 +116,4 @@ const makeStyles = (tokens: Tokens) =>
     details: { gap: tokens.space.md },
     title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
     body: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
-    attribution: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
   });

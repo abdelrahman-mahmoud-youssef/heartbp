@@ -14,6 +14,7 @@ import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
 import { hospitals } from '../data/hospital-data';
 import { hasEmergencyDepartment, listHospitals } from '../domain/hospitals';
+import { HospitalDataCredits } from './hospital-data-credits';
 import { HospitalDetailsScreen } from './hospital-details-screen';
 import { HospitalsScreen } from './hospitals-screen';
 
@@ -125,11 +126,16 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     });
   });
 
-  test('with location allowed the nearest hospital comes first, with its distance', async () => {
+  test('the list is by name until the patient sorts by distance, then the nearest comes first', async () => {
     fakeLocation.permission = { granted: true, status: 'granted', canAskAgain: true };
     fakeLocation.lastKnown = { coords: tahrir, timestamp: 0 };
 
     await renderApp(<HospitalsScreen />, { language });
+    expect(screen.getByTestId('sort-status')).toHaveTextContent(
+      text(language, 'hospitals.sortedByName'),
+    );
+    await fireEvent.press(screen.getByTestId('sort-by-distance'));
+    expect(routeParams()).toMatchObject({ sort: 'distance' });
 
     await waitFor(() =>
       expect(screen.getByTestId('sort-status')).toHaveTextContent(
@@ -152,7 +158,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       ),
     );
     expect(fakeLocation.requests).toBe(0);
-    await fireEvent.press(screen.getByTestId('hospital-sort-distance'));
+    await fireEvent.press(screen.getByTestId('sort-by-distance'));
 
     await waitFor(() =>
       expect(rows()[0]).toHaveTextContent(expected(tahrir)[0].name, { exact: false }),
@@ -212,8 +218,8 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     });
   });
 
-  test('the data file can be shared, and the licence page opened', async () => {
-    await renderApp(<HospitalsScreen />, { language });
+  test('the data credits share the data file and open the licence page', async () => {
+    await renderApp(<HospitalDataCredits />, { language });
 
     await fireEvent.press(
       screen.getByRole('button', { name: text(language, 'hospitals.shareData') }),

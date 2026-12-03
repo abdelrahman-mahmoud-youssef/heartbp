@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { formatDate, formatNumber } from '@/core/i18n/format';
+import { formatNumber } from '@/core/i18n/format';
 import { isolateLtr } from '@/core/i18n/isolate';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { Card } from '@/core/ui/card';
-import { ChoiceChips } from '@/core/ui/choice-chips';
 import { Columns } from '@/core/ui/columns';
 import { useLayout } from '@/core/ui/layout';
 import { ListRow } from '@/core/ui/list-row';
@@ -18,12 +17,9 @@ import { PageHeader } from '@/core/ui/page-header';
 import { pageOf, Pagination } from '@/core/ui/pagination';
 import { Screen } from '@/core/ui/screen';
 import { SearchField } from '@/core/ui/search-field';
-import { SecondaryButton } from '@/core/ui/secondary-button';
 import { ToggleChip } from '@/core/ui/toggle-chip';
-import { localDateOf } from '@/features/medications/domain/local-time';
 
-import { hospitalExtract, hospitals } from '../data/hospital-data';
-import { shareHospitalData } from '../data/share-hospital-data';
+import { hospitals } from '../data/hospital-data';
 import {
   EGYPT_AMBULANCE,
   hasEmergencyDepartment,
@@ -37,9 +33,7 @@ import { HospitalDetails } from './hospital-details-screen';
 import { LazyHospitalMap } from './lazy-hospital-map';
 import { useOrigin, type Origin } from './use-origin';
 
-const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 const PAGE_SIZE = 20;
-const sorts: readonly HospitalSort[] = ['distance', 'name'];
 
 type Params = { q?: string; sort?: string; er?: string; page?: string };
 
@@ -56,12 +50,7 @@ export function HospitalsScreen() {
   const params = useLocalSearchParams<Params>();
   const query = params.q ?? '';
   const emergencyOnly = params.er === '1';
-  const sort: HospitalSort =
-    params.sort === 'name' || params.sort === 'distance'
-      ? params.sort
-      : origin.access === 'granted'
-        ? 'distance'
-        : 'name';
+  const sort: HospitalSort = params.sort === 'distance' ? 'distance' : 'name';
   const [selected, setSelected] = useState<string>();
   const update = (change: Params) => router.setParams({ page: undefined, ...change });
 
@@ -74,9 +63,14 @@ export function HospitalsScreen() {
   const select = wide ? setSelected : openHospital;
   const chosen = hospitals.find((h) => h.id === selected);
 
-  const chooseSort = (next: HospitalSort) => {
-    if (next === 'distance' && origin.access === 'askable') void origin.allow();
-    update({ sort: next });
+  // Sorting by distance is the only place location is asked for, and only when the patient presses it.
+  const toggleDistance = () => {
+    if (sort === 'distance') {
+      update({ sort: undefined });
+      return;
+    }
+    if (origin.access === 'askable') void origin.allow();
+    update({ sort: 'distance' });
   };
 
   const list = (
@@ -89,17 +83,11 @@ export function HospitalsScreen() {
         testID="hospital-search"
       />
       <View style={styles.filters}>
-        <ChoiceChips
-          label={t('hospitals.sortLabel')}
-          showLabel={false}
-          options={sorts}
-          value={sort}
-          optionLabel={(option) =>
-            option === 'distance' ? t('hospitals.sortNearest') : t('hospitals.sortName')
-          }
-          onSelect={chooseSort}
-          testID="hospital-sort"
-          variant="segmented"
+        <ToggleChip
+          label={t('hospitals.allowLocation')}
+          checked={sort === 'distance'}
+          onToggle={toggleDistance}
+          testID="sort-by-distance"
         />
         <ToggleChip
           label={t('clinical.hospitals.emergencyFilter')}
@@ -164,30 +152,6 @@ export function HospitalsScreen() {
           {list}
         </>
       )}
-      <Card>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {t('hospitals.aboutTitle')}
-        </Text>
-        <Text style={styles.muted}>
-          {t('hospitals.aboutBody', {
-            date: formatDate(localDateOf(new Date(hospitalExtract.generatedAt)), language),
-          })}
-        </Text>
-        <View style={styles.aboutActions}>
-          <SecondaryButton
-            label={t('hospitals.shareData')}
-            icon="share-outline"
-            onPress={() => void shareHospitalData(t('hospitals.shareTitle')).catch(() => undefined)}
-            testID="share-hospital-data"
-          />
-          <SecondaryButton
-            label={t('hospitals.openCopyright')}
-            icon="open-outline"
-            onPress={() => void Linking.openURL(COPYRIGHT_URL).catch(() => undefined)}
-            testID="open-osm-copyright"
-          />
-        </View>
-      </Card>
     </Screen>
   );
 }
@@ -245,7 +209,6 @@ function HospitalRow({
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
     body: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
     muted: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
     count: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
@@ -253,5 +216,4 @@ const makeStyles = (tokens: Tokens) =>
     mapColumn: { gap: tokens.space.lg },
     filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.sm },
     summary: { gap: tokens.space.xs },
-    aboutActions: { gap: tokens.space.sm },
   });

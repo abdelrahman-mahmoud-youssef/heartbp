@@ -231,7 +231,6 @@
     "mapLoading": "Loading the map…",
     "mapUnavailable": "The map needs the internet. The list below works without it.",
     "mapAttribution": "Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap",
-    "dataAttribution": "Hospital data © OpenStreetMap contributors (ODbL)",
     "aboutTitle": "About the hospital data",
     "aboutBody": "Hospital data © OpenStreetMap contributors, available under the Open Database License (ODbL). The list was made on {{date}} from every place OpenStreetMap marks as a hospital in the Cairo and Giza governorates.",
     "shareData": "Share the hospital data file",
@@ -242,10 +241,7 @@
     "directionsAndroid": "Directions in Google Maps",
     "address": "Address: {{address}}",
     "noPhone": "No phone number is listed for this hospital.",
-    "notFound": "This hospital is not in the list.",
-    "sortLabel": "Sort hospitals",
-    "sortNearest": "Nearest",
-    "sortName": "By name"
+    "notFound": "This hospital is not in the list."
   },
   "sync": {
     "syncing": "Saving to your account…",
@@ -482,7 +478,7 @@
       "disclaimer": "This report was made by the patient from blood pressure readings taken at home. It is not a diagnosis."
     },
     "hospitals": {
-      "emergencyListed": "OpenStreetMap lists an emergency department here.",
+      "emergencyListed": "Listed with an emergency department",
       "emergencyOnly": "Only hospitals listed with an emergency department",
       "callNotice": "In an emergency, call {{number}}.",
       "emergencyFilter": "Emergency"

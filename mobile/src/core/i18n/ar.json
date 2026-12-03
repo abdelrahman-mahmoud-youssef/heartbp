@@ -235,7 +235,6 @@
     "mapLoading": "جارٍ تحميل الخريطة…",
     "mapUnavailable": "تحتاج الخريطة إلى الإنترنت. القائمة أدناه تعمل بدونه.",
     "mapAttribution": "الخريطة © مساهمو OpenStreetMap و OpenMapTiles و OpenFreeMap",
-    "dataAttribution": "بيانات المستشفيات © مساهمو OpenStreetMap (رخصة ODbL)",
     "aboutTitle": "عن بيانات المستشفيات",
     "aboutBody": "بيانات المستشفيات © مساهمو OpenStreetMap، ومتاحة بموجب رخصة قاعدة البيانات المفتوحة (ODbL). أُعدّت القائمة في {{date}} من كل مكان يصنّفه OpenStreetMap مستشفى في محافظتي القاهرة والجيزة.",
     "shareData": "شارك ملف بيانات المستشفيات",
@@ -246,10 +245,7 @@
     "directionsAndroid": "الاتجاهات في خرائط Google",
     "address": "العنوان: {{address}}",
     "noPhone": "لا يوجد رقم هاتف مسجّل لهذا المستشفى.",
-    "notFound": "هذا المستشفى غير موجود في القائمة.",
-    "sortLabel": "ترتيب المستشفيات",
-    "sortNearest": "الأقرب",
-    "sortName": "حسب الاسم"
+    "notFound": "هذا المستشفى غير موجود في القائمة."
   },
   "sync": {
     "syncing": "جارٍ الحفظ في حسابك…",
@@ -498,7 +494,7 @@
       "disclaimer": "أعدّ المريض هذا التقرير من قراءات ضغط الدم المقيسة في المنزل، وهو ليس تشخيصًا."
     },
     "hospitals": {
-      "emergencyListed": "يذكر OpenStreetMap وجود قسم طوارئ هنا.",
+      "emergencyListed": "مسجّل به قسم طوارئ",
       "emergencyOnly": "المستشفيات التي يُذكر بها قسم طوارئ فقط",
       "callNotice": "في حالة الطوارئ اتصل بالرقم {{number}}.",
       "emergencyFilter": "بها طوارئ"
