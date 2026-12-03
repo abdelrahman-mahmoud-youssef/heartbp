@@ -21,7 +21,7 @@ import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
 import { DeviceAccountStore, rememberDevice } from '@/core/network/account-store';
 import { SessionManager } from '@/core/network/session';
-import { joinAccount } from '@/core/join-account';
+import { joinAccount, startAccount } from '@/core/join-account';
 import { OnboardingProvider, useOnboardingControl } from '@/core/onboarding';
 import { retirePhoneSignIn } from '@/core/retire-phone-sign-in';
 import { ThemeProvider } from '@/core/theme/theme-provider';
@@ -50,6 +50,7 @@ export type DeviceControl = {
   linked: boolean | null;
   resetDevice: () => Promise<void>;
   joinAccount: (code: string, keepLinked?: boolean) => Promise<void>;
+  startAccount: () => Promise<void>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
@@ -152,13 +153,23 @@ function useDeviceControl(
     [session, clearDevice, resetDatabase],
   );
 
+  // An account that lives only in this browser is always kept, or closing the tab would lose it.
+  const start = useCallback(async () => {
+    rememberDevice(true);
+    await startAccount({ session, clearDevice, resetDatabase });
+    setLinked(true);
+  }, [session, clearDevice, resetDatabase]);
+
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     session.onAccountLost(() => void resetDevice());
     void session.isLinked().then(setLinked, () => setLinked(false));
   }, [session, resetDevice]);
 
-  return useMemo(() => ({ linked, resetDevice, joinAccount: join }), [linked, resetDevice, join]);
+  return useMemo(
+    () => ({ linked, resetDevice, joinAccount: join, startAccount: start }),
+    [linked, resetDevice, join, start],
+  );
 }
 
 function useAppDatabase(resetOnboarding: () => void) {

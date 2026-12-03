@@ -127,6 +127,15 @@ export class SessionManager {
     return { secret, patientId: tokens.patientId, tokens };
   }
 
+  // A browser starts its own account only when the patient asks; a phone registers on first use.
+  async createAccount(): Promise<DeviceAccount> {
+    const secret = this.newSecret();
+    const tokens = await this.api.request('POST', REGISTER_PATH, decodeSession(REGISTER_PATH), {
+      body: { device_secret: secret, kind: deviceKind() },
+    });
+    return { secret, patientId: tokens.patientId, tokens };
+  }
+
   // Requests in flight for the old account end here; the stored account stays until replace().
   suspend(): void {
     this.generation += 1;

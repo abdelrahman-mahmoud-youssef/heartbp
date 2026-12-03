@@ -41,6 +41,7 @@ async function setup(
     linked: true,
     resetDevice: jest.fn(async () => undefined),
     joinAccount: jest.fn(async () => undefined),
+    startAccount: jest.fn(async () => undefined),
   };
   const services = {
     apiClient: api,
