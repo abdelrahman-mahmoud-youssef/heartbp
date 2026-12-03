@@ -115,6 +115,7 @@ screens `xxl`. Cards pad `lg`; sections are separated by `lg` on phones and `xl`
 | `chartHeight` | 200 | 200 | the plot area of the readings chart |
 | `iconSize` / `iconSizeSmall` | 24 / 18 | 24 / 18 | icons in controls / in meta lines |
 | `checkboxSize` | 28 | 28 | the checkbox square |
+| `logoSize` | 36 | 36 | the HeartBP mark beside the name (side navigation, sign-in page) |
 | `railWidth` | 280 | 280 | the desktop side navigation |
 
 Values come from `Platform.select`. They are minimums, so text at 200% grows the control.
@@ -149,3 +150,11 @@ off (`animation: 'none'`) when reduce motion is on. Easing `Easing.out(Easing.cu
 `medium`: the column is capped at 720 and centered, and paired cards sit side by side. `wide`: the navy
 side navigation on the start side (280), content capped at 1180 (720 for forms) and centered in the
 remaining space, and the multi-column layouts (Today 7/5, hospitals list beside the map).
+
+## App icon and logo
+
+The mark is a coral heart (`accent`) crossed by a pulse line, on navy (`ink`). `mobile/assets/images`
+holds the app icon (`icon.png`, used for iOS and Android), the Android adaptive layers (navy background,
+the mark inside the 66% safe zone, and a white monochrome version), the splash mark on paper, the web
+`favicon.png`, and `logo-on-light.png` / `logo-on-dark.png` for the `Logo` component. No glass or
+translucency in any icon (banned looks).

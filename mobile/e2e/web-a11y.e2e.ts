@@ -43,8 +43,9 @@ for (const language of ['ar', 'en'] as const) {
       if (width === widths[0]) {
         await expect(page.getByTestId('link-browser-screen')).toBeVisible();
         await check('/link', width);
+        await page.getByTestId('tab-link').click();
+        await check('/link (code)', width);
         await page.getByTestId('tab-new').click();
-        await check('/link (new account)', width);
         await page.getByTestId('start-account').click();
       }
       await expect(page.getByTestId('today-screen')).toBeVisible();

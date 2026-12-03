@@ -10,6 +10,7 @@ import { Card } from '@/core/ui/card';
 import { CheckboxRow } from '@/core/ui/checkbox-row';
 import { ErrorNotice } from '@/core/ui/error-notice';
 import { Icon } from '@/core/ui/icon';
+import { Logo } from '@/core/ui/logo';
 import type { Interaction } from '@/core/ui/interaction';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
@@ -17,7 +18,7 @@ import { TextField } from '@/core/ui/text-field';
 
 import { LanguageSwitch } from './language-switch';
 
-const tabs = ['link', 'new'] as const;
+const tabs = ['new', 'link'] as const;
 type Tab = (typeof tabs)[number];
 
 export function LinkBrowserScreen() {
@@ -26,7 +27,7 @@ export function LinkBrowserScreen() {
   const styles = useThemedStyles(makeStyles);
   const { joinAccount, startAccount } = useDevice();
   const [code, setCode] = useState('');
-  const [tab, setTab] = useState<Tab>('link');
+  const [tab, setTab] = useState<Tab>('new');
   const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ErrorMessage>();
@@ -46,10 +47,7 @@ export function LinkBrowserScreen() {
   return (
     <Screen testID="link-browser-screen">
       <View style={styles.head}>
-        <View style={styles.brand}>
-          <Icon name="heart-outline" color={tokens.color.accentInk} />
-          <Text style={styles.brandText}>{t('nav.brand')}</Text>
-        </View>
+        <Logo />
         <LanguageSwitch />
       </View>
       <Text accessibilityRole="header" style={styles.title}>
@@ -142,8 +140,6 @@ const makeStyles = (tokens: Tokens) =>
       justifyContent: 'space-between',
       gap: tokens.space.md,
     },
-    brand: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm },
-    brandText: { ...tokens.type.heading, color: tokens.color.ink },
     title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
     tabs: {
       flexDirection: 'row',

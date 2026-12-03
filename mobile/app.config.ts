@@ -20,11 +20,11 @@ export function resolveApiBaseUrl(env: Record<string, string | undefined>): stri
   return value.replace(/\/+$/, '');
 }
 
-// Splash and icon backgrounds are the `paper` token; app config cannot import from src/.
+// Splash and icon colours are the `paper` and `ink` tokens; app config cannot import from src/.
 const paper = '#FAF4EC';
 // Token colors for the native picker dialogs, which cannot read the theme at runtime.
-const primary = '#1D5C52';
-const ink = '#15302C';
+const primary = '#1D2B4C';
+const ink = '#1D2B4C';
 const surface = '#FFFFFF';
 
 function iosPermissionText(text: { location: string; contacts: string }) {
@@ -45,12 +45,13 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'com.abdelrahmanmahmoud.heartbp',
-    icon: './assets/expo.icon',
+    icon: './assets/images/icon.png',
   },
+  web: { favicon: './assets/images/favicon.png' },
   android: {
     package: 'com.abdelrahmanmahmoud.heartbp',
     adaptiveIcon: {
-      backgroundColor: paper,
+      backgroundColor: ink,
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -69,7 +70,7 @@ const config: ExpoConfig = {
     'expo-router',
     [
       'expo-splash-screen',
-      { backgroundColor: paper, image: './assets/images/splash-icon.png', imageWidth: 76 },
+      { backgroundColor: paper, image: './assets/images/splash-icon.png', imageWidth: 160 },
     ],
     ['expo-sqlite', { useSQLCipher: true }],
     ['expo-localization', { supportsRTL: true, supportedLocales: ['ar', 'en'] }],

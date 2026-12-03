@@ -10,6 +10,7 @@ import { EmergencyBar } from './emergency-bar';
 import { Icon } from './icon';
 import type { Interaction } from './interaction';
 import { SideNavContext, useLayout } from './layout';
+import { Logo } from './logo';
 
 type Destination = {
   key: 'today' | 'readings' | 'medications' | 'history' | 'hospitals' | 'settings';
@@ -63,8 +64,7 @@ function SideNav() {
   return (
     <View role="navigation" aria-label={t('nav.label')} style={styles.nav} testID="side-nav">
       <View style={styles.brand}>
-        <Icon name="heart-outline" color={tokens.color.accent} />
-        <Text style={styles.brandText}>{t('nav.brand')}</Text>
+        <Logo tone="dark" />
       </View>
       <View style={styles.items}>
         {destinations.map(({ key, href, icon }) => {
@@ -109,13 +109,7 @@ const makeStyles = (tokens: Tokens) =>
       paddingVertical: tokens.space.xl,
       backgroundColor: tokens.color.rail,
     },
-    brand: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.sm,
-      paddingHorizontal: tokens.space.md,
-    },
-    brandText: { ...tokens.type.heading, color: tokens.color.onRail },
+    brand: { paddingHorizontal: tokens.space.md },
     items: { gap: tokens.space.xs },
     item: {
       minHeight: tokens.primaryButtonHeight,

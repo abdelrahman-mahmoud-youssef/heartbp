@@ -55,6 +55,7 @@ type Shared = {
   iconSize: number;
   iconSizeSmall: number;
   checkboxSize: number;
+  logoSize: number;
   pressedOpacity: number;
   primaryButtonHeight: number;
   emergencyButtonHeight: number;
@@ -147,6 +148,7 @@ export const light = {
   iconSize: 24,
   iconSizeSmall: 18,
   checkboxSize: 28,
+  logoSize: 36,
   pressedOpacity: 0.85,
   primaryButtonHeight: 56,
   emergencyButtonHeight: 72,

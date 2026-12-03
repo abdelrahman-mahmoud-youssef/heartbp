@@ -39,6 +39,7 @@ test('a browser links with a code, keeps a reading across a reload, switches to 
   await test.step('link the browser with the code, keeping it linked', async () => {
     await page.goto('/');
     expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+    await page.getByTestId('tab-link').click();
     await page.getByTestId('browser-code').fill(code);
     await page.getByTestId('keep-linked').click();
     await page.getByTestId('link-browser').click();
