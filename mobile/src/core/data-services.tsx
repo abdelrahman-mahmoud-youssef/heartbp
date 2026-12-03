@@ -116,6 +116,16 @@ export function DataServicesProvider({ children }: { children: ReactNode }) {
     };
   }, [data]);
 
+  // The browser keeps the copy in memory only, so leaving with changes not yet pushed would lose them.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const warn = (event: Event) => {
+      if (data.syncEngine.getState().pending > 0) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [data]);
+
   useEffect(() => liveScheduler.attach(data.scheduler), [data]);
   useEffect(() => () => data.syncEngine.dispose(), [data]);
 

@@ -50,7 +50,9 @@ test('a browser links with a code, keeps a reading across a reload, switches to 
     await page.getByTestId('add-reading').click();
     await page.getByTestId('systolic').fill('128');
     await page.getByTestId('diastolic').fill('82');
+    const pushed = page.waitForResponse((r) => r.url().endsWith('/v1/sync/push') && r.ok());
     await page.getByTestId('save-reading').click();
+    await pushed;
     await expect(page.getByTestId('readings-screen')).toBeVisible();
     await expect(page.locator('[data-testid^="reading-0"]').first()).toBeVisible();
   });
