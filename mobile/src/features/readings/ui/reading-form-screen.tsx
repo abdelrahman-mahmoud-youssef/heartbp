@@ -1,12 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { formatDate, formatTime } from '@/core/i18n/format';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { Card } from '@/core/ui/card';
+import { ChoiceChips } from '@/core/ui/choice-chips';
+import { Columns } from '@/core/ui/columns';
+import { Notice } from '@/core/ui/notice';
+import { PageHeader } from '@/core/ui/page-header';
 import { PickerField } from '@/core/ui/picker-field';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
@@ -80,21 +85,8 @@ export function ReadingFormScreen() {
   const withTime = (time: Date) =>
     new Date(at.getFullYear(), at.getMonth(), at.getDate(), time.getHours(), time.getMinutes());
 
-  return (
-    <Screen testID="reading-form-screen">
-      <Text accessibilityRole="header" style={styles.title}>
-        {t('readings.form.title')}
-      </Text>
-      <SecondaryButton
-        label={t('readings.form.howToMeasure')}
-        onPress={() => router.push('/reading/guide')}
-        testID="open-guide"
-      />
-      <SecondaryButton
-        label={t('clinical.symptoms.open')}
-        onPress={() => router.push('/symptoms')}
-        testID="open-symptoms"
-      />
+  const numbers = (
+    <Columns spans={[1, 1, 1]}>
       <NumberField
         label={t('readings.form.systolic')}
         unit={t('readings.mmhg')}
@@ -119,71 +111,99 @@ export function ReadingFormScreen() {
         error={error('pulse')}
         testID="pulse"
       />
-      <PickerField
-        label={t('readings.form.date')}
-        value={at}
-        displayValue={formatDate(localDateOf(at), language)}
-        mode="date"
-        onChange={(date) => change({ measuredAt: withDate(date) })}
-        testID="reading-date"
-      />
-      <PickerField
-        label={t('readings.form.time')}
-        value={at}
-        displayValue={formatTime(`${pad(at.getHours())}:${pad(at.getMinutes())}`, language)}
-        mode="time"
-        onChange={(time) => change({ measuredAt: withTime(time) })}
-        testID="reading-time"
-      />
-      {errors.measuredAt != null && <Text style={styles.error}>{error('measuredAt')}</Text>}
-      <Choice<Arm>
-        label={t('readings.form.arm')}
-        options={arms}
-        value={draft.arm}
-        optionLabel={(arm) => t(`readings.form.${arm}`)}
-        onChange={(arm) => change({ arm })}
-        testID="arm"
-      />
-      <Choice<Position>
-        label={t('readings.form.position')}
-        options={positions}
-        value={draft.position}
-        optionLabel={(position) => t(`readings.form.${position}`)}
-        onChange={(position) => change({ position })}
-        testID="position"
-      />
-      <TextField
-        label={t('readings.form.note')}
-        value={draft.note}
-        onChangeText={(note) => change({ note })}
-        multiline
-        error={error('note')}
-        testID="note"
-      />
+    </Columns>
+  );
 
-      {toConfirm.length > 0 && (
-        <View style={styles.confirm} testID="confirm-values">
-          <Text accessibilityRole="header" style={styles.heading}>
-            {t('clinical.entry.confirmTitle')}
-          </Text>
-          <Text style={styles.body}>{t('clinical.entry.confirmBody')}</Text>
+  return (
+    <Screen testID="reading-form-screen" size="full">
+      <PageHeader title={t('readings.form.title')} />
+      <Columns spans={[2, 1]} from="wide">
+        <Card style={styles.form}>
+          {numbers}
+          <Columns spans={[1, 1]}>
+            <PickerField
+              label={t('readings.form.date')}
+              value={at}
+              displayValue={formatDate(localDateOf(at), language)}
+              mode="date"
+              onChange={(date) => change({ measuredAt: withDate(date) })}
+              testID="reading-date"
+            />
+            <PickerField
+              label={t('readings.form.time')}
+              value={at}
+              displayValue={formatTime(`${pad(at.getHours())}:${pad(at.getMinutes())}`, language)}
+              mode="time"
+              onChange={(time) => change({ measuredAt: withTime(time) })}
+              testID="reading-time"
+            />
+          </Columns>
+          {errors.measuredAt != null && <Text style={styles.error}>{error('measuredAt')}</Text>}
+          <ChoiceChips<Arm>
+            label={t('readings.form.arm')}
+            options={arms}
+            value={draft.arm}
+            optionLabel={(arm) => t(`readings.form.${arm}`)}
+            onSelect={(arm) => change({ arm: draft.arm === arm ? null : arm })}
+            testID="arm"
+          />
+          <ChoiceChips<Position>
+            label={t('readings.form.position')}
+            options={positions}
+            value={draft.position}
+            optionLabel={(position) => t(`readings.form.${position}`)}
+            onSelect={(position) =>
+              change({ position: draft.position === position ? null : position })
+            }
+            testID="position"
+          />
+          <TextField
+            label={t('readings.form.note')}
+            value={draft.note}
+            onChangeText={(note) => change({ note })}
+            multiline
+            error={error('note')}
+            testID="note"
+          />
+          {toConfirm.length > 0 && (
+            <Notice tone="warning" text={t('clinical.entry.confirmBody')} testID="confirm-values">
+              <Text accessibilityRole="header" style={styles.heading}>
+                {t('clinical.entry.confirmTitle')}
+              </Text>
+              <SecondaryButton
+                label={t('clinical.entry.saveAnyway')}
+                onPress={() => save(true)}
+                testID="save-anyway"
+              />
+              <SecondaryButton
+                label={t('clinical.entry.change')}
+                onPress={() => setToConfirm([])}
+                testID="change-values"
+              />
+            </Notice>
+          )}
+          <PrimaryButton
+            label={t('readings.form.save')}
+            icon="checkmark"
+            onPress={() => save(false)}
+            testID="save-reading"
+          />
+        </Card>
+        <Card>
           <SecondaryButton
-            label={t('clinical.entry.saveAnyway')}
-            onPress={() => save(true)}
-            testID="save-anyway"
+            label={t('readings.form.howToMeasure')}
+            icon="information-circle-outline"
+            onPress={() => router.push('/reading/guide')}
+            testID="open-guide"
           />
           <SecondaryButton
-            label={t('clinical.entry.change')}
-            onPress={() => setToConfirm([])}
-            testID="change-values"
+            label={t('clinical.symptoms.open')}
+            icon="medkit-outline"
+            onPress={() => router.push('/symptoms')}
+            testID="open-symptoms"
           />
-        </View>
-      )}
-      <PrimaryButton
-        label={t('readings.form.save')}
-        onPress={() => save(false)}
-        testID="save-reading"
-      />
+        </Card>
+      </Columns>
     </Screen>
   );
 }
@@ -213,87 +233,16 @@ function NumberField({
       inputMode="numeric"
       maxLength={4}
       ltr
+      size="large"
       error={error}
       testID={testID}
     />
   );
 }
 
-function Choice<T extends string>({
-  label,
-  options,
-  value,
-  optionLabel,
-  onChange,
-  testID,
-}: {
-  label: string;
-  options: readonly T[];
-  value: T | null;
-  optionLabel: (option: T) => string;
-  onChange: (value: T | null) => void;
-  testID: string;
-}) {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.choice}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.options}>
-        {options.map((option) => {
-          const selected = option === value;
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              onPress={() => onChange(selected ? null : option)}
-              testID={`${testID}-${option}`}
-              style={({ pressed }) => [
-                styles.option,
-                selected && styles.optionSelected,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                {optionLabel(option)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
+    form: { gap: tokens.space.lg },
     heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
-    body: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
-    label: { ...tokens.type.label, color: tokens.color.ink, textAlign: 'auto' },
     error: { ...tokens.type.label, color: tokens.color.destructive, textAlign: 'auto' },
-    confirm: {
-      gap: tokens.space.sm,
-      padding: tokens.space.md,
-      borderWidth: 2,
-      borderColor: tokens.color.statusAbove,
-      borderRadius: tokens.radius.control,
-      backgroundColor: tokens.color.surface,
-    },
-    choice: { gap: tokens.space.xs },
-    options: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm },
-    option: {
-      minHeight: tokens.touchTarget,
-      minWidth: tokens.touchTarget,
-      justifyContent: 'center',
-      paddingHorizontal: tokens.space.md,
-      borderWidth: 2,
-      borderColor: tokens.color.outline,
-      borderRadius: tokens.radius.control,
-      backgroundColor: tokens.color.surface,
-    },
-    optionSelected: { borderColor: tokens.color.primary, backgroundColor: tokens.color.primary },
-    optionText: { ...tokens.type.label, color: tokens.color.ink },
-    optionTextSelected: { color: tokens.color.onPrimary },
-    pressed: { opacity: tokens.pressedOpacity },
   });

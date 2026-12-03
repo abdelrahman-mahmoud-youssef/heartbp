@@ -155,13 +155,15 @@ is not a notified contact.
   and do not pick one silently.
 - The emergency number comes from a per-country table with a source for each entry. Before the user
   confirms it in onboarding, the app uses the device region and shows the number on the emergency
-  screen. If the country has no entry, the call button opens the dialer empty. The
-  number is never a literal in component code.
+  screen. If the country has no entry, Egypt's number (123) is suggested (decided 2026-12-03:
+  HeartBP serves Egypt, and browsers often report another region). The number is never a literal
+  in component code.
 - Finding the nearest hospital (decided 2026-12-03: an OpenStreetMap extract for Cairo and Giza
   bundled in the app) sits below the call and alert actions and never delays them. It works offline.
   A hospital is called an emergency department only when OpenStreetMap tags it `emergency=yes`; a
-  missing tag claims nothing. Every hospital screen says the details come from OpenStreetMap, may be
-  out of date, and that in an emergency the patient calls 123 (`clinical.hospitals.*`).
+  missing tag claims nothing. Every hospital screen says that in an emergency the patient calls 123
+  (`clinical.hospitals.callNotice`); the OpenStreetMap source and licence are credited on the map
+  and in the "about the data" section (decided 2026-12-03: no "may be out of date" line).
 
 ## 10. Evaluation is the same on both sides
 

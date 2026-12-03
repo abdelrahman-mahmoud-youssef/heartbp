@@ -22,19 +22,23 @@ export function readingWhen(at: Date, language: Language): string {
   });
 }
 
-// The reading numeral: large, tabular, left to right, always with its unit (heartbp-ui-design).
+// The reading numeral: large, left to right, always with its unit (heartbp-ui-design). The two
+// numbers sit in separate boxes so the diastolic wraps below at 200% text size instead of clipping.
 export function ReadingValue({
   systolicMmhg,
   diastolicMmhg,
   pulseBpm,
   size = 'large',
+  tone = 'plain',
 }: {
   systolicMmhg: number;
   diastolicMmhg: number;
   pulseBpm: number | null;
-  size?: 'large' | 'compact';
+  size?: 'hero' | 'large' | 'compact';
+  tone?: 'plain' | 'onDark';
 }) {
   const { t } = useTranslation();
+  const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
   const label = [
     t('readings.valueLabel', { systolic: systolicMmhg, diastolic: diastolicMmhg }),
@@ -42,16 +46,27 @@ export function ReadingValue({
   ]
     .filter((part) => part != null)
     .join(', ');
+  const numeral = [
+    styles[size],
+    { color: tone === 'onDark' ? tokens.color.onRail : tokens.color.ink },
+  ];
+  const muted = { color: tone === 'onDark' ? tokens.color.onRailMuted : tokens.color.inkMuted };
   return (
     <View accessible accessibilityLabel={label} style={styles.value}>
       <View style={styles.ltr}>
-        <Text style={size === 'large' ? styles.numeral : styles.compactNumeral}>
-          {`${systolicMmhg}/${diastolicMmhg}`}
-        </Text>
-        <Text style={styles.unit}>{t('readings.mmhg')}</Text>
+        <Text style={numeral}>{`${systolicMmhg}/`}</Text>
+        <Text style={numeral}>{diastolicMmhg}</Text>
+        <Text style={[styles.unit, muted]}>{t('readings.mmhg')}</Text>
       </View>
       {pulseBpm != null && (
-        <Text style={styles.pulse}>{t('readings.pulseValue', { pulse: pulseBpm })}</Text>
+        <View style={styles.pulseRow}>
+          <Icon
+            name="heart-outline"
+            color={tone === 'onDark' ? tokens.color.accent : tokens.color.accentInk}
+            size={tokens.iconSizeSmall}
+          />
+          <Text style={[styles.pulse, muted]}>{t('readings.pulseValue', { pulse: pulseBpm })}</Text>
+        </View>
       )}
     </View>
   );
@@ -59,13 +74,13 @@ export function ReadingValue({
 
 const statusLook: Record<
   ReadingStatus['kind'],
-  { icon: ComponentProps<typeof Icon>['name']; color: ColorRole }
+  { icon: ComponentProps<typeof Icon>['name']; color: ColorRole; background: ColorRole }
 > = {
-  severe: { icon: 'warning', color: 'statusSevere' },
-  above: { icon: 'arrow-up-circle', color: 'statusAbove' },
-  below: { icon: 'arrow-down-circle', color: 'statusBelow' },
-  within: { icon: 'checkmark-circle', color: 'statusWithin' },
-  category: { icon: 'information-circle', color: 'inkMuted' },
+  severe: { icon: 'warning', color: 'statusSevere', background: 'statusSevereSoft' },
+  above: { icon: 'arrow-up-circle', color: 'statusAbove', background: 'statusAboveSoft' },
+  below: { icon: 'arrow-down-circle', color: 'statusBelow', background: 'statusBelowSoft' },
+  within: { icon: 'checkmark-circle', color: 'statusWithin', background: 'statusWithinSoft' },
+  category: { icon: 'information-circle', color: 'inkMuted', background: 'sunken' },
 };
 
 // Every status shows a text label, an icon and a color, never color alone.
@@ -97,7 +112,10 @@ export function ReadingStatusLine({ status, testID }: { status: ReadingStatus; t
     }
   })();
   return (
-    <View style={styles.status} testID={testID}>
+    <View
+      style={[styles.status, { backgroundColor: tokens.color[look.background] }]}
+      testID={testID}
+    >
       <Icon name={look.icon} color={tokens.color[look.color]} />
       <Text style={[styles.statusText, { color: tokens.color[look.color] }]}>{label}</Text>
     </View>
@@ -106,16 +124,27 @@ export function ReadingStatusLine({ status, testID }: { status: ReadingStatus; t
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    value: { gap: tokens.space.xs, alignItems: 'flex-start' },
-    ltr: { ...ltrLayout, flexDirection: 'row', alignItems: 'baseline', gap: tokens.space.sm },
-    numeral: { ...tokens.type.readingNumeral, color: tokens.color.ink },
-    compactNumeral: {
-      ...tokens.type.heading,
-      fontVariant: ['tabular-nums'],
-      color: tokens.color.ink,
+    value: { gap: tokens.space.sm, alignItems: 'flex-start' },
+    ltr: {
+      ...ltrLayout,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
     },
-    unit: { ...tokens.type.label, color: tokens.color.inkMuted },
-    pulse: { ...tokens.type.body, fontVariant: ['tabular-nums'], color: tokens.color.ink },
-    status: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm },
+    hero: tokens.type.display,
+    large: tokens.type.readingNumeral,
+    compact: tokens.type.heading,
+    unit: { ...tokens.type.label, marginStart: tokens.space.sm },
+    pulseRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.xs },
+    pulse: tokens.type.body,
+    status: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: tokens.space.sm,
+      paddingVertical: tokens.space.xs,
+      paddingHorizontal: tokens.space.md,
+      borderRadius: tokens.radius.pill,
+    },
     statusText: { ...tokens.type.label, flexShrink: 1, textAlign: 'auto' },
   });

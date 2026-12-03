@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { useLayout } from '@/core/ui/layout';
 
 import { boundsOf, type Hospital } from '../domain/hospitals';
 import { localizedStyle, MAP_STYLE_URL } from '../domain/map-style';
@@ -41,6 +42,7 @@ export function HospitalMap({
   const styles = useThemedStyles(makeStyles);
   const tokens = useTokens();
   const language = toLanguage(i18n.language);
+  const { wide } = useLayout();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const [state, setState] = useState<MapState>('loading');
@@ -76,7 +78,7 @@ export function HospitalMap({
             type: 'circle',
             source: SOURCE,
             paint: {
-              'circle-color': tokens.color.emergency,
+              'circle-color': tokens.color.ink,
               'circle-radius': tokens.space.sm,
               'circle-stroke-color': tokens.color.surface,
               'circle-stroke-width': tokens.space.xs / 2,
@@ -116,11 +118,11 @@ export function HospitalMap({
         'data-testid': 'hospital-map',
         style: {
           display: state === 'unavailable' ? 'none' : 'block',
-          aspectRatio: '1',
-          maxHeight: tokens.breakpoint.contentMaxWidth,
-          borderRadius: tokens.radius.control,
+          height: wide ? tokens.breakpoint.contentMaxWidth * 0.75 : undefined,
+          aspectRatio: wide ? undefined : '4 / 3',
+          borderRadius: tokens.radius.card,
           overflow: 'hidden',
-          border: `1px solid ${tokens.color.outline}`,
+          boxShadow: tokens.elevation.raised.boxShadow,
         },
       })}
       {state === 'ready' && <Text style={styles.attribution}>{t('hospitals.mapAttribution')}</Text>}

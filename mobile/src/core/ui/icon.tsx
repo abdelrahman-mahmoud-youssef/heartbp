@@ -9,10 +9,11 @@ type Props = {
   name: ComponentProps<typeof Ionicons>['name'];
   color: ComponentProps<typeof Ionicons>['color'];
   directional?: boolean;
+  size?: number;
 };
 
 // Decorative: every icon sits next to a visible text label, which carries the meaning.
-export function Icon({ name, color, directional = false }: Props) {
+export function Icon({ name, color, directional = false, size }: Props) {
   const tokens = useTokens();
   const { i18n } = useTranslation();
   const rtl = Platform.OS === 'web' ? i18n.dir() === 'rtl' : I18nManager.isRTL;
@@ -23,7 +24,7 @@ export function Icon({ name, color, directional = false }: Props) {
       importantForAccessibility="no-hide-descendants"
       testID={`icon-${name}`}
     >
-      <Ionicons name={name} size={tokens.iconSize} color={color} />
+      <Ionicons name={name} size={size ?? tokens.iconSize} color={color} />
     </View>
   );
 }

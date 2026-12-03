@@ -3,17 +3,6 @@ import type { ExpoConfig } from 'expo/config';
 import ar from './src/core/i18n/ar.json';
 import en from './src/core/i18n/en.json';
 
-const fonts = [
-  'Alexandria-SemiBold',
-  'Alexandria-Bold',
-  'NotoSansArabic-Regular',
-  'NotoSansArabic-Medium',
-  'NotoSansArabic-SemiBold',
-  'NotoSans-Regular',
-  'NotoSans-Medium',
-  'NotoSans-SemiBold',
-].map((name) => `./assets/fonts/${name}.ttf`);
-
 // EAS sets EAS_BUILD for every cloud build; those must name a real https backend.
 export function resolveApiBaseUrl(env: Record<string, string | undefined>): string {
   const value = env.HEARTBP_API_BASE_URL;
@@ -32,7 +21,7 @@ export function resolveApiBaseUrl(env: Record<string, string | undefined>): stri
 }
 
 // Splash and icon backgrounds are the `paper` token; app config cannot import from src/.
-const paper = '#F4F6F3';
+const paper = '#FAF4EC';
 // Token colors for the native picker dialogs, which cannot read the theme at runtime.
 const primary = '#1D5C52';
 const ink = '#15302C';
@@ -84,7 +73,6 @@ const config: ExpoConfig = {
     ],
     ['expo-sqlite', { useSQLCipher: true }],
     ['expo-localization', { supportsRTL: true, supportedLocales: ['ar', 'en'] }],
-    ['expo-font', { fonts }],
     'expo-secure-store',
     'expo-notifications',
     'expo-background-task',

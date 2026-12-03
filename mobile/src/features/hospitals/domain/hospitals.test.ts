@@ -11,6 +11,8 @@ import {
   searchKey,
   type Hospital,
 } from './hospitals';
+import { light } from '@/core/theme/tokens';
+
 import { localizedStyle } from './map-style';
 
 function hospital(id: string, change: Partial<Hospital> = {}): Hospital {
@@ -104,7 +106,7 @@ test('the bounds cover every hospital', () => {
   expect(boundsOf(all)).toEqual([31.205, 30.0311, 31.3225, 30.0906]);
 });
 
-test('map place names follow the app language; other labels are left alone', () => {
+test('map place names follow the app language and land takes the app paper colour', () => {
   const style = {
     version: 8,
     sources: {},
@@ -126,7 +128,7 @@ test('map place names follow the app language; other labels are left alone', () 
   } as StyleSpecification;
 
   const ar = localizedStyle(style, 'ar').layers;
-  expect(ar[0]).toBe(style.layers[0]);
+  expect(ar[0]).toEqual({ ...style.layers[0], paint: { 'background-color': light.color.paper } });
   expect(ar[1]).toMatchObject({
     layout: { 'text-field': ['coalesce', ['get', 'name:ar'], ['get', 'name']] },
   });

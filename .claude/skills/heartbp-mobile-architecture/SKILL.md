@@ -54,6 +54,8 @@ one light token set (heartbp-ui-design).
 | eslint-config-expo, prettier, eslint-plugin-prettier, eslint-config-prettier | 58.x, 3.x, 5.x, 10.x | MIT | lint and format (dev) |
 | react-dom, react-native-web, @expo/metro-runtime | SDK 58 versions | MIT | the web version (see Web) |
 | maplibre-gl | 6.20.0 (exact) | BSD-3-Clause | the hospitals map on web; draws Arabic without a plugin |
+| @expo-google-fonts/readex-pro | 0.4.1 (exact) | MIT, fonts OFL-1.1 | the app font, Arabic and Latin (heartbp-ui-design) |
+| @axe-core/playwright | 4.14.1 (exact) | MPL-2.0 | the web accessibility check, `e2e/web-a11y.e2e.ts` (dev) |
 | serve | 14.2.8 (exact) | MIT | serves the web export with its headers (dev dependency, used by the web service) |
 | @playwright/test, @types/react-dom | 1.65.2, 19.3.0 (exact) | Apache-2.0, MIT | the web smoke test and the web picker test (dev) |
 
@@ -242,7 +244,9 @@ only and never stores patient data at rest.
   reaches the web bundle (`node scripts/check-web-bundle.mjs <export dir>` reads the source maps and fails
   on any). Twins: `core/db/open-database`, `core/network/account-store`, `core/settings`,
   `core/i18n/direction`, `core/background/reminder-refresh-task`, `core/retire-phone-sign-in`,
-  `core/theme/app-fonts`, `core/ui/picker-field`, and in features the reminder notifications, the
+  `core/theme/web-styles` (the focus ring), `core/ui/picker-field`, `core/ui/emergency-bar` (the round
+  emergency button), `history/ui/lazy-readings-chart` and `hospitals/ui/lazy-hospital-map` (the web
+  loads the chart and MapLibre as separate chunks), and in features the reminder notifications, the
   reminder-tap hook, reminder notices, the address book, the emergency screen, the report file, the hospital
   map and the hospital data share. Small differences inside a shared screen use `Platform.OS === 'web'`.
 - **Data:** an in-memory expo-sqlite database (`openDatabaseAsync(':memory:')`, because the web worker
@@ -251,8 +255,10 @@ only and never stores patient data at rest.
   expo-sqlite on web needs `SharedArrayBuffer`, so the page must be cross-origin isolated (COOP
   `same-origin`, COEP `require-corp`). Its worker also creates an empty OPFS pool; no patient data goes
   there.
-- **Linking:** a browser never registers. `SessionManager` with `canRegister: false` throws
-  `NotLinkedError` until a link code from Settings on the phone is entered on the `link` route; the root
+- **Linking:** a browser registers only when the patient presses "Start a new account" on the `link`
+  route (decided 2026-12-03); that account lives in this browser, is always kept in localStorage, and
+  can be added to a phone later with a link code. Otherwise `SessionManager` with `canRegister: false`
+  throws `NotLinkedError` until a link code from Settings on the phone is entered on the `link` route; the root
   Stack shows only `link` and the emergency route until then. "Keep this computer linked" puts the device
   secret, account id and refresh token in localStorage, otherwise sessionStorage; the access token stays
   in memory. When the server no longer knows the device, the browser forgets the link and returns to the

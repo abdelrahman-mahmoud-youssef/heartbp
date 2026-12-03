@@ -56,7 +56,7 @@ export function LinkCodeScreen() {
   const countdown = `${formatNumber(Math.floor(left / 60), language)}:${formatNumber(left % 60, language).padStart(2, '0')}`;
 
   return (
-    <Screen testID="link-code-screen">
+    <Screen testID="link-code-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('link.codeTitle')}
       </Text>

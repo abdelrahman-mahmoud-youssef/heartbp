@@ -179,7 +179,7 @@ function Select({
       onChange: (event: ChangeEvent<HTMLSelectElement>) => onChange(Number(event.target.value)),
       style: {
         minHeight: tokens.primaryButtonHeight,
-        paddingInline: tokens.space.sm,
+        paddingInline: tokens.space.md,
         fontSize: tokens.type.bodyLarge.fontSize,
         fontFamily: tokens.type.bodyLarge.fontFamily,
         color: tokens.color.ink,

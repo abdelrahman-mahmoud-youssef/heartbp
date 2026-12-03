@@ -66,7 +66,7 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
   };
 
   return (
-    <Screen testID="emergency-contacts-screen">
+    <Screen testID="emergency-contacts-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('emergencyContacts.title')}
       </Text>

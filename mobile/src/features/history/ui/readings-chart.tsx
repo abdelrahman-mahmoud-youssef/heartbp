@@ -2,13 +2,21 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatDayMonth, formatWeekdayShort } from '@/core/i18n/format';
+import { ltrLayout } from '@/core/i18n/isolate';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
-import { ltrLayout } from '@/core/i18n/isolate';
 
 import { chartScale, fraction } from '../domain/chart-scale';
 import type { Day } from '../domain/daily-averages';
+
+const GRID_STEP = 20;
+
+function gridValues({ low, high }: { low: number; high: number }): number[] {
+  const values: number[] = [];
+  for (let v = Math.ceil(low / GRID_STEP) * GRID_STEP; v <= high; v += GRID_STEP) values.push(v);
+  return values;
+}
 
 // Drawn with plain views: one bar per day from the average diastolic to the average systolic.
 // Readings run left to right in every language (heartbp-ui-design), so the chart is an LTR view.
@@ -32,19 +40,27 @@ export function ReadingsChart({
   const scale = chartScale(systolicTarget == null ? values : [...values, systolicTarget]);
   const height = tokens.chartHeight;
   const weekly = days.length <= 7;
+  const at = (value: number) => fraction(value, scale) * height;
+  const middle = days[Math.floor(days.length / 2)];
 
   return (
     <View accessible accessibilityLabel={label} style={styles.chart} testID="readings-chart">
-      <View style={styles.axis}>
-        <Text style={styles.axisLabel}>{scale.high}</Text>
-        <Text style={styles.axisLabel}>{scale.low}</Text>
-      </View>
-      <View style={styles.plotColumn}>
+      <View style={styles.body}>
+        <View style={[styles.axis, { height }]}>
+          {gridValues(scale).map((value) => (
+            <Text key={value} style={[styles.axisLabel, styles.gridLabel, { bottom: at(value) }]}>
+              {value}
+            </Text>
+          ))}
+        </View>
         <View style={[styles.plot, { height }]}>
+          {gridValues(scale).map((value) => (
+            <View key={value} style={[styles.gridLine, { bottom: at(value) }]} />
+          ))}
           {systolicTarget != null && (
             <View
               testID="target-line"
-              style={[styles.targetLine, { bottom: fraction(systolicTarget, scale) * height }]}
+              style={[styles.targetLine, { bottom: at(systolicTarget) }]}
             />
           )}
           {days.map((day) => (
@@ -54,12 +70,10 @@ export function ReadingsChart({
                   testID={`bar-${day.date}`}
                   style={[
                     styles.bar,
+                    weekly && styles.barWide,
                     {
-                      bottom: fraction(day.average.diastolicMmhg, scale) * height,
-                      height:
-                        (fraction(day.average.systolicMmhg, scale) -
-                          fraction(day.average.diastolicMmhg, scale)) *
-                        height,
+                      bottom: at(day.average.diastolicMmhg),
+                      height: at(day.average.systolicMmhg) - at(day.average.diastolicMmhg),
                     },
                   ]}
                 />
@@ -67,60 +81,80 @@ export function ReadingsChart({
             </View>
           ))}
         </View>
-        <View style={styles.dates}>
-          {weekly ? (
-            days.map((day) => (
-              <Text key={day.date} style={[styles.axisLabel, styles.slotLabel]}>
-                {formatWeekdayShort(day.date, language)}
-              </Text>
-            ))
-          ) : (
-            <>
-              <Text style={styles.axisLabel}>{formatDayMonth(days[0].date, language)}</Text>
-              <Text style={styles.axisLabel}>
-                {formatDayMonth(days[days.length - 1].date, language)}
-              </Text>
-            </>
+        <View style={[styles.axis, { height }]}>
+          {systolicTarget != null && (
+            <Text style={[styles.axisLabel, styles.targetLabel, { bottom: at(systolicTarget) }]}>
+              {systolicTarget}
+            </Text>
           )}
         </View>
+      </View>
+      <View style={styles.dates}>
+        {weekly ? (
+          days.map((day) => (
+            <Text key={day.date} style={[styles.axisLabel, styles.slotLabel]}>
+              {formatWeekdayShort(day.date, language)}
+            </Text>
+          ))
+        ) : (
+          <>
+            <Text style={styles.axisLabel}>{formatDayMonth(days[0].date, language)}</Text>
+            <Text style={styles.axisLabel}>{formatDayMonth(middle.date, language)}</Text>
+            <Text style={styles.axisLabel}>
+              {formatDayMonth(days[days.length - 1].date, language)}
+            </Text>
+          </>
+        )}
       </View>
     </View>
   );
 }
 
-const makeStyles = (tokens: Tokens) =>
-  StyleSheet.create({
-    chart: { ...ltrLayout, flexDirection: 'row', gap: tokens.space.sm },
-    axis: { justifyContent: 'space-between', paddingBottom: tokens.space.lg },
-    axisLabel: {
-      ...tokens.type.label,
-      color: tokens.color.inkMuted,
-      fontVariant: ['tabular-nums'],
-      textAlign: 'center',
+const makeStyles = (tokens: Tokens) => {
+  const centred = {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    marginBottom: -(tokens.type.label.lineHeight ?? 0) / 2,
+  } as const;
+  return StyleSheet.create({
+    chart: { ...ltrLayout, gap: tokens.space.sm },
+    body: { flexDirection: 'row', gap: tokens.space.sm },
+    axis: { width: tokens.space.xl },
+    axisLabel: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'center' },
+    gridLabel: centred,
+    targetLabel: { ...centred, color: tokens.color.accentInk },
+    plot: { flex: 1, flexDirection: 'row' },
+    gridLine: {
+      position: 'absolute',
+      start: 0,
+      end: 0,
+      borderTopWidth: 1,
+      borderColor: tokens.color.divider,
     },
-    plotColumn: { flex: 1, gap: tokens.space.xs },
-    plot: {
-      flexDirection: 'row',
-      borderBottomWidth: 1,
-      borderStartWidth: 1,
-      borderColor: tokens.color.outline,
-    },
-    slot: { flex: 1 },
+    slot: { flex: 1, alignItems: 'center' },
     bar: {
       position: 'absolute',
-      start: '20%',
-      end: '20%',
-      minHeight: tokens.space.xs,
-      backgroundColor: tokens.color.primary,
+      width: '55%',
+      maxWidth: tokens.space.md,
+      minHeight: tokens.space.sm,
+      borderRadius: tokens.radius.pill,
+      backgroundColor: tokens.color.chartBar,
     },
+    barWide: { maxWidth: tokens.space.xl },
     targetLine: {
       position: 'absolute',
       start: 0,
       end: 0,
       borderTopWidth: 2,
       borderStyle: 'dashed',
-      borderColor: tokens.color.ink,
+      borderColor: tokens.color.accentInk,
     },
-    dates: { flexDirection: 'row', justifyContent: 'space-between' },
+    dates: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginHorizontal: tokens.space.xl + tokens.space.sm,
+    },
     slotLabel: { flex: 1 },
   });
+};

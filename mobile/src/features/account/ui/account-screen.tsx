@@ -7,7 +7,10 @@ import { errorMessage, type ErrorMessage } from '@/core/network/error-messages';
 import { useDevice } from '@/core/providers';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { Card } from '@/core/ui/card';
 import { ErrorNotice } from '@/core/ui/error-notice';
+import { ListRow } from '@/core/ui/list-row';
+import { PageHeader } from '@/core/ui/page-header';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
@@ -38,9 +41,7 @@ export function AccountScreen() {
   if (confirming) {
     return (
       <Screen testID="delete-account-screen">
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('account.deleteTitle')}
-        </Text>
+        <PageHeader title={t('account.deleteTitle')} />
         <Text style={styles.body}>{t('account.deleteBody')}</Text>
         {failure != null && <ErrorNotice message={failure} />}
         <SecondaryButton
@@ -63,57 +64,73 @@ export function AccountScreen() {
 
   return (
     <Screen testID="account-screen">
-      <Text accessibilityRole="header" style={styles.title}>
-        {t('account.title')}
-      </Text>
-      <SecondaryButton
-        label={t('account.emergencyContacts')}
-        onPress={() => router.push('/emergency-contacts')}
-        testID="open-emergency-contacts"
-      />
-      <SecondaryButton
-        label={t('account.emergencyNumber')}
-        onPress={() => router.push('/emergency-number')}
-        testID="open-emergency-number"
-      />
-      <SecondaryButton
-        label={t('link.open')}
-        onPress={() => router.push('/link-device')}
-        testID="open-link-device"
-      />
-      <SecondaryButton
-        label={t('link.devicesOpen')}
-        onPress={() => router.push('/devices')}
-        testID="open-devices"
-      />
-      {Platform.OS === 'web' ? (
-        <>
-          <Text style={styles.body}>{t('link.unlinkBrowserHint')}</Text>
-          <SecondaryButton
-            label={t('link.unlinkBrowser')}
-            onPress={() => void resetDevice()}
-            testID="unlink-browser"
-          />
-        </>
-      ) : (
-        <SecondaryButton
-          label={t('link.joinOpen')}
-          onPress={() => router.push('/join-account')}
-          testID="open-join-account"
+      <PageHeader title={t('account.title')} />
+      <Card style={styles.group}>
+        <ListRow
+          title={t('account.emergencyContacts')}
+          icon="people-outline"
+          onPress={() => router.push('/emergency-contacts')}
+          testID="open-emergency-contacts"
         />
-      )}
-      <LanguageSwitch />
-      <SecondaryButton
-        label={t('account.deleteData')}
-        tone="destructive"
-        onPress={() => setConfirming(true)}
-      />
+        <ListRow
+          title={t('account.emergencyNumber')}
+          icon="call-outline"
+          onPress={() => router.push('/emergency-number')}
+          testID="open-emergency-number"
+        />
+      </Card>
+      <Card style={styles.group}>
+        <ListRow
+          title={t('link.open')}
+          icon="link-outline"
+          onPress={() => router.push('/link-device')}
+          testID="open-link-device"
+        />
+        <ListRow
+          title={t('link.devicesOpen')}
+          icon="phone-portrait-outline"
+          onPress={() => router.push('/devices')}
+          testID="open-devices"
+        />
+        {Platform.OS !== 'web' && (
+          <ListRow
+            title={t('link.joinOpen')}
+            icon="log-in-outline"
+            onPress={() => router.push('/join-account')}
+            testID="open-join-account"
+          />
+        )}
+      </Card>
+      <Card>
+        <Text style={styles.label}>{t('language.label')}</Text>
+        <LanguageSwitch />
+      </Card>
+      <Card>
+        {Platform.OS === 'web' && (
+          <>
+            <Text style={styles.body}>{t('link.unlinkBrowserHint')}</Text>
+            <SecondaryButton
+              label={t('link.unlinkBrowser')}
+              icon="log-out-outline"
+              onPress={() => void resetDevice()}
+              testID="unlink-browser"
+            />
+          </>
+        )}
+        <SecondaryButton
+          label={t('account.deleteData')}
+          icon="trash-outline"
+          tone="destructive"
+          onPress={() => setConfirming(true)}
+        />
+      </Card>
     </Screen>
   );
 }
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
-    body: { ...tokens.type.bodyLarge, color: tokens.color.inkMuted, textAlign: 'auto' },
+    body: { ...tokens.type.body, color: tokens.color.inkMuted, textAlign: 'auto' },
+    label: { ...tokens.type.label, color: tokens.color.ink, textAlign: 'auto' },
+    group: { gap: 0, paddingVertical: tokens.space.sm },
   });

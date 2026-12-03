@@ -14,7 +14,7 @@ export function SymptomCheckScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   return (
-    <Screen testID="symptom-check-screen">
+    <Screen testID="symptom-check-screen" sheet>
       <RedFlagList readingId={null} />
       <Text style={styles.body}>{t('clinical.symptoms.noneNote')}</Text>
       <SecondaryButton

@@ -204,9 +204,11 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     const id = addMedication(data);
 
     await renderApp(<MedicationsScreen />, { language, data });
-    const row = await screen.findByRole('button', {
-      name: text(language, 'medications.edit').replace('{{name}}', 'Amlodipine'),
-    });
+    const row = await screen.findByTestId(`medication-${id}`);
+    expect(row.props.accessibilityRole).toBe('button');
+    expect(row.props.accessibilityHint).toBe(
+      text(language, 'medications.edit').replace('{{name}}', 'Amlodipine'),
+    );
     await fireEvent.press(row);
 
     expect(router.push).toHaveBeenCalledWith({ pathname: '/medication/[id]', params: { id } });

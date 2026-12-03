@@ -31,7 +31,7 @@ export function DevicesScreen() {
   const devices = useQuery({ queryKey: DEVICES, queryFn: () => listDevices(session) });
 
   return (
-    <Screen testID="devices-screen">
+    <Screen testID="devices-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('link.devicesTitle')}
       </Text>

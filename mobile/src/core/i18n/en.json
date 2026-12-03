@@ -63,7 +63,13 @@
     "keepLinkedHint": "Only on your own computer. Without it, this computer forgets the link when you close the tab. Your health data is never stored on this computer either way.",
     "browserLink": "Link this computer",
     "unlinkBrowser": "Unlink this computer",
-    "unlinkBrowserHint": "This computer forgets the link at once. Your data stays on your phone and your account."
+    "unlinkBrowserHint": "This computer forgets the link at once. Your data stays on your phone and your account.",
+    "newAccountHint": "Start a new account on this computer. The account is kept in this browser, so do not clear the browser's data. To use it on your phone later, choose \"Link a computer or another phone\" in Settings.",
+    "newAccount": "Start a new account",
+    "tab": {
+      "link": "Log in with a code",
+      "new": "New account"
+    }
   },
   "apiErrors": {
     "network": "No internet connection. Check your connection and try again.",
@@ -158,7 +164,9 @@
       "missed": "Missed"
     },
     "doseLabel": "{{time}}, {{name}}, {{dose}}, {{status}}",
-    "fromReminder": "This is the dose from the reminder."
+    "fromReminder": "This is the dose from the reminder.",
+    "dosesTitle": "Today's medicines",
+    "takenCount": "{{taken}} of {{total}} taken"
   },
   "history": {
     "title": "History",
@@ -234,7 +242,10 @@
     "directionsAndroid": "Directions in Google Maps",
     "address": "Address: {{address}}",
     "noPhone": "No phone number is listed for this hospital.",
-    "notFound": "This hospital is not in the list."
+    "notFound": "This hospital is not in the list.",
+    "sortLabel": "Sort hospitals",
+    "sortNearest": "Nearest",
+    "sortName": "By name"
   },
   "sync": {
     "syncing": "Saving to your account…",
@@ -319,7 +330,6 @@
     "title": "Emergency number",
     "explain": "This is the number the app calls in an emergency. Check that it is right for where you live.",
     "suggested": "Suggested for your region: {{number}}",
-    "noSuggestion": "There is no suggested number for your region. Enter your local emergency number.",
     "label": "Emergency number",
     "confirm": "Confirm this number",
     "confirmed": "Confirmed: {{number}}",
@@ -384,7 +394,6 @@
       "stillHighTitle": "Your reading is still very high",
       "stillHighBody": "Contact your doctor now.",
       "call": "Call emergency services ({{number}})",
-      "callNoNumber": "Open the phone to call emergency services",
       "source": "These steps follow the American Heart Association, When To Call 911 About High Blood Pressure, reviewed August 2025."
     },
     "symptom": {
@@ -401,9 +410,7 @@
     "emergency": {
       "title": "Your symptoms need urgent help. Call an ambulance now.",
       "call": "Call an ambulance ({{number}})",
-      "callNoNumber": "Open the phone to call an ambulance",
       "numberHint": "Emergency number: {{number}}",
-      "noNumber": "No emergency number is set. The phone opens so you can dial it.",
       "alertContacts": "Message my emergency contacts",
       "noContacts": "You have no emergency contacts yet. The message opens with no one in it, so you can choose who gets it.",
       "smsUnavailable": "This phone cannot send text messages. Call the ambulance instead.",
@@ -475,9 +482,10 @@
       "disclaimer": "This report was made by the patient from blood pressure readings taken at home. It is not a diagnosis."
     },
     "hospitals": {
-      "dataNotice": "Hospital details come from OpenStreetMap and may be out of date. In an emergency, call {{number}}.",
       "emergencyListed": "OpenStreetMap lists an emergency department here.",
-      "emergencyOnly": "Only hospitals listed with an emergency department"
+      "emergencyOnly": "Only hospitals listed with an emergency department",
+      "callNotice": "In an emergency, call {{number}}.",
+      "emergencyFilter": "Emergency"
     }
   },
   "emergencyBar": {
@@ -531,5 +539,15 @@
     "title": "Finish setting up",
     "confirmNumber": "Confirm your emergency number",
     "addContacts": "Add emergency contacts"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "brand": "HeartBP"
+  },
+  "pagination": {
+    "label": "List pages",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {{page}} of {{pages}}"
   }
 }

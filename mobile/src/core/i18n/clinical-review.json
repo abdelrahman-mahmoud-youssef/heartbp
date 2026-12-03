@@ -19,9 +19,6 @@
     "clinical.crisis.call": {
       "status": "pending"
     },
-    "clinical.crisis.callNoNumber": {
-      "status": "pending"
-    },
     "clinical.crisis.measureAgain": {
       "status": "pending"
     },
@@ -64,9 +61,6 @@
     "clinical.emergency.callContact": {
       "status": "pending"
     },
-    "clinical.emergency.callNoNumber": {
-      "status": "pending"
-    },
     "clinical.emergency.contactsTitle": {
       "status": "pending"
     },
@@ -86,9 +80,6 @@
       "status": "pending"
     },
     "clinical.emergency.noContacts": {
-      "status": "pending"
-    },
-    "clinical.emergency.noNumber": {
       "status": "pending"
     },
     "clinical.emergency.numberHint": {
@@ -161,9 +152,6 @@
       "status": "pending"
     },
     "clinical.guide.title": {
-      "status": "pending"
-    },
-    "clinical.hospitals.dataNotice": {
       "status": "pending"
     },
     "clinical.hospitals.emergencyListed": {
@@ -359,6 +347,12 @@
       "status": "pending"
     },
     "clinical.trend.withoutTargets": {
+      "status": "pending"
+    },
+    "clinical.hospitals.callNotice": {
+      "status": "pending"
+    },
+    "clinical.hospitals.emergencyFilter": {
       "status": "pending"
     }
   }

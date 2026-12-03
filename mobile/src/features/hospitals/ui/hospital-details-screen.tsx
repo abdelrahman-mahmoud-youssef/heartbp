@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, StyleSheet, Text } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { formatList, formatNumber } from '@/core/i18n/format';
 import { isolateLtr } from '@/core/i18n/isolate';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { Notice } from '@/core/ui/notice';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
@@ -21,6 +22,7 @@ import {
   roundedKm,
   type Hospital,
 } from '../domain/hospitals';
+import { EmergencyTag } from './emergency-tag';
 import { useOrigin } from './use-origin';
 
 const ADDRESS_ORDER = ['housenumber', 'street', 'suburb', 'district', 'city', 'postcode'] as const;
@@ -40,10 +42,14 @@ export function HospitalDetailsScreen() {
       </Screen>
     );
   }
-  return <Details hospital={hospital} />;
+  return (
+    <Screen testID="hospital-details-screen">
+      <HospitalDetails hospital={hospital} />
+    </Screen>
+  );
 }
 
-function Details({ hospital }: { hospital: Hospital }) {
+export function HospitalDetails({ hospital }: { hospital: Hospital }) {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const language = toLanguage(i18n.language);
@@ -61,7 +67,7 @@ function Details({ hospital }: { hospital: Hospital }) {
   const call = phone == null ? null : t('hospitals.call', { phone: isolateLtr(phone) });
 
   return (
-    <Screen testID="hospital-details-screen">
+    <View style={styles.details}>
       <Text accessibilityRole="header" style={styles.title}>
         {hospitalName(hospital, language)}
       </Text>
@@ -72,14 +78,13 @@ function Details({ hospital }: { hospital: Hospital }) {
           })}
         </Text>
       )}
-      {hasEmergencyDepartment(hospital) && (
-        <Text style={styles.body}>{t('clinical.hospitals.emergencyListed')}</Text>
-      )}
+      {hasEmergencyDepartment(hospital) && <EmergencyTag />}
       {address != null && <Text style={styles.body}>{t('hospitals.address', { address })}</Text>}
       {call == null ? (
         <>
           <Text style={styles.body}>{t('hospitals.noPhone')}</Text>
           <PrimaryButton
+            icon="navigate-outline"
             label={directions}
             onPress={() => open(directionsUrl(hospital, os))}
             testID="hospital-directions"
@@ -87,26 +92,30 @@ function Details({ hospital }: { hospital: Hospital }) {
         </>
       ) : (
         <>
-          <PrimaryButton label={call} onPress={() => open(`tel:${phone}`)} testID="hospital-call" />
+          <PrimaryButton
+            icon="call"
+            label={call}
+            onPress={() => open(`tel:${phone}`)}
+            testID="hospital-call"
+          />
           <SecondaryButton
+            icon="navigate-outline"
             label={directions}
             onPress={() => open(directionsUrl(hospital, os))}
             testID="hospital-directions"
           />
         </>
       )}
-      <Text style={styles.notice}>
-        {t('clinical.hospitals.dataNotice', { number: isolateLtr(EGYPT_AMBULANCE) })}
-      </Text>
+      <Notice text={t('clinical.hospitals.callNotice', { number: isolateLtr(EGYPT_AMBULANCE) })} />
       <Text style={styles.attribution}>{t('hospitals.dataAttribution')}</Text>
-    </Screen>
+    </View>
   );
 }
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
+    details: { gap: tokens.space.md },
     title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
     body: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
-    notice: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
     attribution: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
   });

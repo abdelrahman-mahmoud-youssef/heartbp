@@ -2,11 +2,12 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { useData } from '@/core/data-services';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { Card } from '@/core/ui/card';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
 import { readEmergencyNumber } from '../data/emergency-number';
@@ -31,13 +32,14 @@ export function SetupPrompts() {
   const { numberConfirmed, contactCount } = useEmergencySetup();
   if (numberConfirmed && contactCount > 0) return null;
   return (
-    <View style={styles.block} testID="setup-prompts">
+    <Card testID="setup-prompts">
       <Text accessibilityRole="header" style={styles.heading}>
         {t('setup.title')}
       </Text>
       {!numberConfirmed && (
         <SecondaryButton
           label={t('setup.confirmNumber')}
+          icon="call-outline"
           onPress={() => router.push('/emergency-number')}
           testID="setup-number"
         />
@@ -45,16 +47,16 @@ export function SetupPrompts() {
       {contactCount === 0 && (
         <SecondaryButton
           label={t('setup.addContacts')}
+          icon="people-outline"
           onPress={() => router.push('/emergency-contacts')}
           testID="setup-contacts"
         />
       )}
-    </View>
+    </Card>
   );
 }
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    block: { gap: tokens.space.sm },
     heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
   });

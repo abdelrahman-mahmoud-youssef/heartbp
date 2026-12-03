@@ -37,24 +37,35 @@ Components see only `Tokens`. A dark theme, when it is decided, is a second obje
 
 ## Color roles (`light`)
 
+Direction B, warm and friendly (chosen 2026-12-03): warm off-white paper, deep navy for type and the
+main actions, a soft coral used only for marks and quiet surfaces, never for text on white.
+
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `paper` | `#F4F6F3` | app background | — |
-| `surface` | `#FFFFFF` | sheets, inputs, the summary block | — |
-| `ink` | `#15302C` | primary text and icons | 12.96:1 on paper |
-| `inkMuted` | `#4A5F5A` | secondary text | 6.28:1 on paper |
-| `primary` | `#1D5C52` | primary buttons, selected states | 7.14:1 on paper |
-| `onPrimary` | `#FFFFFF` | text on primary | 7.76:1 |
-| `nowMark` | `#94600F` | the "now" marker on the time rail | 4.91:1 on paper, 4.21:1 on nowSoft |
-| `nowSoft` | `#F3E3C4` | background of the current dose row | ink 11.13:1 |
-| `outline` | `#7A8C87` | input borders, dividers that carry meaning | 3.26:1 on paper |
-| `statusWithin` | `#2F6B3B` | `withinTarget` label and icon | 5.88:1 on paper |
-| `statusAbove` | `#8A4B00` | `aboveTarget` label and icon | 6.26:1 on paper |
-| `statusBelow` | `#24507F` | `belowTarget` label and icon | 7.64:1 on paper |
-| `statusSevere` | `#A8201A` | `severeRange` label and icon | 6.69:1 on paper |
-| `onStatusSevere` | `#FFFFFF` | text on a `statusSevere` fill | 7.28:1 |
-| `emergency` | `#B3121B` | emergency button and screen accent | white on it 6.96:1 |
-| `emergencyBackground` | `#FFFFFF` | emergency screen | black text 21:1 |
+| `paper` | `#FAF4EC` | app background | — |
+| `surface` | `#FFFFFF` | cards, inputs, sheets | — |
+| `sunken` | `#F3EBE1` | segmented tracks, quiet notices, hover rows | ink 11.84:1 |
+| `ink` | `#1D2B4C` | primary text and icons (deep navy) | 12.79:1 on paper |
+| `inkMuted` | `#59627A` | secondary text | 5.57:1 on paper |
+| `primary` | `#1D2B4C` | primary buttons, selected chips | 12.79:1 on paper |
+| `primaryPressed` | `#101A30` | hover and pressed primary | white 17.32:1 |
+| `onPrimary` | `#FFFFFF` | text on primary | 13.98:1 |
+| `accent` | `#F2876E` | soft coral marks on navy only (brand heart, the hero circle), never text | 5.64:1 on navy |
+| `accentSoft` | `#FDEDE7` | secondary buttons, selected rows, the active tab pill | ink 12.28:1 |
+| `accentInk` | `#B84C33` | coral for marks on white: the chart target line and its label | 5.10:1 on surface |
+| `nowMark / nowSoft` | `#B84C33` | the current dose and its row (same coral pair) | as accentInk / accentSoft |
+| `outline` | `#857A6B` | input, chip and checkbox borders | 4.21:1 on surface, 3.85:1 on paper |
+| `divider` | `#ECE3D8` | decorative row dividers, no meaning | — |
+| `focus` | `#1D2B4C` | focus rings and focused input borders | 12.79:1 on paper |
+| `chartBar` | `#6E7B9C` | the daily range bars | 4.22:1 on surface |
+| `rail / onRail / onRailMuted` | `#1D2B4C` | desktop side navigation (navy) and its text | white 13.98:1, muted 9.06:1 |
+| `statusWithin / Soft` | `#17784A` | withinTarget label, icon and badge | 4.80:1 on its soft |
+| `statusAbove / Soft` | `#8F4B00` | aboveTarget | 5.96:1 on its soft |
+| `statusBelow / Soft` | `#24507F` | belowTarget | 7.09:1 on its soft |
+| `statusSevere / Soft` | `#B42318` | severeRange | 5.75:1 on its soft |
+| `onStatusSevere` | `#FFFFFF` | text on red | 6.57:1 |
+| `emergency / emergencyPressed` | `#B42318` | emergency buttons and their hover/pressed | white 6.57:1 / 9.07:1 |
+| `emergencyBackground` | `#FFFFFF` | emergency screen | ink 13.98:1 |
 
 `guidelineCategory` uses `inkMuted` text with no status color, because it is not a finding against
 the patient's own targets.
@@ -63,58 +74,36 @@ the patient's own targets.
 
 ## Type scale
 
-Sizes in points (iOS) or density-independent pixels (Android), scaled by the system font setting.
-`lineHeight` in React Native is an absolute value, so each token stores `fontSize × ratio`, rounded up.
+One family, **Readex Pro** (400, 500, 600, 700), for Arabic and Latin alike. Sizes in pt/dp, scaled by
+the system font setting; `lineHeight` stores `fontSize × ratio`, rounded up.
 
-| Token | Family (Arabic UI / English UI) | Size | Weight | Line height |
+| Token | Weight | Size | Line height | Use |
 |---|---|---|---|---|
-| `readingNumeral` | Noto Sans Arabic / Noto Sans, `fontVariant: ['tabular-nums']` | 56 | 600 | 1.1 (62) |
-| `title` | Alexandria | 28 | 700 | 1.3 (37) |
-| `heading` | Alexandria | 22 | 600 | 1.35 (30) |
-| `bodyLarge` | Noto Sans Arabic / Noto Sans | 20 | 400 | 1.55 (31) |
-| `body` | Noto Sans Arabic / Noto Sans | 18 | 400 | 1.55 (28) |
-| `label` | Noto Sans Arabic / Noto Sans | 16 | 500 | 1.4 (23) |
-| `button` | Noto Sans Arabic / Noto Sans | 18 | 600 | 1.3 (24) |
-
-`readingNumeral` at 1.1 holds only digits and `/`, which have no marks above or below.
+| `display` | 600 | 104 | 1.1 | the latest reading on wide screens |
+| `readingNumeral` | 600 | 72 | 1.15 | the latest reading on phones |
+| `title` | 700 | 30 | 1.35 | screen titles |
+| `heading` | 600 | 22 | 1.4 | card and section headings, compact readings |
+| `bodyLarge` | 400 | 20 | 1.55 | list titles, inputs |
+| `body` | 400 | 18 | 1.55 | running text |
+| `label` | 500 | 16 | 1.45 | labels, meta lines, tabs, chips |
+| `button` | 600 | 18 | 1.35 | button labels |
 
 ## Fonts
 
-All three families are SIL Open Font License 1.1. The license texts ship in `assets/fonts/` and in
-the app's licenses screen.
+Readex Pro (SIL Open Font License 1.1, licence in the package) comes from `@expo-google-fonts/readex-pro`
+0.4.1, pinned exactly. `core/theme/app-fonts.ts` loads the four bundled files with `useFonts` under the
+names `ReadexPro-Regular`, `-Medium`, `-SemiBold` and `-Bold` on every platform, so a development build
+made before the change still shows them; the files ship with the app, so nothing is downloaded at
+runtime. The printed report embeds Regular and SemiBold.
 
-The app bundles one static file per weight: Alexandria 600 and 700; Noto Sans Arabic and Noto Sans 400,
-500 and 600. They are cut from the official variable fonts in google/fonts with fontTools, at fixed
-axis values, and named after their PostScript names (`NotoSansArabic-SemiBold.ttf`). The commit,
-files and axis values are recorded in `mobile/assets/fonts/SOURCES.md`, so the files can be
-regenerated. Google Fonts serves these families as variable fonts only, so static files are not
-downloaded from a mirror.
-
-```ts
-["expo-font", { fonts: ["./assets/fonts/NotoSansArabic-Regular.ttf", /* every bundled file */] }]
-```
-
-With a plain file list, Android takes the family name from the file name and iOS from the PostScript
-name, and the two are the same. Each type token therefore sets `fontFamily` to the PostScript name
-(`'NotoSansArabic-SemiBold'`) and no `fontWeight`: with both set, Android can pick the wrong file or
-synthesize bold. Confirm the rendering on the first development build.
-
-React Native has no per-style fallback list. A glyph missing from the chosen family (a Latin name inside
-Arabic text) falls back to the system font, which is acceptable for those few characters.
-
-Why this pairing: Noto Sans Arabic is the only candidate checked whose Western and Arabic-Indic digits
-are both tabular by default, and it has the widest weight range. Alexandria is an Egyptian-designed
-geometric Arabic/Latin family (Mohamed Gaber, Julieta Ulanovsky). It gives headings character and is
-never used for numbers, because its figures are proportional. Candidates checked and rejected: IBM Plex
-Sans Arabic (proportional Arabic-Indic digits), Readex Pro, Cairo, Tajawal and Almarai (proportional
-digits; Cairo, Tajawal and Almarai are Qistak's choices and are not reused for that reason), Rubik
-(tabular Latin digits only). Source: google/fonts METADATA.pb and the font files, inspected on
-2026-11-21.
+Chosen over IBM Plex Sans Arabic and Noto Sans Arabic for direction B: open, rounded Arabic and Latin
+shapes from one designer that stay clear at 104. Its digits are proportional (no `tnum`), so numbers that
+must line up sit in their own fixed columns instead of relying on tabular figures.
 
 ## Spacing
 
-`xs 4`, `sm 8`, `md 16`, `lg 24`, `xl 32`, `xxl 48`. Screen side padding is `md`. Sections are separated
-by `xl`.
+`xs 4`, `sm 8`, `md 16`, `lg 24`, `xl 32`, `xxl 48`, `xxxl 64`. Phone side padding is `md`, wide
+screens `xxl`. Cards pad `lg`; sections are separated by `lg` on phones and `xl` on wide screens.
 
 ## Touch sizes
 
@@ -123,7 +112,10 @@ by `xl`.
 | `touchTarget` | 44 | 48 | minimum `minHeight`/`minWidth` of anything tappable |
 | `primaryButtonHeight` | 56 | 56 | primary action |
 | `emergencyButtonHeight` | 72 | 72 | "Call ambulance" |
-| `chartHeight` | 180 | 180 | the plot area of the History chart (holds no text) |
+| `chartHeight` | 200 | 200 | the plot area of the readings chart |
+| `iconSize` / `iconSizeSmall` | 24 / 18 | 24 / 18 | icons in controls / in meta lines |
+| `checkboxSize` | 28 | 28 | the checkbox square |
+| `railWidth` | 280 | 280 | the desktop side navigation |
 
 Values come from `Platform.select`. They are minimums, so text at 200% grows the control.
 `pressedOpacity` (0.85) is the pressed-state feedback for buttons.
@@ -132,16 +124,17 @@ Values come from `Platform.select`. They are minimums, so text at 200% grows the
 
 | Token | Value | Use |
 |---|---|---|
-| `radius.control` | 10 | buttons, inputs, chips |
-| `radius.sheet` | 20 | bottom sheets, dialogs (top corners only, `borderTopStartRadius`/`borderTopEndRadius`) |
-| `radius.none` | 0 | full-width list rows on the time rail |
+| `radius.card` | 28 | cards and the map |
+| `radius.control` | 18 | inputs, selects, notices, list rows |
+| `radius.pill` | 999 | buttons, chips, segmented controls, badges, the side-navigation items |
+| `radius.sheet` | 28 | bottom sheets, dialogs |
+| `radius.none` | 0 | — |
 
 ## Elevation
 
-`flat` (no shadow) for everything by default, with separation by `outline` borders or spacing. `raised`
-only for bottom sheets and the floating emergency button: `boxShadow: '0 1px 3px rgba(21, 48, 44, 0.24)'`.
-React Native supports `boxShadow` on both platforms with the New Architecture. Check the rendering once
-on a development build.
+`flat` for rows and controls. `raised` for cards, the settings button and the selected segment:
+`0 2px 0 rgba(29,43,76,.04), 0 18px 40px -24px rgba(29,43,76,.28)` (`boxShadow`, both platforms on the
+New Architecture). Cards are separated by shadow and space, not borders.
 
 ## Motion
 
@@ -152,5 +145,7 @@ off (`animation: 'none'`) when reduce motion is on. Easing `Easing.out(Easing.cu
 
 ## Breakpoints
 
-`compact` below 600 and `medium` from 600 logical pixels of window width (`useWindowDimensions`). On
-`medium` the content column is capped at 640 and centered. No tablet-specific layouts beyond that.
+`medium` from 600 and `wide` from 1000 logical pixels (`useLayout()`). Phones: one column, bottom tabs.
+`medium`: the column is capped at 720 and centered, and paired cards sit side by side. `wide`: the navy
+side navigation on the start side (280), content capped at 1180 (720 for forms) and centered in the
+remaining space, and the multi-column layouts (Today 7/5, hospitals list beside the map).

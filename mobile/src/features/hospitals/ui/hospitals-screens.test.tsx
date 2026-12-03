@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { Linking, Platform } from 'react-native';
 
 import ar from '@/core/i18n/ar.json';
@@ -17,10 +17,40 @@ import { hasEmergencyDepartment, listHospitals } from '../domain/hospitals';
 import { HospitalDetailsScreen } from './hospital-details-screen';
 import { HospitalsScreen } from './hospitals-screen';
 
-jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: jest.fn(() => ({})),
-}));
+jest.mock('expo-router', () => {
+  const { useEffect, useReducer } = jest.requireActual<typeof import('react')>('react');
+  const listeners = new Set<() => void>();
+  let params: Record<string, string | undefined> = {};
+  return {
+    router: {
+      push: jest.fn(),
+      back: jest.fn(),
+      setParams: (change: Record<string, string | undefined>) => {
+        params = { ...params, ...change };
+        listeners.forEach((listener) => listener());
+      },
+    },
+    currentParams: () => params,
+    resetParams: () => {
+      params = {};
+    },
+    useLocalSearchParams: () => {
+      const [, rerender] = useReducer((n: number) => n + 1, 0);
+      useEffect(() => {
+        listeners.add(rerender);
+        return () => void listeners.delete(rerender);
+      }, []);
+      return params;
+    },
+  };
+});
+
+const routeParams = () =>
+  (
+    jest.requireMock('expo-router') as { currentParams: () => Record<string, unknown> }
+  ).currentParams();
+
+const PAGE_SIZE = 20;
 
 const tahrir = { latitude: 30.0444, longitude: 31.2357 };
 const withPhone = hospitals.find((h) => h.phones != null)!;
@@ -46,6 +76,7 @@ function rows() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (jest.requireMock('expo-router') as { resetParams: () => void }).resetParams();
   fakeLocation.reset();
   fakeMap.reset();
   fakeSharing.reset();
@@ -73,13 +104,25 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     expect(screen.getByTestId('sort-status')).toHaveTextContent(
       text(language, 'hospitals.sortedByName'),
     );
-    expect(rows()).toHaveLength(hospitals.length);
+    expect(rows()).toHaveLength(PAGE_SIZE);
     expect(rows()[0]).toHaveTextContent(expected(null)[0].name, { exact: false });
     expect(
       screen.getByText(
-        text(language, 'clinical.hospitals.dataNotice').replace('{{number}}', '⁦123⁩'),
+        text(language, 'clinical.hospitals.callNotice').replace('{{number}}', '⁦123⁩'),
       ),
     ).toBeOnTheScreen();
+  });
+
+  test('the list comes in pages of 20, and the page is kept in the route', async () => {
+    await renderApp(<HospitalsScreen />, { language });
+
+    await fireEvent.press(screen.getByTestId('hospital-pages-next'));
+
+    expect(routeParams()).toMatchObject({ page: '2' });
+    expect(rows()[0]).toHaveTextContent(expected(null)[PAGE_SIZE].name, { exact: false });
+    expect(screen.getByTestId('hospital-pages-previous').props.accessibilityState).toMatchObject({
+      disabled: false,
+    });
   });
 
   test('with location allowed the nearest hospital comes first, with its distance', async () => {
@@ -103,11 +146,13 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     fakeLocation.lastKnown = { coords: tahrir, timestamp: 0 };
 
     await renderApp(<HospitalsScreen />, { language });
-    expect(await screen.findByTestId('allow-location')).toBeOnTheScreen();
-    expect(fakeLocation.requests).toBe(0);
-    await fireEvent.press(
-      screen.getByRole('button', { name: text(language, 'hospitals.allowLocation') }),
+    await waitFor(() =>
+      expect(screen.getByTestId('sort-status')).toHaveTextContent(
+        text(language, 'hospitals.sortedByName'),
+      ),
     );
+    expect(fakeLocation.requests).toBe(0);
+    await fireEvent.press(screen.getByTestId('hospital-sort-distance'));
 
     await waitFor(() =>
       expect(rows()[0]).toHaveTextContent(expected(tahrir)[0].name, { exact: false }),
@@ -123,7 +168,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       await fireEvent.changeText(search, query);
       const matches = expected(null, { query });
       expect(matches.length).toBeGreaterThan(0);
-      expect(rows()).toHaveLength(matches.length);
+      expect(rows()).toHaveLength(Math.min(matches.length, PAGE_SIZE));
     }
     await fireEvent.changeText(search, 'zzzz');
     expect(screen.getByText(text(language, 'hospitals.noMatch'))).toBeOnTheScreen();
@@ -132,15 +177,15 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
   test('the emergency filter keeps only hospitals tagged with an emergency department', async () => {
     await renderApp(<HospitalsScreen />, { language });
     const toggle = screen.getByTestId('emergency-only');
-    expect(toggle).toHaveTextContent(text(language, 'clinical.hospitals.emergencyOnly'), {
-      exact: false,
-    });
+    expect(toggle.props.accessibilityLabel).toBe(
+      text(language, 'clinical.hospitals.emergencyOnly'),
+    );
 
     await fireEvent.press(toggle);
 
     const tagged = hospitals.filter(hasEmergencyDepartment);
     expect(toggle.props.accessibilityState).toEqual({ checked: true });
-    expect(rows()).toHaveLength(tagged.length);
+    expect(rows()).toHaveLength(Math.min(tagged.length, PAGE_SIZE));
     for (const row of rows()) {
       expect(
         within(row).getByText(text(language, 'clinical.hospitals.emergencyListed')),
@@ -189,7 +234,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
   });
 
   test('a hospital with a number can be called, and directions open the maps app', async () => {
-    jest.mocked(useLocalSearchParams).mockReturnValue({ id: withPhone.id });
+    router.setParams({ id: withPhone.id });
 
     await renderApp(<HospitalDetailsScreen />, { language });
 
@@ -205,7 +250,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
   });
 
   test('a hospital with no known number shows no call button', async () => {
-    jest.mocked(useLocalSearchParams).mockReturnValue({ id: withoutPhone.id });
+    router.setParams({ id: withoutPhone.id });
 
     await renderApp(<HospitalDetailsScreen />, { language });
 

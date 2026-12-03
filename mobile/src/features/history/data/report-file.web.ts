@@ -1,7 +1,7 @@
 import { Asset } from 'expo-asset';
 
-import arabicRegular from '../../../../assets/fonts/NotoSansArabic-Regular.ttf';
-import arabicSemiBold from '../../../../assets/fonts/NotoSansArabic-SemiBold.ttf';
+import { appFonts } from '@/core/theme/app-fonts';
+
 import type { ReportFonts } from '../domain/report-html';
 
 async function base64Of(font: number): Promise<string> {
@@ -13,8 +13,8 @@ async function base64Of(font: number): Promise<string> {
 
 export async function loadReportFonts(): Promise<ReportFonts> {
   const [regular, semiBold] = await Promise.all([
-    base64Of(arabicRegular),
-    base64Of(arabicSemiBold),
+    base64Of(appFonts['ReadexPro-Regular']),
+    base64Of(appFonts['ReadexPro-SemiBold']),
   ]);
   return { regular, semiBold };
 }

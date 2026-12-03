@@ -3,8 +3,8 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { printToFileAsync } from 'expo-print';
 import { shareAsync } from 'expo-sharing';
 
-import arabicRegular from '../../../../assets/fonts/NotoSansArabic-Regular.ttf';
-import arabicSemiBold from '../../../../assets/fonts/NotoSansArabic-SemiBold.ttf';
+import { appFonts } from '@/core/theme/app-fonts';
+
 import type { ReportFonts } from '../domain/report-html';
 
 const A4_POINTS = { width: 595, height: 842 };
@@ -20,8 +20,8 @@ async function base64Of(font: number): Promise<string> {
 
 export async function loadReportFonts(): Promise<ReportFonts> {
   const [regular, semiBold] = await Promise.all([
-    base64Of(arabicRegular),
-    base64Of(arabicSemiBold),
+    base64Of(appFonts['ReadexPro-Regular']),
+    base64Of(appFonts['ReadexPro-SemiBold']),
   ]);
   return { regular, semiBold };
 }

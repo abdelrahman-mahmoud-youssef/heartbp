@@ -10,6 +10,7 @@ import { AppProviders, useDevice } from '@/core/providers';
 import { settingsStorage } from '@/core/settings';
 import { useAppFonts } from '@/core/theme/app-fonts';
 import { ThemeProvider } from '@/core/theme/theme-provider';
+import { useWebGlobalStyles } from '@/core/theme/web-styles';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
 import { StatusMessage } from '@/core/ui/status-message';
 import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
@@ -24,6 +25,7 @@ export default function RootLayout() {
   );
 
   const fontsReady = useAppFonts();
+  useWebGlobalStyles();
 
   if (direction === 'reloading' || !fontsReady) {
     return null;

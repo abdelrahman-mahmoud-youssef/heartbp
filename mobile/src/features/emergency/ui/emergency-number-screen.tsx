@@ -30,15 +30,13 @@ export function EmergencyNumberScreen({ onContinue }: { onContinue?: () => void 
   };
 
   return (
-    <Screen testID="emergency-number-screen">
+    <Screen testID="emergency-number-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('emergencyNumber.title')}
       </Text>
       <Text style={styles.body}>{t('emergencyNumber.explain')}</Text>
       <Text style={styles.body}>
-        {current.suggested == null
-          ? t('emergencyNumber.noSuggestion')
-          : t('emergencyNumber.suggested', { number: isolateLtr(current.suggested) })}
+        {t('emergencyNumber.suggested', { number: isolateLtr(current.suggested) })}
       </Text>
       <TextField
         label={t('emergencyNumber.label')}
@@ -50,7 +48,7 @@ export function EmergencyNumberScreen({ onContinue }: { onContinue?: () => void 
         testID="emergency-number-input"
       />
       <Text accessibilityLiveRegion="polite" style={styles.status} testID="emergency-number-status">
-        {current.confirmed && current.number != null
+        {current.confirmed
           ? t('emergencyNumber.confirmed', { number: isolateLtr(current.number) })
           : t('emergencyNumber.notConfirmed')}
       </Text>

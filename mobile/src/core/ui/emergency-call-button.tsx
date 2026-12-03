@@ -4,6 +4,7 @@ import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
 import { Icon } from './icon';
+import type { Interaction } from './interaction';
 
 // The emergency screen's call button: at least 72 high, one emergency red (heartbp-ui-design).
 export function EmergencyCallButton({
@@ -21,10 +22,14 @@ export function EmergencyCallButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityHint={hint}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed, hovered }: Interaction) => [
+        styles.button,
+        (hovered || pressed) && styles.pressed,
+      ]}
     >
       <Icon name="call" color={styles.label.color} />
       <Text style={styles.label}>{label}</Text>
@@ -44,10 +49,10 @@ const makeStyles = (tokens: Tokens) =>
       gap: tokens.space.sm,
       paddingHorizontal: tokens.space.lg,
       paddingVertical: tokens.space.sm,
-      borderRadius: tokens.radius.control,
+      borderRadius: tokens.radius.pill,
       backgroundColor: tokens.color.emergency,
     },
-    pressed: { opacity: tokens.pressedOpacity },
+    pressed: { backgroundColor: tokens.color.emergencyPressed },
     label: {
       ...tokens.type.button,
       color: tokens.color.onStatusSevere,

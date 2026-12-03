@@ -395,16 +395,18 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       await renderApp(<ReadingsScreen />, { language, data });
 
       expectAccessible('readings-screen');
-      expect(screen.getByTestId('no-targets-notice')).toHaveTextContent(
-        text(language, 'clinical.noTargets'),
-      );
+      expect(
+        within(screen.getByTestId('no-targets-notice')).getByText(
+          text(language, 'clinical.noTargets'),
+        ),
+      ).toBeOnTheScreen();
       const category = text(language, 'clinical.status.category').replace(
         '{{category}}',
         text(language, 'clinical.category.stage1'),
       );
       expectStatus('status-r1', category);
-      const numeral = screen.getByText('135/82');
-      expect(insideLtr(numeral)).toBe(true);
+      expect(insideLtr(screen.getByText('135/'))).toBe(true);
+      expect(insideLtr(screen.getByText('82'))).toBe(true);
     });
 
     test('with targets each reading shows a label against them, newest first, with averages', async () => {
@@ -437,9 +439,11 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
 
       await renderApp(<ReadingsScreen />, { language, data });
 
-      expect(screen.getByTestId('trend-notice')).toHaveTextContent(
-        text(language, 'clinical.trend.aboveTarget'),
-      );
+      expect(
+        within(screen.getByTestId('trend-notice')).getByText(
+          text(language, 'clinical.trend.aboveTarget'),
+        ),
+      ).toBeOnTheScreen();
     });
 
     test('the daily measuring reminder is scheduled through the shared plan with generic text', async () => {
@@ -633,7 +637,9 @@ test.each(['ar', 'en'] as const)(
 
     await renderApp(<TodayScreen />, { language, data });
 
-    expect(within(screen.getByTestId('latest-reading')).getByText('128/79')).toBeOnTheScreen();
+    const latest = within(screen.getByTestId('latest-reading'));
+    expect(latest.getByText('128/')).toBeOnTheScreen();
+    expect(latest.getByText('79')).toBeOnTheScreen();
     expectStatus('latest-reading-status', text(language, 'clinical.status.within'));
     expect(screen.queryByText('150/95')).toBeNull();
   },

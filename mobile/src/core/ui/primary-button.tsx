@@ -1,25 +1,40 @@
+import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
+import { Icon } from './icon';
+import type { Interaction } from './interaction';
+import { useLayout } from './layout';
+
 export function PrimaryButton({
   label,
   onPress,
+  icon,
   testID,
 }: {
   label: string;
   onPress: () => void;
+  icon?: ComponentProps<typeof Icon>['name'];
   testID?: string;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { medium } = useLayout();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed, hovered }: Interaction) => [
+        styles.button,
+        medium && styles.fitContent,
+        hovered && styles.hovered,
+        pressed && styles.pressed,
+      ]}
     >
+      {icon != null && <Icon name={icon} color={styles.label.color} />}
       <Text style={styles.label}>{label}</Text>
     </Pressable>
   );
@@ -31,12 +46,22 @@ const makeStyles = (tokens: Tokens) =>
       minHeight: tokens.primaryButtonHeight,
       minWidth: tokens.touchTarget,
       alignSelf: 'stretch',
+      flexDirection: 'row',
+      alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: tokens.space.lg,
+      gap: tokens.space.sm,
+      paddingHorizontal: tokens.space.xl,
       paddingVertical: tokens.space.sm,
-      borderRadius: tokens.radius.control,
+      borderRadius: tokens.radius.pill,
       backgroundColor: tokens.color.primary,
     },
-    pressed: { opacity: tokens.pressedOpacity },
-    label: { ...tokens.type.button, color: tokens.color.onPrimary, textAlign: 'center' },
+    fitContent: { alignSelf: 'flex-start' },
+    hovered: { backgroundColor: tokens.color.primaryPressed },
+    pressed: { backgroundColor: tokens.color.primaryPressed, transform: [{ scale: 0.98 }] },
+    label: {
+      ...tokens.type.button,
+      color: tokens.color.onPrimary,
+      textAlign: 'center',
+      flexShrink: 1,
+    },
   });

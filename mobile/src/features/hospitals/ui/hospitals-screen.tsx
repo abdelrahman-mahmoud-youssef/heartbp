@@ -1,17 +1,25 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { formatDate, formatNumber } from '@/core/i18n/format';
 import { isolateLtr } from '@/core/i18n/isolate';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
-import { Icon } from '@/core/ui/icon';
+import { Card } from '@/core/ui/card';
+import { ChoiceChips } from '@/core/ui/choice-chips';
+import { Columns } from '@/core/ui/columns';
+import { useLayout } from '@/core/ui/layout';
+import { ListRow } from '@/core/ui/list-row';
+import { Notice } from '@/core/ui/notice';
+import { PageHeader } from '@/core/ui/page-header';
+import { pageOf, Pagination } from '@/core/ui/pagination';
 import { Screen } from '@/core/ui/screen';
+import { SearchField } from '@/core/ui/search-field';
 import { SecondaryButton } from '@/core/ui/secondary-button';
-import { TextField } from '@/core/ui/text-field';
+import { ToggleChip } from '@/core/ui/toggle-chip';
 import { localDateOf } from '@/features/medications/domain/local-time';
 
 import { hospitalExtract, hospitals } from '../data/hospital-data';
@@ -21,176 +29,229 @@ import {
   hasEmergencyDepartment,
   listHospitals,
   roundedKm,
+  type HospitalSort,
   type ListedHospital,
 } from '../domain/hospitals';
-import { HospitalMap } from './hospital-map';
+import { EmergencyTag } from './emergency-tag';
+import { HospitalDetails } from './hospital-details-screen';
+import { LazyHospitalMap } from './lazy-hospital-map';
 import { useOrigin, type Origin } from './use-origin';
 
 const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+const PAGE_SIZE = 20;
+const sorts: readonly HospitalSort[] = ['distance', 'name'];
+
+type Params = { q?: string; sort?: string; er?: string; page?: string };
 
 export const openHospital = (id: string) =>
   router.push({ pathname: '/hospital/[id]', params: { id } });
 
+// Search, sort, filter and page live in the route params, so on the web they are in the URL.
 export function HospitalsScreen() {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const language = toLanguage(i18n.language);
+  const { wide } = useLayout();
   const origin = useOrigin();
-  const [query, setQuery] = useState('');
-  const [emergencyOnly, setEmergencyOnly] = useState(false);
+  const params = useLocalSearchParams<Params>();
+  const query = params.q ?? '';
+  const emergencyOnly = params.er === '1';
+  const sort: HospitalSort =
+    params.sort === 'name' || params.sort === 'distance'
+      ? params.sort
+      : origin.access === 'granted'
+        ? 'distance'
+        : 'name';
+  const [selected, setSelected] = useState<string>();
+  const update = (change: Params) => router.setParams({ page: undefined, ...change });
+
   const listed = useMemo(
-    () => listHospitals(hospitals, { language, query, emergencyOnly, origin: origin.point }),
-    [language, query, emergencyOnly, origin.point],
+    () => listHospitals(hospitals, { language, query, emergencyOnly, origin: origin.point, sort }),
+    [language, query, emergencyOnly, origin.point, sort],
   );
   const shown = useMemo(() => listed.map((l) => l.hospital), [listed]);
+  const current = pageOf(listed, Number(params.page ?? 1), PAGE_SIZE);
+  const select = wide ? setSelected : openHospital;
+  const chosen = hospitals.find((h) => h.id === selected);
 
-  return (
-    <Screen testID="hospitals-screen">
-      <Text accessibilityRole="header" style={styles.title}>
-        {t('hospitals.title')}
-      </Text>
-      <Text style={styles.notice}>
-        {t('clinical.hospitals.dataNotice', { number: isolateLtr(EGYPT_AMBULANCE) })}
-      </Text>
-      <SortStatus origin={origin} />
-      <TextField
+  const chooseSort = (next: HospitalSort) => {
+    if (next === 'distance' && origin.access === 'askable') void origin.allow();
+    update({ sort: next });
+  };
+
+  const list = (
+    <View style={styles.listColumn}>
+      <SearchField
         label={t('hospitals.search')}
         hint={t('hospitals.searchHint')}
         value={query}
-        onChangeText={setQuery}
-        autoCorrect={false}
-        returnKeyType="search"
+        onChangeText={(q) => update({ q: q === '' ? undefined : q })}
         testID="hospital-search"
       />
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: emergencyOnly }}
-        onPress={() => setEmergencyOnly((on) => !on)}
-        testID="emergency-only"
-        style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
-      >
-        <Icon
-          name={emergencyOnly ? 'checkbox' : 'square-outline'}
-          color={styles.toggleText.color}
+      <View style={styles.filters}>
+        <ChoiceChips
+          label={t('hospitals.sortLabel')}
+          showLabel={false}
+          options={sorts}
+          value={sort}
+          optionLabel={(option) =>
+            option === 'distance' ? t('hospitals.sortNearest') : t('hospitals.sortName')
+          }
+          onSelect={chooseSort}
+          testID="hospital-sort"
+          variant="segmented"
         />
-        <Text style={styles.toggleText}>{t('clinical.hospitals.emergencyOnly')}</Text>
-      </Pressable>
-      <HospitalMap shown={shown} all={hospitals} onSelect={openHospital} />
-      <Text accessibilityLiveRegion="polite" style={styles.count} testID="hospital-count">
-        {t('hospitals.count', { count: listed.length })}
-      </Text>
+        <ToggleChip
+          label={t('clinical.hospitals.emergencyFilter')}
+          accessibilityLabel={t('clinical.hospitals.emergencyOnly')}
+          checked={emergencyOnly}
+          onToggle={() => update({ er: emergencyOnly ? undefined : '1' })}
+          testID="emergency-only"
+        />
+      </View>
+      <View style={styles.summary}>
+        <Text accessibilityLiveRegion="polite" style={styles.count} testID="hospital-count">
+          {t('hospitals.count', { count: listed.length })}
+        </Text>
+        <SortStatus origin={origin} sort={sort} />
+      </View>
       {listed.length === 0 ? (
         <Text style={styles.body}>{t('hospitals.noMatch')}</Text>
       ) : (
-        <View style={styles.list}>
-          {listed.map((item) => (
-            <HospitalRow key={item.hospital.id} item={item} />
+        <View>
+          {current.items.map((item) => (
+            <HospitalRow
+              key={item.hospital.id}
+              item={item}
+              selected={item.hospital.id === selected}
+              onPress={select}
+            />
           ))}
         </View>
       )}
-      <Text accessibilityRole="header" style={styles.heading}>
-        {t('hospitals.aboutTitle')}
-      </Text>
-      <Text style={styles.body}>
-        {t('hospitals.aboutBody', {
-          date: formatDate(localDateOf(new Date(hospitalExtract.generatedAt)), language),
-        })}
-      </Text>
-      <SecondaryButton
-        label={t('hospitals.shareData')}
-        onPress={() => void shareHospitalData(t('hospitals.shareTitle')).catch(() => undefined)}
-        testID="share-hospital-data"
+      <Pagination
+        page={current.page}
+        pages={current.pages}
+        onChange={(page) => router.setParams({ page: String(page) })}
+        testID="hospital-pages"
       />
-      <SecondaryButton
-        label={t('hospitals.openCopyright')}
-        onPress={() => void Linking.openURL(COPYRIGHT_URL).catch(() => undefined)}
-        testID="open-osm-copyright"
-      />
+    </View>
+  );
+
+  const map = (
+    <View style={styles.mapColumn}>
+      <LazyHospitalMap shown={shown} all={hospitals} onSelect={select} />
+      {wide && chosen != null && (
+        <Card testID="hospital-panel">
+          <HospitalDetails hospital={chosen} />
+        </Card>
+      )}
+    </View>
+  );
+
+  return (
+    <Screen testID="hospitals-screen" size="full">
+      <PageHeader title={t('hospitals.title')} settings />
+      <Notice text={t('clinical.hospitals.callNotice', { number: isolateLtr(EGYPT_AMBULANCE) })} />
+      {wide ? (
+        <Columns spans={[1, 1.25]} from="wide">
+          {list}
+          {map}
+        </Columns>
+      ) : (
+        <>
+          {map}
+          {list}
+        </>
+      )}
+      <Card>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {t('hospitals.aboutTitle')}
+        </Text>
+        <Text style={styles.muted}>
+          {t('hospitals.aboutBody', {
+            date: formatDate(localDateOf(new Date(hospitalExtract.generatedAt)), language),
+          })}
+        </Text>
+        <View style={styles.aboutActions}>
+          <SecondaryButton
+            label={t('hospitals.shareData')}
+            icon="share-outline"
+            onPress={() => void shareHospitalData(t('hospitals.shareTitle')).catch(() => undefined)}
+            testID="share-hospital-data"
+          />
+          <SecondaryButton
+            label={t('hospitals.openCopyright')}
+            icon="open-outline"
+            onPress={() => void Linking.openURL(COPYRIGHT_URL).catch(() => undefined)}
+            testID="open-osm-copyright"
+          />
+        </View>
+      </Card>
     </Screen>
   );
 }
 
-function SortStatus({ origin }: { origin: Origin }) {
+function SortStatus({ origin, sort }: { origin: Origin; sort: HospitalSort }) {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const text = (() => {
-    switch (origin.access) {
-      case 'checking':
-        return t('hospitals.sortedByName');
-      case 'granted':
-        return origin.point == null ? t('hospitals.locating') : t('hospitals.sortedByDistance');
-      case 'askable':
-        return t('hospitals.sortedByName');
-      case 'blocked':
-        return t('hospitals.locationBlocked');
-    }
+    if (sort === 'name') return t('hospitals.sortedByName');
+    if (origin.access === 'blocked') return t('hospitals.locationBlocked');
+    return origin.point == null ? t('hospitals.locating') : t('hospitals.sortedByDistance');
   })();
   return (
-    <>
-      <Text accessibilityLiveRegion="polite" style={styles.body} testID="sort-status">
-        {text}
-      </Text>
-      {origin.access === 'askable' && (
-        <SecondaryButton
-          label={t('hospitals.allowLocation')}
-          onPress={() => void origin.allow()}
-          testID="allow-location"
-        />
-      )}
-    </>
+    <Text accessibilityLiveRegion="polite" style={styles.muted} testID="sort-status">
+      {text}
+    </Text>
   );
 }
 
-function HospitalRow({ item }: { item: ListedHospital }) {
+function HospitalRow({
+  item,
+  selected,
+  onPress,
+}: {
+  item: ListedHospital;
+  selected: boolean;
+  onPress: (id: string) => void;
+}) {
   const { t, i18n } = useTranslation();
-  const styles = useThemedStyles(makeStyles);
   const language = toLanguage(i18n.language);
   const distance =
     item.distanceKm == null
-      ? null
+      ? undefined
       : t('hospitals.distance', { distance: formatNumber(roundedKm(item.distanceKm), language) });
-  const emergency = hasEmergencyDepartment(item.hospital)
-    ? t('clinical.hospitals.emergencyListed')
-    : null;
+  const emergency = hasEmergencyDepartment(item.hospital);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[item.name, distance, emergency].filter((x) => x != null).join('. ')}
-      onPress={() => openHospital(item.hospital.id)}
+    <ListRow
+      title={item.name}
+      subtitle={distance}
+      accessibilityLabel={[
+        item.name,
+        distance,
+        emergency ? t('clinical.hospitals.emergencyListed') : null,
+      ]
+        .filter((x) => x != null)
+        .join('. ')}
+      onPress={() => onPress(item.hospital.id)}
+      selected={selected}
       testID={`hospital-${item.hospital.id}`}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Text style={styles.rowName}>{item.name}</Text>
-      {distance != null && <Text style={styles.rowDetail}>{distance}</Text>}
-      {emergency != null && <Text style={styles.rowDetail}>{emergency}</Text>}
-    </Pressable>
+      {emergency && <EmergencyTag />}
+    </ListRow>
   );
 }
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
     heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
-    notice: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
     body: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
-    count: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
-    toggle: {
-      minHeight: tokens.touchTarget,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.sm,
-    },
-    toggleText: { ...tokens.type.body, color: tokens.color.ink, flexShrink: 1, textAlign: 'auto' },
-    list: { borderTopWidth: 1, borderColor: tokens.color.outline },
-    row: {
-      minHeight: tokens.touchTarget,
-      justifyContent: 'center',
-      gap: tokens.space.xs,
-      paddingVertical: tokens.space.sm,
-      borderBottomWidth: 1,
-      borderColor: tokens.color.outline,
-    },
-    rowName: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
-    rowDetail: { ...tokens.type.body, color: tokens.color.inkMuted, textAlign: 'auto' },
-    pressed: { opacity: tokens.pressedOpacity },
+    muted: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
+    count: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
+    listColumn: { gap: tokens.space.md },
+    mapColumn: { gap: tokens.space.lg },
+    filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.sm },
+    summary: { gap: tokens.space.xs },
+    aboutActions: { gap: tokens.space.sm },
   });

@@ -94,7 +94,7 @@ function TargetsForm({
   };
 
   return (
-    <Screen testID="targets-screen">
+    <Screen testID="targets-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('clinical.targets.title')}
       </Text>

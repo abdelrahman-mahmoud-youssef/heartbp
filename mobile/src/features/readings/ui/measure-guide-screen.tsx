@@ -12,7 +12,7 @@ export function MeasureGuideScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   return (
-    <Screen testID="measure-guide-screen">
+    <Screen testID="measure-guide-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('clinical.guide.title')}
       </Text>

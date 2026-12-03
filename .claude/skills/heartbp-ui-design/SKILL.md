@@ -8,20 +8,18 @@ description: Visual design system for the HeartBP Expo / React Native app — ae
 Token values and font setup are in [references/tokens.md](references/tokens.md). Run the checklist at
 the end of this file before calling any UI work done.
 
-## Direction: the pharmacy label
+## Direction: warm and friendly (chosen 2026-12-03)
 
-The app is a calm, precise instrument that an older person trusts the way they trust a printed
-prescription label: dark ink on mineral-white paper, generous type, numbers that line up, nothing
-decorative. One warm ochre mark says "this is now" (the next dose, today's reading). Everything else
-is ink, paper and the reading-status colors.
+Warm off-white paper, deep navy for type and the main actions, and a soft coral used only for small
+marks and quiet surfaces. Large rounded cards, pill buttons and friendly round icons make it
+approachable for older patients; one family, Readex Pro, carries Arabic and Latin.
 
-Where the boldness goes: **the reading numeral**. A blood pressure value is set large in tabular
-figures, LTR, with its unit, its time and its status label. It is the most characteristic thing in
-this app's world and gets the visual weight. Everything around it stays quiet.
+Where the boldness goes: **the reading numeral**. The latest reading sits large, LTR, with its unit,
+time and status badge on the navy hero card on Today. Everything else stays quiet.
 
-Layout concept: the day is a timeline. Doses and readings sit on a vertical time rail in the order
-they happen (a real sequence, so the rail and times are information, not decoration). Text is
-start-aligned. Nothing but the reading numeral is centered.
+Layout: phones are one column with bottom tabs (Settings opens from each tab's header). From 600 paired
+cards sit side by side; from 1000 a navy side navigation sits on the start side and screens use
+multi-column layouts. Text is start-aligned.
 
 ## Tokens, never raw values
 
@@ -65,19 +63,12 @@ duration numbers outside `core/theme/`. No `PlatformColor`, `DynamicColorIOS` or
 
 ## Typography
 
-- **Alexandria** for screen titles and section headings. Its geometric Arabic and Latin give the app
-  a recognisable voice.
-- **Noto Sans Arabic** for body text, labels and every number. Its Western and Arabic-Indic digits are
-  both tabular by default, so readings and times align in either digit system. Latin text uses **Noto
-  Sans**. Each type token picks the family by script: the Arabic UI uses Noto Sans Arabic, the English
-  UI uses Noto Sans.
-- Fonts are embedded at build time with the expo-font config plugin. No runtime download and no
-  `useFonts` for app fonts (offline-first, no third-party requests, no flash of system text).
-- Reading numerals use `fontVariant: ['tabular-nums']` and render inside an LTR container
+- **Readex Pro** for every role and both languages (references/tokens.md, Fonts). It is bundled with
+  the app and loaded from the package with `useFonts`, so nothing is fetched at runtime.
+- Reading numerals render inside an LTR container
   (`direction: 'ltr'` on the View). `writingDirection` works on iOS only, so inside running Arabic text
   the value is also wrapped with `isolateLtr()` (heartbp-mobile-architecture).
-- The type token for a role depends on the UI language (Noto Sans Arabic for Arabic, Noto Sans for
-  English). `useTokens()` returns the set for the current language, so components never choose a font.
+- `useTokens()` returns the type set for the current language, so components never choose a font.
 - Body text is never below 18 pt/dp. Labels are never below 16. Multi-line text has a line height of
   at least 1.5× the font size. Single-line headings, labels and buttons have at least 1.3×, so Arabic
   marks above and below the letters are not clipped. Line heights are tokens computed from the size.
@@ -104,11 +95,11 @@ duration numbers outside `core/theme/`. No `PlatformColor`, `DynamicColorIOS` or
 | Glass, blur and translucency: `expo-glass-effect`, Liquid Glass, `BlurView`, transparent headers or sheets | Opaque surfaces, borders for separation |
 | Generic stock illustrations, 3D blobs, mascots | No illustration |
 | Emoji as icons; icon-only controls | One icon family from `@expo/vector-icons`, always with a visible text label |
-| The same rounded card grid on every screen | Lists on the time rail, full-width rows, a single summary block per screen |
+| Cards with nothing to group | A card per real group: the latest reading, targets, a chart, a list |
 | Centered walls of text | Start-aligned text, max about 60 characters per line |
-| Cream background with terracotta accent; near-black with neon accent | The pharmacy-label palette |
-| One radius and one soft shadow on everything | Radius by role (see tokens), borders before shadows |
-| Fade-and-slide on every element, animated or autoplaying content | Motion only in response to a user action |
+| Near-black with neon accent; coral used for text or large fills | The direction B palette: coral for marks and soft surfaces only |
+| One radius on everything | Radius by role (see tokens): cards 28, controls 18, buttons and chips as pills |
+| Fade-and-slide on every element, animated or autoplaying content | Motion only in response to a user action, except the web emergency button's one short shake (below) |
 | Context menus, long-press previews, swipe-only actions | A visible button for every action |
 
 ## Accessibility for older adults
@@ -151,6 +142,12 @@ The plainest, highest-contrast screen in the app.
 - The ambulance button is visible before any network, location or hospital lookup finishes.
 - On web the call button stays first and largest (a `tel:` link), the contacts follow as `tel:` links,
   and one line names texting, contact picking and location sharing as phone-app features.
+
+The persistent emergency button: on phones a full-width red bar above the tabs. On web (decided
+2026-12-03) a 72 round red button with a phone icon and the visible label "طوارئ"/"Emergency" under
+it, bottom left in Arabic and bottom right in English, on every screen including the desktop layout. It
+shakes once (two short swings, under 2 seconds) when a page opens and then stays still: motion that
+starts on its own must stop within 5 seconds (WCAG 2.2.2), and with reduce motion it does not move.
 
 ## Screen review checklist
 

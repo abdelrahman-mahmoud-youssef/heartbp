@@ -20,6 +20,8 @@ export type Point = { latitude: number; longitude: number };
 
 export const EGYPT_AMBULANCE = '123';
 
+export type HospitalSort = 'distance' | 'name';
+
 export type ListedHospital = { hospital: Hospital; name: string; distanceKm: number | null };
 
 // Every hospital in the extract has at least one of the three names.
@@ -67,8 +69,15 @@ function matches(hospital: Hospital, query: string): boolean {
 
 export function listHospitals(
   hospitals: readonly Hospital[],
-  options: { language: Language; query: string; emergencyOnly: boolean; origin: Point | null },
+  options: {
+    language: Language;
+    query: string;
+    emergencyOnly: boolean;
+    origin: Point | null;
+    sort?: HospitalSort;
+  },
 ): ListedHospital[] {
+  const byName = options.sort === 'name';
   const query = searchKey(options.query);
   const collator = new Intl.Collator(options.language);
   return hospitals
@@ -80,7 +89,7 @@ export function listHospitals(
       distanceKm: options.origin == null ? null : distanceKm(options.origin, hospital),
     }))
     .sort((a, b) =>
-      a.distanceKm != null && b.distanceKm != null
+      !byName && a.distanceKm != null && b.distanceKm != null
         ? a.distanceKm - b.distanceKm
         : collator.compare(a.name, b.name),
     );
