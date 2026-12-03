@@ -149,6 +149,8 @@ The plainest, highest-contrast screen in the app.
   72 high), then "Alert my contacts", then "Find the nearest hospital", then the location status.
 - Each button label states exactly what happens. Every action works offline.
 - The ambulance button is visible before any network, location or hospital lookup finishes.
+- On web the call button stays first and largest (a `tel:` link), the contacts follow as `tel:` links,
+  and one line names texting, contact picking and location sharing as phone-app features.
 
 ## Screen review checklist
 

@@ -186,6 +186,7 @@ formatters:
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Private network URL of the Postgres service. Never use `DATABASE_PUBLIC_URL` from the service. |
 | `AUTH_HMAC_KEY` | at least 32 random bytes, hex | Keys the stored device secret hashes, the IP hashes behind the rate limits, and the derivation of successor refresh tokens. Rotating it makes every stored device secret hash unmatchable, so each phone gets `device_unknown` once its refresh token lapses; it also restarts the rate-limit windows and ends the 60-second refresh grace for tokens rotated just before. |
 | Healthcheck path | `/readyz` | Returns 200 once migrations ran and the pool pings. Used only during deploy. `/healthz` is liveness only. |
+| `CORS_ALLOWED_ORIGINS` | unset (CORS off) | Comma-separated exact origins of the web version, for example the staging web service's URL. No wildcard, no path. |
 | `AUTH_REGISTER_IP_MAX_REQUESTS`, `AUTH_SESSION_IP_MAX_REQUESTS`, `AUTH_LINK_IP_MAX_REQUESTS` | unset (200 each) | Optional. Register, session and link requests per client IP per hour; a whole number from 1 to 100000, checked at startup. Set only for a test, then removed. `railway variable delete` does not redeploy: run `railway redeploy` afterwards, or the running deployment keeps the old value. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | Defaults to 0, which means SIGKILL right after SIGTERM. Must exceed the 25 s shutdown deadline in `main`. |
 

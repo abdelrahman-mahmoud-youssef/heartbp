@@ -4,8 +4,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,10 +17,12 @@ type Config struct {
 	Port string
 	// Empty means the socket address is the client: nothing in front of the API is trusted.
 	ClientIPHeader string
-	Database       *pgxpool.Config
-	AuthKey        []byte
-	Auth           AuthLimits
-	Sync           SyncLimits
+	// Browser origins allowed to call the API, compared exactly. Empty turns CORS off.
+	CORSOrigins []string
+	Database    *pgxpool.Config
+	AuthKey     []byte
+	Auth        AuthLimits
+	Sync        SyncLimits
 }
 
 // Every sign-in limit, in one place. The per-IP limits can be overridden through the environment.
@@ -111,6 +115,17 @@ func Load() (Config, error) {
 		}
 	}
 
+	if raw := os.Getenv("CORS_ALLOWED_ORIGINS"); raw != "" {
+		for origin := range strings.SplitSeq(raw, ",") {
+			origin = strings.TrimSpace(origin)
+			if !isOrigin(origin) {
+				add(errors.New("CORS_ALLOWED_ORIGINS must be a comma-separated list of origins like https://app.example.com, with no path and no wildcard"))
+				break
+			}
+			cfg.CORSOrigins = append(cfg.CORSOrigins, origin)
+		}
+	}
+
 	key, err := required("AUTH_HMAC_KEY")
 	add(err)
 	if err == nil {
@@ -123,6 +138,13 @@ func Load() (Config, error) {
 		return Config{}, errors.Join(errs...)
 	}
 	return cfg, nil
+}
+
+func isOrigin(value string) bool {
+	u, err := url.Parse(value)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" &&
+		!strings.Contains(u.Host, "*") && u.Path == "" && u.RawQuery == "" && u.Fragment == "" && u.User == nil &&
+		u.String() == value
 }
 
 func required(key string) (string, error) {

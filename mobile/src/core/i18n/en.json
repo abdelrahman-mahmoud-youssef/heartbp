@@ -56,7 +56,14 @@
     "codeField": "Link code",
     "codeFieldHint": "8 letters and numbers, for example ABCD EFGH",
     "join": "Link this phone",
-    "joinReplace": "Delete this phone's data and link"
+    "joinReplace": "Delete this phone's data and link",
+    "browserTitle": "Use HeartBP on this computer",
+    "browserHint": "On your phone, open HeartBP, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
+    "keepLinked": "Keep this computer linked",
+    "keepLinkedHint": "Only on your own computer. Without it, this computer forgets the link when you close the tab. Your health data is never stored on this computer either way.",
+    "browserLink": "Link this computer",
+    "unlinkBrowser": "Unlink this computer",
+    "unlinkBrowserHint": "This computer forgets the link at once. Your data stays on your phone and your account."
   },
   "apiErrors": {
     "network": "No internet connection. Check your connection and try again.",
@@ -89,7 +96,8 @@
     "stopped": "Stopped",
     "active": "Taking",
     "times": "Times: {{times}}",
-    "edit": "Edit {{name}}"
+    "edit": "Edit {{name}}",
+    "remindersFromPhone": "Reminders come from the HeartBP app on your phone."
   },
   "form": {
     "newTitle": "Add a medication",
@@ -120,7 +128,13 @@
     "pickerHint": "Opens the picker to change it.",
     "done": "Done",
     "addEndDate": "Add an end date",
-    "removeEndDate": "Remove the end date"
+    "removeEndDate": "Remove the end date",
+    "hour": "hour",
+    "minute": "minute",
+    "period": "AM or PM",
+    "day": "day",
+    "month": "month",
+    "year": "year"
   },
   "weekday": {
     "0": "Sunday",
@@ -188,7 +202,9 @@
     "dose": "Dose",
     "schedule": "Times and days",
     "everyDay": "Every day",
-    "noMedications": "No current medications."
+    "noMedications": "No current medications.",
+    "createWeb": "Print or save as PDF",
+    "explainWeb": "Choose a period. The report opens in your browser's print window, where you can print it or save it as a PDF to send."
   },
   "hospitals": {
     "title": "Hospitals in Cairo and Giza",
@@ -398,7 +414,10 @@
       "locationUnavailable": "Your location could not be found, so the message has no location.",
       "smsHelp": "I need urgent help. Please call me or come to me.",
       "smsLocation": "My location:\n{{link}}",
-      "smsLastKnown": "My last known location, from {{date}} at {{time}}:\n{{link}}"
+      "smsLastKnown": "My last known location, from {{date}} at {{time}}:\n{{link}}",
+      "phoneAppOnly": "Texting your contacts, picking them from your address book and sharing your location work in the HeartBP app on your phone.",
+      "contactsTitle": "Your emergency contacts",
+      "callContact": "Call {{name}}, {{number}}"
     },
     "targets": {
       "title": "Your targets",

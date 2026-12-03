@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { formatTime } from '@/core/i18n/format';
 import { toLanguage } from '@/core/i18n/language';
@@ -24,7 +24,6 @@ export function ReadingsScreen() {
   const language = toLanguage(i18n.language);
   const styles = useThemedStyles(makeStyles);
   const { readings, targets } = useEvaluatedReadings();
-  const [reminderTime, setReminderTime] = useMeasuringReminder();
   const now = new Date();
   const trend = showsTrend(readings, now, clinicalDefaults.trend);
 
@@ -80,6 +79,22 @@ export function ReadingsScreen() {
         testID="open-emergency-number"
       />
 
+      {Platform.OS === 'web' ? (
+        <Text style={styles.body}>{t('medications.remindersFromPhone')}</Text>
+      ) : (
+        <MeasuringReminder />
+      )}
+    </Screen>
+  );
+}
+
+function MeasuringReminder() {
+  const { t, i18n } = useTranslation();
+  const styles = useThemedStyles(makeStyles);
+  const language = toLanguage(i18n.language);
+  const [reminderTime, setReminderTime] = useMeasuringReminder();
+  return (
+    <>
       <Text accessibilityRole="header" style={styles.heading}>
         {t('readings.measuringReminder')}
       </Text>
@@ -103,7 +118,7 @@ export function ReadingsScreen() {
         onPress={() => setReminderTime(reminderTime == null ? DEFAULT_REMINDER_TIME : null)}
         testID="toggle-measuring-reminder"
       />
-    </Screen>
+    </>
   );
 }
 

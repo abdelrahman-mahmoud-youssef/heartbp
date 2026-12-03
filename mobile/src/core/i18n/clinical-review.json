@@ -61,7 +61,13 @@
     "clinical.emergency.call": {
       "status": "pending"
     },
+    "clinical.emergency.callContact": {
+      "status": "pending"
+    },
     "clinical.emergency.callNoNumber": {
+      "status": "pending"
+    },
+    "clinical.emergency.contactsTitle": {
       "status": "pending"
     },
     "clinical.emergency.locating": {
@@ -86,6 +92,9 @@
       "status": "pending"
     },
     "clinical.emergency.numberHint": {
+      "status": "pending"
+    },
+    "clinical.emergency.phoneAppOnly": {
       "status": "pending"
     },
     "clinical.emergency.smsHelp": {

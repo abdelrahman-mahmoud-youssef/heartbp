@@ -49,11 +49,12 @@ export class NetworkError extends Error {
   }
 }
 
+// Browsers refuse fetch called as a method of another object ("Illegal invocation"), so it is wrapped.
 export class ApiClient {
   constructor(
     private readonly baseUrl: string,
     private readonly language: () => Language,
-    private readonly fetchImpl: typeof fetch = fetch,
+    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
   async request<T>(

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { I18nManager, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { I18nManager, Platform, StyleSheet, View } from 'react-native';
 
 import { useTokens } from '@/core/theme/theme-provider';
 
@@ -13,9 +14,11 @@ type Props = {
 // Decorative: every icon sits next to a visible text label, which carries the meaning.
 export function Icon({ name, color, directional = false }: Props) {
   const tokens = useTokens();
+  const { i18n } = useTranslation();
+  const rtl = Platform.OS === 'web' ? i18n.dir() === 'rtl' : I18nManager.isRTL;
   return (
     <View
-      style={directional && I18nManager.isRTL ? styles.mirrored : undefined}
+      style={directional && rtl ? styles.mirrored : undefined}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID={`icon-${name}`}

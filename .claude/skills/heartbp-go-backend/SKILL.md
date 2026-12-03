@@ -134,7 +134,11 @@ Every non-2xx response has one shape:
 
 `config.Load()` reads the environment once in `main`, returns a typed `Config` or an error listing every
 missing or invalid variable, and the process exits. Nothing else calls `os.Getenv`. Required:
-`PORT`, `DATABASE_URL`, `AUTH_HMAC_KEY` (hex, at least 32 bytes).
+`PORT`, `DATABASE_URL`, `AUTH_HMAC_KEY` (hex, at least 32 bytes). `CORS_ALLOWED_ORIGINS` (optional) lists
+the web version's exact origins; `httpx.CORS` wraps the whole handler, answers preflights itself (the
+ServeMux would answer `OPTIONS` with 405), allows `GET, POST, DELETE` with `Authorization`,
+`Content-Type` and `Accept-Language`, sends `Vary: Origin` and never allows credentials. Unset turns CORS
+off; a wildcard or an origin with a path fails at startup.
 
 ## Jobs (River)
 

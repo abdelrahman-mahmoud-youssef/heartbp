@@ -62,6 +62,10 @@ including the secret, so the next use starts a new account.
 **Product scope (decided 2026-12-02).** Readings are entered by hand. No doctor accounts or
 doctor-facing features: the patient shares a PDF report from History. No education content.
 
+**Web version (decided 2026-12-03).** Patients can also use HeartBP in a browser, from the same
+codebase through Expo's web support, linked to the phone's account with a code. It is online only and
+keeps no patient data at rest (heartbp-mobile-architecture, Web).
+
 **Hospitals (decided 2026-12-03).** Cairo and Giza hospitals come from an OpenStreetMap extract
 (`mobile/scripts/generate-hospitals.mjs`, Overpass API) bundled as `mobile/assets/data/hospitals.json`
 under the ODbL. The map is MapLibre React Native with OpenFreeMap tiles: no API key, no paid tiles.

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { stopReminderRefresh } from '@/core/background/reminder-refresh-task';
 import { apiBaseUrl } from '@/core/config';
@@ -18,7 +19,8 @@ import { reminderText } from '@/core/i18n/reminder-text';
 import { toLanguage } from '@/core/i18n/language';
 import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
-import { SecureAccountStore, SessionManager } from '@/core/network/session';
+import { DeviceAccountStore, rememberDevice } from '@/core/network/account-store';
+import { SessionManager } from '@/core/network/session';
 import { joinAccount } from '@/core/join-account';
 import { OnboardingProvider, useOnboardingControl } from '@/core/onboarding';
 import { retirePhoneSignIn } from '@/core/retire-phone-sign-in';
@@ -45,8 +47,9 @@ export type Services = {
 };
 
 export type DeviceControl = {
+  linked: boolean | null;
   resetDevice: () => Promise<void>;
-  joinAccount: (code: string) => Promise<void>;
+  joinAccount: (code: string, keepLinked?: boolean) => Promise<void>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
@@ -80,7 +83,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [queryClient] = useState(createQueryClient);
   const [apiClient] = useState(() => new ApiClient(apiBaseUrl(), currentLanguage));
-  const [session] = useState(() => new SessionManager(apiClient, new SecureAccountStore()));
+  const [session] = useState(
+    () => new SessionManager(apiClient, new DeviceAccountStore(), undefined, Platform.OS !== 'web'),
+  );
   const [notifications] = useState(() => new ReminderNotifications(reminderText(i18n)));
   const onboarding = useOnboardingControl();
   const database = useAppDatabase(onboarding.reset);
@@ -116,12 +121,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
 }
 
 // Deleting the data leaves nothing of the patient on the device, and the next open starts a new account.
+// A phone always has an account; a browser has one only while it is linked.
 function useDeviceControl(
   session: SessionManager,
   notifications: ReminderNotifications,
   resetDatabase: (beforeReopen?: () => Promise<void>) => Promise<void>,
   resetOnboarding: () => void,
 ): DeviceControl {
+  const [linked, setLinked] = useState<boolean | null>(Platform.OS === 'web' ? null : true);
   const clearDevice = useCallback(async () => {
     await stopReminderRefresh().catch(() => undefined);
     await afterReminderRebuilds(() => notifications.cancelAll()).catch(() => undefined);
@@ -133,14 +140,25 @@ function useDeviceControl(
     await clearDevice();
     await resetDatabase();
     resetOnboarding();
+    setLinked(Platform.OS !== 'web');
   }, [session, clearDevice, resetDatabase, resetOnboarding]);
 
   const join = useCallback(
-    (code: string) => joinAccount(code, { session, clearDevice, resetDatabase }),
+    async (code: string, keepLinked = false) => {
+      rememberDevice(keepLinked);
+      await joinAccount(code, { session, clearDevice, resetDatabase });
+      setLinked(true);
+    },
     [session, clearDevice, resetDatabase],
   );
 
-  return useMemo(() => ({ resetDevice, joinAccount: join }), [resetDevice, join]);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    session.onAccountLost(() => void resetDevice());
+    void session.isLinked().then(setLinked, () => setLinked(false));
+  }, [session, resetDevice]);
+
+  return useMemo(() => ({ linked, resetDevice, joinAccount: join }), [linked, resetDevice, join]);
 }
 
 function useAppDatabase(resetOnboarding: () => void) {

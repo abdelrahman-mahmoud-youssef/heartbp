@@ -4,3 +4,5 @@ dist/
 assets/
 package-lock.json
 expo-env.d.ts
+test-results/
+playwright-report/

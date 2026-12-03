@@ -72,7 +72,7 @@ func run(logger *slog.Logger) error {
 	authHandler := auth.NewHandler(authService, httpx.ClientIP(cfg.ClientIPHeader), logger)
 	authHandler.Register(mux)
 	medsync.NewHandler(medsync.NewService(pool, cfg.Sync, time.Now), authHandler, logger).Register(mux)
-	server := httpx.NewServer(":"+cfg.Port, httpx.NewHandler(mux, logger), logger)
+	server := httpx.NewServer(":"+cfg.Port, httpx.CORS(cfg.CORSOrigins, httpx.NewHandler(mux, logger)), logger)
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", server.Addr)
 	if err != nil {

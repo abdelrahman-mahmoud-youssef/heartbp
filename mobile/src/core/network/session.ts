@@ -1,5 +1,4 @@
 import { getRandomBytes } from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { ApiClient, ApiFailure, ApiFormatError } from './api-client';
@@ -30,6 +29,14 @@ export class SessionEndedError extends Error {
   constructor() {
     super('the device account was reset');
     this.name = 'SessionEndedError';
+  }
+}
+
+// A browser never makes an account of its own: it only joins one with a link code.
+export class NotLinkedError extends SessionEndedError {
+  constructor() {
+    super();
+    this.name = 'NotLinkedError';
   }
 }
 
@@ -77,12 +84,29 @@ export class SessionManager {
   private pending: Promise<SessionTokens> | undefined;
   private writes: Promise<void> = Promise.resolve();
   private generation = 0;
+  private lostListener: () => void = () => undefined;
 
   constructor(
     private readonly api: ApiClient,
     private readonly store: AccountStore,
     private readonly newSecret: () => string = createDeviceSecret,
+    private readonly canRegister = true,
   ) {}
+
+  async isLinked(): Promise<boolean> {
+    return this.current().then(
+      () => true,
+      (error: unknown) => {
+        if (error instanceof NotLinkedError) return false;
+        throw error;
+      },
+    );
+  }
+
+  // The server no longer knows this device: it was removed from another device or the account was deleted.
+  onAccountLost(listener: () => void): void {
+    this.lostListener = listener;
+  }
 
   async load(): Promise<void> {
     await this.current();
@@ -151,6 +175,7 @@ export class SessionManager {
       let account = await this.store.load();
       if (generation !== this.generation) throw new SessionEndedError();
       if (account == null) {
+        if (!this.canRegister) throw new NotLinkedError();
         account = { secret: this.newSecret(), patientId: null, tokens: null };
         await this.write(account);
       }
@@ -219,6 +244,7 @@ export class SessionManager {
       return await this.adopt(generation, account, fresh);
     } catch (error) {
       if (generation !== this.generation) throw new SessionEndedError();
+      if (error instanceof ApiFailure && error.code === 'device_unknown') this.lostListener();
       throw error;
     }
   }
@@ -243,24 +269,5 @@ export class SessionManager {
     );
     this.writes = next.catch(() => undefined);
     return next;
-  }
-}
-
-const ACCOUNT_KEY = 'heartbp.deviceAccount';
-
-export class SecureAccountStore implements AccountStore {
-  async load(): Promise<DeviceAccount | null> {
-    const raw = await SecureStore.getItemAsync(ACCOUNT_KEY);
-    return raw == null ? null : (JSON.parse(raw) as DeviceAccount);
-  }
-
-  async save(account: DeviceAccount): Promise<void> {
-    await SecureStore.setItemAsync(ACCOUNT_KEY, JSON.stringify(account), {
-      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-    });
-  }
-
-  async clear(): Promise<void> {
-    await SecureStore.deleteItemAsync(ACCOUNT_KEY);
   }
 }

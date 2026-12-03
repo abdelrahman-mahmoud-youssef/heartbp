@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import { errorMessage, type ErrorMessage } from '@/core/network/error-messages';
+import { useDevice } from '@/core/providers';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { ErrorNotice } from '@/core/ui/error-notice';
@@ -17,6 +18,7 @@ export function AccountScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const deleteData = useDeleteData();
+  const { resetDevice } = useDevice();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ErrorMessage>();
@@ -84,11 +86,22 @@ export function AccountScreen() {
         onPress={() => router.push('/devices')}
         testID="open-devices"
       />
-      <SecondaryButton
-        label={t('link.joinOpen')}
-        onPress={() => router.push('/join-account')}
-        testID="open-join-account"
-      />
+      {Platform.OS === 'web' ? (
+        <>
+          <Text style={styles.body}>{t('link.unlinkBrowserHint')}</Text>
+          <SecondaryButton
+            label={t('link.unlinkBrowser')}
+            onPress={() => void resetDevice()}
+            testID="unlink-browser"
+          />
+        </>
+      ) : (
+        <SecondaryButton
+          label={t('link.joinOpen')}
+          onPress={() => router.push('/join-account')}
+          testID="open-join-account"
+        />
+      )}
       <LanguageSwitch />
       <SecondaryButton
         label={t('account.deleteData')}

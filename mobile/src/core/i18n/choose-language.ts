@@ -1,5 +1,4 @@
 import { reloadAppAsync } from 'expo';
-import Storage from 'expo-sqlite/kv-store';
 import { I18nManager } from 'react-native';
 
 import { settingsStorage, type SettingsStorage } from '@/core/settings';
@@ -11,7 +10,7 @@ import { storeLanguage } from './language-setting';
 
 const liveDirection: DirectionDeps = {
   i18nManager: I18nManager,
-  storage: Storage,
+  storage: settingsStorage,
   reload: reloadAppAsync,
 };
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, Platform } from 'react-native';
 
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
@@ -60,7 +60,9 @@ export function ReportScreen() {
       <Text accessibilityRole="header" style={styles.title}>
         {t('report.title')}
       </Text>
-      <Text style={styles.body}>{t('report.explain')}</Text>
+      <Text style={styles.body}>
+        {t(Platform.OS === 'web' ? 'report.explainWeb' : 'report.explain')}
+      </Text>
       <PeriodPicker options={reportPeriods} value={period} onChange={setPeriod} />
       {summary.readings.length === 0 ? (
         <Text style={styles.body} testID="report-empty">
@@ -77,7 +79,7 @@ export function ReportScreen() {
             </Text>
           ) : (
             <PrimaryButton
-              label={t('report.create')}
+              label={t(Platform.OS === 'web' ? 'report.createWeb' : 'report.create')}
               onPress={() => void create()}
               testID="create-report"
             />

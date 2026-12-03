@@ -2,7 +2,7 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { getLocales } from 'expo-localization';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useData } from '@/core/data-services';
 import { locationAccess, requestLocationAccess, type LocationAccess } from '@/core/location';
@@ -97,11 +97,13 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
         <Text style={styles.body}>{t('emergencyContacts.full')}</Text>
       ) : (
         <>
-          <SecondaryButton
-            label={t('emergencyContacts.choose')}
-            onPress={() => void choose()}
-            testID="choose-contact"
-          />
+          {Platform.OS !== 'web' && (
+            <SecondaryButton
+              label={t('emergencyContacts.choose')}
+              onPress={() => void choose()}
+              testID="choose-contact"
+            />
+          )}
           {pickNotice != null && (
             <Text accessibilityLiveRegion="polite" style={styles.body}>
               {t(`emergencyContacts.${pickNotice}`)}
@@ -128,7 +130,11 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
         </>
       )}
 
-      <LocationSection />
+      {Platform.OS === 'web' ? (
+        <Text style={styles.body}>{t('clinical.emergency.phoneAppOnly')}</Text>
+      ) : (
+        <LocationSection />
+      )}
       {onContinue != null && (
         <SecondaryButton
           label={t('onboarding.continue')}

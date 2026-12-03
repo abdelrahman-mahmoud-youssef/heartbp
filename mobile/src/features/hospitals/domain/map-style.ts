@@ -12,10 +12,14 @@ const LABELS: Record<Language, TextField> = {
 };
 
 // The hosted style puts the Latin transliteration first; place names follow the app language instead.
-export function localizedStyle(style: StyleSpecification, language: Language): StyleSpecification {
+// Generic so the phone's and the browser's copies of the style types both fit.
+export function localizedStyle<S extends { layers: readonly unknown[] }>(
+  style: S,
+  language: Language,
+): S {
   return {
     ...style,
-    layers: style.layers.map((layer) =>
+    layers: (style.layers as StyleSpecification['layers']).map((layer) =>
       layer.type === 'symbol' &&
       JSON.stringify(layer.layout?.['text-field'] ?? '').includes('"name')
         ? { ...layer, layout: { ...layer.layout, 'text-field': LABELS[language] } }

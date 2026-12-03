@@ -38,6 +38,7 @@ async function setup(
   const session = new SessionManager(api, store);
   await session.load();
   const device: DeviceControl = {
+    linked: true,
     resetDevice: jest.fn(async () => undefined),
     joinAccount: jest.fn(async () => undefined),
   };

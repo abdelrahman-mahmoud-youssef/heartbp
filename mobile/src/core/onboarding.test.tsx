@@ -72,7 +72,7 @@ test('until onboarding is done the app shows it, and afterwards the tabs', async
     return (
       <SafeAreaProvider initialMetrics={metrics}>
         <ServicesProvider value={services}>
-          <DeviceProvider value={{ resetDevice: jest.fn(), joinAccount: jest.fn() }}>
+          <DeviceProvider value={{ linked: true, resetDevice: jest.fn(), joinAccount: jest.fn() }}>
             <OnboardingProvider value={{ done, complete: jest.fn(), reset: jest.fn() }}>
               <ThemeProvider language="ar">{children}</ThemeProvider>
             </OnboardingProvider>

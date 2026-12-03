@@ -1,13 +1,14 @@
 import { reloadAppAsync } from 'expo';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
-import Storage from 'expo-sqlite/kv-store';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { I18nManager } from 'react-native';
 
 import { applyLayoutDirection } from '@/core/i18n/direction';
 import i18n, { currentLanguage } from '@/core/i18n/i18n';
-import { AppProviders } from '@/core/providers';
+import { AppProviders, useDevice } from '@/core/providers';
+import { settingsStorage } from '@/core/settings';
+import { useAppFonts } from '@/core/theme/app-fonts';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
 import { StatusMessage } from '@/core/ui/status-message';
@@ -17,12 +18,14 @@ export default function RootLayout() {
   const [direction] = useState(() =>
     applyLayoutDirection(currentLanguage(), {
       i18nManager: I18nManager,
-      storage: Storage,
+      storage: settingsStorage,
       reload: reloadAppAsync,
     }),
   );
 
-  if (direction === 'reloading') {
+  const fontsReady = useAppFonts();
+
+  if (direction === 'reloading' || !fontsReady) {
     return null;
   }
   return (
@@ -35,9 +38,16 @@ export default function RootLayout() {
 
 function RootStack() {
   const screenOptions = useStackScreenOptions();
+  const { linked } = useDevice();
+  if (linked == null) return null;
   return (
     <Stack screenOptions={screenOptions}>
-      <Stack.Screen name="(main)" />
+      <Stack.Protected guard={linked}>
+        <Stack.Screen name="(main)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!linked}>
+        <Stack.Screen name="link" />
+      </Stack.Protected>
       {/* Outside (main), so no gate can block the emergency route (heartbp-clinical-safety §4). */}
       <Stack.Screen name="emergency" />
     </Stack>

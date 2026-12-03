@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { readSetting, settingsStorage, type SettingsStorage } from '@/core/settings';
 
@@ -26,18 +27,20 @@ export function OnboardingProvider({
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
 
-// Kept on the device, and cleared at sign-out: contacts belong to the account, so the next patient sets up their own.
+// Kept on the device, and cleared when the data is deleted. A browser skips setup: it joins an account a phone set up.
 export function useOnboardingControl(
   storage: SettingsStorage = settingsStorage,
 ): OnboardingControl {
-  const [done, setDone] = useState(() => readSetting(storage, KEY) === '1');
+  const [done, setDone] = useState(
+    () => Platform.OS === 'web' || readSetting(storage, KEY) === '1',
+  );
   const complete = useCallback(() => {
     storage.setItemSync(KEY, '1');
     setDone(true);
   }, [storage]);
   const reset = useCallback(() => {
     storage.removeItemSync(KEY);
-    setDone(false);
+    setDone(Platform.OS === 'web');
   }, [storage]);
   return useMemo(() => ({ done, complete, reset }), [done, complete, reset]);
 }

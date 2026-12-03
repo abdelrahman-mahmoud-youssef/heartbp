@@ -1,9 +1,10 @@
 import Storage from 'expo-sqlite/kv-store';
 
-export type SettingsStorage = Pick<
-  typeof Storage,
-  'getItemSync' | 'setItemSync' | 'removeItemSync'
->;
+export type SettingsStorage = {
+  getItemSync(key: string): string | null;
+  setItemSync(key: string, value: string): void;
+  removeItemSync(key: string): unknown;
+};
 
 export const settingsStorage: SettingsStorage = Storage;
 

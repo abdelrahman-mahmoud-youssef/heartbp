@@ -52,6 +52,10 @@ one light token set (heartbp-ui-design).
 | better-sqlite3, @types/better-sqlite3 | 13.x, 9.x | MIT | in-memory SQLite for repository tests under Node (dev) |
 | babel-plugin-inline-import | 3.x | MIT | bundles Drizzle's `.sql` migrations (dev). Last published 2018; it is what Drizzle's Expo guide uses |
 | eslint-config-expo, prettier, eslint-plugin-prettier, eslint-config-prettier | 58.x, 3.x, 5.x, 10.x | MIT | lint and format (dev) |
+| react-dom, react-native-web, @expo/metro-runtime | SDK 58 versions | MIT | the web version (see Web) |
+| maplibre-gl | 6.20.0 (exact) | BSD-3-Clause | the hospitals map on web; draws Arabic without a plugin |
+| serve | 14.2.8 (exact) | MIT | serves the web export with its headers (dev dependency, used by the web service) |
+| @playwright/test, @types/react-dom | 1.65.2, 19.3.0 (exact) | Apache-2.0, MIT | the web smoke test and the web picker test (dev) |
 
 Install every Expo package with `npx expo install <pkg>` so the version matches the SDK. Add nothing
 outside this table without proposing it to the user (heartbp-conventions, Dependencies).
@@ -229,6 +233,51 @@ There is no sign-in, no sign-out and no `(auth)` route group (heartbp-convention
     reopens, so the old outbox can never reach the joined account; the new copy is pulled.
 - Installs from the phone sign-in era (SecureStore key `heartbp.session`) have their local database and
   onboarding flag wiped once on open, then that key is deleted (`core/retire-phone-sign-in.ts`).
+
+## Web (decided 2026-12-03)
+
+The browser version is the same codebase through Expo's web support, not a second app. It is online
+only and never stores patient data at rest.
+- **Splits:** a module that imports a phone-only package has a `.web.ts(x)` twin, so the package never
+  reaches the web bundle (`node scripts/check-web-bundle.mjs <export dir>` reads the source maps and fails
+  on any). Twins: `core/db/open-database`, `core/network/account-store`, `core/settings`,
+  `core/i18n/direction`, `core/background/reminder-refresh-task`, `core/retire-phone-sign-in`,
+  `core/theme/app-fonts`, `core/ui/picker-field`, and in features the reminder notifications, the
+  reminder-tap hook, reminder notices, the address book, the emergency screen, the report file, the hospital
+  map and the hospital data share. Small differences inside a shared screen use `Platform.OS === 'web'`.
+- **Data:** an in-memory expo-sqlite database (`openDatabaseAsync(':memory:')`, because the web worker
+  loads SQLite asynchronously), filled by a full pull when the page loads; the repositories, outbox and
+  SyncEngine run unchanged and writes push at once. A write not yet pushed is lost if the tab closes.
+  expo-sqlite on web needs `SharedArrayBuffer`, so the page must be cross-origin isolated (COOP
+  `same-origin`, COEP `require-corp`). Its worker also creates an empty OPFS pool; no patient data goes
+  there.
+- **Linking:** a browser never registers. `SessionManager` with `canRegister: false` throws
+  `NotLinkedError` until a link code from Settings on the phone is entered on the `link` route; the root
+  Stack shows only `link` and the emergency route until then. "Keep this computer linked" puts the device
+  secret, account id and refresh token in localStorage, otherwise sessionStorage; the access token stays
+  in memory. When the server no longer knows the device, the browser forgets the link and returns to the
+  link screen. Settings on web has "Unlink this computer" instead of "Use my existing account".
+- **Features:** onboarding is skipped (the phone set the account up). Reminders and background refresh are
+  absent, with a line saying they come from the phone app. The report prints the same HTML from a hidden
+  iframe (print or save as PDF). The hospital map uses MapLibre GL JS with the same OpenFreeMap style,
+  hidden from screen readers and the keyboard; directions open Google Maps. The emergency screen keeps
+  the call button first and lists the contacts as `tel:` links; SMS, contact picking and location
+  sharing are named as phone-app features. Date and time pickers are labelled selects, because browser
+  inputs follow the browser's locale (12-hour time and Western digits are not guaranteed there).
+- **RTL:** `<html lang dir>` is set from the language and on every change; directional icons mirror from
+  the language. Fonts load at runtime under the token family names.
+- **Headers:** `scripts/web-headers.mjs` writes `serve.json` next to the export: the CSP (`script-src
+  'self' 'wasm-unsafe-eval'`, blob workers for MapLibre, `style-src 'unsafe-inline'` for react-native-web
+  and the print view, `connect-src` limited to the API origin and the tiles), COOP, COEP, CORP,
+  `nosniff`, `no-referrer`, no-cache on pages and a year of caching for the hashed `_expo/` and `assets/`.
+- **Commands:** `npm run web:export` (with `HEARTBP_API_BASE_URL`; `--clear` so a cached config cannot
+  keep an old API URL), `npm run web:serve`, `npm run web:smoke` (Playwright, `HEARTBP_WEB_URL` and
+  `HEARTBP_API_BASE_URL`; prints step results only). For live development, run `expo start --web` on one
+  port and `node scripts/web-dev-proxy.mjs <port> <dev port>` in front of it: Expo's dev server cannot
+  add the isolation headers to the page. `node scripts/open-linked-browser.mjs <web> <api>` opens a
+  browser linked to a throwaway account without showing the code.
+- **Tests:** Jest has a `native` and a `web` project; web tests are `*.test.web.ts(x)` under jest-expo's
+  web preset, so the native suites run exactly as before.
 
 ## Readings, targets and the crisis path (decided 2026-11-28)
 

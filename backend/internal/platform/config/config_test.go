@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -10,7 +11,8 @@ const secret = "s3cr3t-value"
 
 var keys = []string{
 	"PORT", "DATABASE_URL", "AUTH_HMAC_KEY", "RAILWAY_ENVIRONMENT_ID",
-	"AUTH_REGISTER_IP_MAX_REQUESTS", "AUTH_SESSION_IP_MAX_REQUESTS",
+	"AUTH_REGISTER_IP_MAX_REQUESTS", "AUTH_SESSION_IP_MAX_REQUESTS", "AUTH_LINK_IP_MAX_REQUESTS",
+	"CORS_ALLOWED_ORIGINS",
 }
 
 func validEnv() map[string]string {
@@ -186,6 +188,45 @@ func TestIPMaxRequests(t *testing.T) {
 			}
 			if cfg.Auth.RegisterIPMaxRequests != tc.wantRegister || cfg.Auth.SessionIPMaxRequests != tc.wantSess {
 				t.Errorf("limits = %d, %d; want %d, %d", cfg.Auth.RegisterIPMaxRequests, cfg.Auth.SessionIPMaxRequests, tc.wantRegister, tc.wantSess)
+			}
+		})
+	}
+}
+
+func TestCORSOrigins(t *testing.T) {
+	const message = "CORS_ALLOWED_ORIGINS must be a comma-separated list of origins"
+	tests := []struct {
+		name    string
+		value   string
+		want    []string
+		wantErr bool
+	}{
+		{name: "unset turns CORS off", value: ""},
+		{name: "one origin", value: "https://web.example.com", want: []string{"https://web.example.com"}},
+		{name: "a list with a local port", value: "https://web.example.com, http://localhost:8081", want: []string{"https://web.example.com", "http://localhost:8081"}},
+		{name: "a wildcard", value: "*", wantErr: true},
+		{name: "a wildcard host", value: "https://*.example.com", wantErr: true},
+		{name: "a path", value: "https://web.example.com/app", wantErr: true},
+		{name: "a trailing slash", value: "https://web.example.com/", wantErr: true},
+		{name: "no scheme", value: "web.example.com", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			setEnv(t, with(map[string]string{"CORS_ALLOWED_ORIGINS": tc.value}))
+
+			cfg, err := Load()
+
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), message) {
+					t.Fatalf("Load() error = %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if !slices.Equal(cfg.CORSOrigins, tc.want) {
+				t.Errorf("CORSOrigins = %v, want %v", cfg.CORSOrigins, tc.want)
 			}
 		})
 	}
