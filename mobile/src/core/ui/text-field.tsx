@@ -2,6 +2,7 @@ import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-na
 
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { ltrLayout } from '@/core/i18n/isolate';
 
 type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
   label: string;
@@ -40,7 +41,7 @@ const makeStyles = (tokens: Tokens) =>
     field: { gap: tokens.space.xs },
     label: { ...tokens.type.label, color: tokens.color.ink, textAlign: 'auto' },
     hint: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
-    ltr: { direction: 'ltr' },
+    ltr: ltrLayout,
     input: {
       ...tokens.type.bodyLarge,
       minHeight: tokens.primaryButtonHeight,

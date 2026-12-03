@@ -8,6 +8,7 @@ import { toLanguage, type Language } from '@/core/i18n/language';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { ColorRole, Tokens } from '@/core/theme/tokens';
 import { Icon } from '@/core/ui/icon';
+import { ltrLayout } from '@/core/i18n/isolate';
 import { localDateOf } from '@/features/medications/domain/local-time';
 
 import type { ReadingStatus } from '../domain/evaluate-reading';
@@ -106,7 +107,7 @@ export function ReadingStatusLine({ status, testID }: { status: ReadingStatus; t
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     value: { gap: tokens.space.xs, alignItems: 'flex-start' },
-    ltr: { direction: 'ltr', flexDirection: 'row', alignItems: 'baseline', gap: tokens.space.sm },
+    ltr: { ...ltrLayout, flexDirection: 'row', alignItems: 'baseline', gap: tokens.space.sm },
     numeral: { ...tokens.type.readingNumeral, color: tokens.color.ink },
     compactNumeral: {
       ...tokens.type.heading,

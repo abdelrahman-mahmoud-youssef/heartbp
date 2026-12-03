@@ -11,6 +11,7 @@ import type { Tokens } from '@/core/theme/tokens';
 import { ErrorNotice } from '@/core/ui/error-notice';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
+import { ltrLayout } from '@/core/i18n/isolate';
 
 import { issueLinkCode } from '../data/account-api';
 
@@ -95,7 +96,7 @@ const makeStyles = (tokens: Tokens) =>
     title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
     body: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
     codeBox: {
-      direction: 'ltr',
+      ...ltrLayout,
       alignItems: 'center',
       paddingVertical: tokens.space.lg,
       borderWidth: 2,

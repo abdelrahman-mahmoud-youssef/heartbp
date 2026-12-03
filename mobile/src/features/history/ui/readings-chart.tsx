@@ -5,6 +5,7 @@ import { formatDayMonth, formatWeekdayShort } from '@/core/i18n/format';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { ltrLayout } from '@/core/i18n/isolate';
 
 import { chartScale, fraction } from '../domain/chart-scale';
 import type { Day } from '../domain/daily-averages';
@@ -89,7 +90,7 @@ export function ReadingsChart({
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    chart: { direction: 'ltr', flexDirection: 'row', gap: tokens.space.sm },
+    chart: { ...ltrLayout, flexDirection: 'row', gap: tokens.space.sm },
     axis: { justifyContent: 'space-between', paddingBottom: tokens.space.lg },
     axisLabel: {
       ...tokens.type.label,

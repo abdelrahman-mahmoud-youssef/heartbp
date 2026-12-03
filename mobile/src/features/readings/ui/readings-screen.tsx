@@ -10,6 +10,7 @@ import { PickerField } from '@/core/ui/picker-field';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
+import { ltrLayout } from '@/core/i18n/isolate';
 import { useMeasuringReminder } from '@/features/medications/ui/use-medications';
 
 import { clinicalDefaults } from '../domain/clinical-data';
@@ -194,7 +195,7 @@ const makeStyles = (tokens: Tokens) =>
       borderRadius: tokens.radius.control,
       backgroundColor: tokens.color.surface,
     },
-    ltr: { direction: 'ltr', alignItems: 'flex-start' },
+    ltr: { ...ltrLayout, alignItems: 'flex-start' },
     averageValue: {
       ...tokens.type.heading,
       fontVariant: ['tabular-nums'],

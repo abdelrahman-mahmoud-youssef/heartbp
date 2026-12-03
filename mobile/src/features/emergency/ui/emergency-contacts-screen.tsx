@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
+import { ltrLayout } from '@/core/i18n/isolate';
 
 import { pickFromAddressBook } from '../data/address-book';
 import { validateContact, type ContactDraft, type ContactErrors } from '../domain/contact-input';
@@ -204,7 +205,7 @@ const makeStyles = (tokens: Tokens) =>
     body: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
     name: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
     number: { ...tokens.type.body, color: tokens.color.inkMuted, fontVariant: ['tabular-nums'] },
-    ltr: { direction: 'ltr', alignSelf: 'flex-start' },
+    ltr: { ...ltrLayout, alignSelf: 'flex-start' },
     row: {
       flexDirection: 'row',
       flexWrap: 'wrap',
