@@ -31,6 +31,7 @@ const profile = await mkdtemp(join(tmpdir(), 'heartbp-web-'));
 const context = await chromium.launchPersistentContext(profile, { headless: false });
 const page = context.pages()[0] ?? (await context.newPage());
 await page.goto(webUrl);
+await page.getByTestId('tab-link').click();
 await page.getByTestId('browser-code').fill(code);
 await page.getByTestId('keep-linked').click();
 await page.getByTestId('link-browser').click();

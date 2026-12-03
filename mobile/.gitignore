@@ -43,6 +43,9 @@ example
 /ios
 /android
 
+# Copied from maplibre-gl by scripts/copy-map-worker.mjs
+public/maplibre-gl-worker.mjs
+
 # Playwright
 test-results/
 playwright-report/

@@ -1,6 +1,11 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import { Map as MapLibreMap, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import {
+  Map as MapLibreMap,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type StyleSpecification,
+} from 'maplibre-gl';
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -16,6 +21,8 @@ import { localizedStyle, MAP_STYLE_URL } from '../domain/map-style';
 type MapState = 'loading' | 'ready' | 'unavailable';
 
 const SOURCE = 'hospitals';
+
+setWorkerUrl('/maplibre-gl-worker.mjs');
 
 function featuresOf(shown: readonly Hospital[]): GeoJSON.FeatureCollection {
   return {

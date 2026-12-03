@@ -72,7 +72,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "hospitals": "node scripts/generate-hospitals.mjs",
-    "web:export": "expo export --platform web --clear && node scripts/web-headers.mjs dist",
+    "web:export": "node scripts/copy-map-worker.mjs && expo export --platform web --clear && node scripts/web-headers.mjs dist",
     "web:serve": "serve dist --single --config serve.json --no-clipboard",
     "web:smoke": "playwright test",
     "test": "jest",
