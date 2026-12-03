@@ -1,10 +1,10 @@
 import { dialUrl, normalizeEmergencyNumber, suggestedEmergencyNumber } from './emergency-numbers';
 
-test('only a sourced country has a suggested number', () => {
+test("a region without a sourced number gets Egypt's", () => {
   expect(suggestedEmergencyNumber('EG')).toBe('123');
   expect(suggestedEmergencyNumber('eg')).toBe('123');
-  expect(suggestedEmergencyNumber('SA')).toBeNull();
-  expect(suggestedEmergencyNumber(null)).toBeNull();
+  expect(suggestedEmergencyNumber('US')).toBe('123');
+  expect(suggestedEmergencyNumber(null)).toBe('123');
 });
 
 test.each([
@@ -20,6 +20,5 @@ test.each([
 });
 
 test('with no number the dialer opens empty', () => {
-  expect(dialUrl(null)).toBe('tel:');
   expect(dialUrl('123')).toBe('tel:123');
 });

@@ -43,18 +43,12 @@ export function EmergencyScreen() {
           {t('clinical.emergency.title')}
         </Text>
         <EmergencyCallButton
-          label={
-            number == null
-              ? t('clinical.emergency.callNoNumber')
-              : t('clinical.emergency.call', { number: isolateLtr(number) })
-          }
+          label={t('clinical.emergency.call', { number: isolateLtr(number) })}
           onPress={call}
           testID="call-ambulance"
         />
         <Text style={styles.body}>
-          {number == null
-            ? t('clinical.emergency.noNumber')
-            : t('clinical.emergency.numberHint', { number: isolateLtr(number) })}
+          {t('clinical.emergency.numberHint', { number: isolateLtr(number) })}
         </Text>
         <Pressable
           accessibilityRole="button"

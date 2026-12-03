@@ -40,10 +40,7 @@ export function CrisisScreen() {
     }
   };
 
-  const callLabel =
-    emergency.number == null
-      ? t('clinical.crisis.callNoNumber')
-      : t('clinical.crisis.call', { number: isolateLtr(emergency.number) });
+  const callLabel = t('clinical.crisis.call', { number: isolateLtr(emergency.number) });
 
   return (
     <Screen testID="crisis-screen">

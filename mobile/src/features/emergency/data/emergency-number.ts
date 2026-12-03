@@ -7,9 +7,9 @@ import { normalizeEmergencyNumber, suggestedEmergencyNumber } from '../domain/em
 const KEY = 'heartbp.emergencyNumber';
 
 export type EmergencyNumber = {
-  number: string | null;
+  number: string;
   confirmed: boolean;
-  suggested: string | null;
+  suggested: string;
 };
 
 // Read without the database or the network, so the emergency screen can always show it.

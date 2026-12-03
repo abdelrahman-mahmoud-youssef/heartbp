@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import { readEmergencyNumber, type EmergencyNumber } from '../data/emergency-number';
 import { dialUrl } from '../domain/emergency-numbers';
 
-// The dialer opens with the number filled in, or empty when none is known (heartbp-clinical-safety §9).
+// The dialer opens with the number filled in (heartbp-clinical-safety §9).
 export function useEmergencyCall(beforeCall?: () => void): {
   emergency: EmergencyNumber;
   call: () => void;
