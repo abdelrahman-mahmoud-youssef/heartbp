@@ -67,8 +67,8 @@
     "newAccountHint": "Start a new account on this computer. The account is kept in this browser, so do not clear the browser's data. To use it on your phone later, choose \"Link a computer or another phone\" in Settings.",
     "newAccount": "Start a new account",
     "tab": {
-      "link": "Log in with a code",
-      "new": "New account"
+      "new": "New account",
+      "link": "I have a code"
     }
   },
   "apiErrors": {

@@ -10,6 +10,7 @@ import { Card } from '@/core/ui/card';
 import { CheckboxRow } from '@/core/ui/checkbox-row';
 import { ErrorNotice } from '@/core/ui/error-notice';
 import { Icon } from '@/core/ui/icon';
+import { useLayout } from '@/core/ui/layout';
 import { Logo } from '@/core/ui/logo';
 import type { Interaction } from '@/core/ui/interaction';
 import { PrimaryButton } from '@/core/ui/primary-button';
@@ -26,6 +27,7 @@ export function LinkBrowserScreen() {
   const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
   const { joinAccount, startAccount } = useDevice();
+  const { medium } = useLayout();
   const [code, setCode] = useState('');
   const [tab, setTab] = useState<Tab>('new');
   const [keep, setKeep] = useState(false);
@@ -75,10 +77,12 @@ export function LinkBrowserScreen() {
                 pressed && styles.pressed,
               ]}
             >
-              <Icon
-                name={key === 'link' ? 'log-in-outline' : 'person-add-outline'}
-                color={selected ? tokens.color.ink : tokens.color.inkMuted}
-              />
+              {medium && (
+                <Icon
+                  name={key === 'link' ? 'log-in-outline' : 'person-add-outline'}
+                  color={selected ? tokens.color.ink : tokens.color.inkMuted}
+                />
+              )}
               <Text style={[styles.tabText, selected && styles.tabTextSelected]}>
                 {t(`link.tab.${key}`)}
               </Text>

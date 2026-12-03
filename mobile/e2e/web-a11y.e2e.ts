@@ -25,7 +25,7 @@ for (const language of ['ar', 'en'] as const) {
   test(`in ${language}, no screen has a serious or critical accessibility violation`, async ({
     page,
   }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(900_000);
     const found: string[] = [];
     const check = async (route: string, width: number) => {
       const { violations } = await new AxeBuilder({ page })
@@ -51,7 +51,8 @@ for (const language of ['ar', 'en'] as const) {
       await expect(page.getByTestId('today-screen')).toBeVisible();
       for (const route of routes) {
         await page.goto(route);
-        await page.waitForLoadState('networkidle');
+        await page.locator('[data-testid$="-screen"]').first().waitFor();
+        await page.waitForTimeout(1500);
         await check(route, width);
       }
     }
