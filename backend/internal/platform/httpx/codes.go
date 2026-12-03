@@ -9,6 +9,8 @@ const (
 	CodeMethodNotAllowed      = "method_not_allowed"
 	CodeRateLimited           = "rate_limited"
 	CodeDeviceUnknown         = "device_unknown"
+	CodeLinkCodeInvalid       = "link_code_invalid"
+	CodeCurrentDevice         = "current_device"
 	CodeRefreshInvalid        = "refresh_invalid"
 	CodeInternal              = "internal"
 	CodeDependencyUnavailable = "dependency_unavailable"

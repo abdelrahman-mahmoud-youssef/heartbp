@@ -1,10 +1,48 @@
--- name: UpsertDevicePatient :one
-INSERT INTO patients (id, device_secret_hash) VALUES ($1, $2)
-ON CONFLICT (device_secret_hash) DO UPDATE SET device_secret_hash = EXCLUDED.device_secret_hash
+-- name: InsertPatient :exec
+INSERT INTO patients (id) VALUES ($1);
+
+-- name: UpsertDevice :one
+INSERT INTO devices (id, patient_id, secret_hash, kind, created_at, last_used_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+ON CONFLICT (secret_hash) DO UPDATE SET last_used_at = EXCLUDED.last_used_at
+RETURNING id, patient_id;
+
+-- name: InsertDevice :execrows
+INSERT INTO devices (id, patient_id, secret_hash, kind, created_at, last_used_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+ON CONFLICT (secret_hash) DO NOTHING;
+
+-- name: TouchDeviceBySecret :one
+UPDATE devices SET last_used_at = $3
+WHERE patient_id = $1 AND secret_hash = $2
 RETURNING id;
 
--- name: GetDeviceSecretHash :one
-SELECT device_secret_hash FROM patients WHERE id = $1;
+-- name: TouchDevice :exec
+UPDATE devices SET last_used_at = $2 WHERE id = $1;
+
+-- name: ListDevices :many
+SELECT id, kind, created_at, last_used_at FROM devices WHERE patient_id = $1 ORDER BY created_at, id;
+
+-- name: DeleteDevice :execrows
+DELETE FROM devices WHERE id = $1 AND patient_id = $2;
+
+-- name: DeleteLinkCodesOf :exec
+DELETE FROM link_codes WHERE patient_id = $1 OR expires_at < $2;
+
+-- name: InsertLinkCode :exec
+INSERT INTO link_codes (patient_id, selector_hash, code_hash, expires_at, created_at) VALUES ($1, $2, $3, $4, $5);
+
+-- name: GetLinkCodeForUpdate :one
+SELECT patient_id, code_hash, failed_attempts, expires_at FROM link_codes WHERE selector_hash = $1 FOR UPDATE;
+
+-- name: CountLinkCodeFailure :exec
+UPDATE link_codes SET failed_attempts = failed_attempts + 1 WHERE patient_id = $1;
+
+-- name: DeleteLinkCode :exec
+DELETE FROM link_codes WHERE patient_id = $1;
+
+-- name: DeleteExpiredLinkCodes :execrows
+DELETE FROM link_codes WHERE expires_at < $1;
 
 -- name: LockAuthAttempts :exec
 SELECT pg_advisory_xact_lock(hashtextextended('auth_attempts', 0));
@@ -22,7 +60,7 @@ INSERT INTO auth_attempts (kind, ip_hash, created_at) VALUES ($1, $2, $3);
 DELETE FROM auth_attempts WHERE created_at < $1;
 
 -- name: InsertTokenFamily :exec
-INSERT INTO token_families (id, patient_id) VALUES ($1, $2);
+INSERT INTO token_families (id, patient_id, device_id) VALUES ($1, $2, $3);
 
 -- name: InsertRefreshToken :exec
 INSERT INTO refresh_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $3);
@@ -31,7 +69,7 @@ INSERT INTO refresh_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $
 INSERT INTO access_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $3);
 
 -- name: GetRefreshTokenForUpdate :one
-SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.revoked_at
+SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.device_id, f.revoked_at
 FROM refresh_tokens r
 JOIN token_families f ON f.id = r.family_id
 WHERE r.token_hash = $1
@@ -50,7 +88,7 @@ UPDATE token_families SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL;
 DELETE FROM access_tokens WHERE family_id = $1;
 
 -- name: AuthenticateAccessToken :one
-SELECT f.patient_id, f.id AS family_id
+SELECT f.patient_id, f.id AS family_id, f.device_id
 FROM access_tokens a
 JOIN token_families f ON f.id = a.family_id
 WHERE a.token_hash = $1 AND a.expires_at > $2 AND f.revoked_at IS NULL;

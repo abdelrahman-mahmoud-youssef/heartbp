@@ -53,7 +53,9 @@ first open the phone generates a 256-bit device secret and keeps it in SecureSto
 that needs the server registers it (`POST /v1/auth/device/register`), which creates the patient and
 returns a session; the server stores only a keyed HMAC of the secret. When the refresh token is expired
 or revoked, the phone gets a new session from the secret (`POST /v1/auth/device/session`). The app is
-fully usable offline before it ever registers. "Delete my data" in Account deletes the account and
+fully usable offline before it ever registers. An account can have several devices: a one-time link
+code from Settings adds a browser or another phone (decided 2026-12-03); losing the only phone still
+loses the account, since there is no restore code. "Delete my data" in Settings deletes the account and
 all of the patient's data on the server (only if the device registered), then everything on the device,
 including the secret, so the next use starts a new account.
 

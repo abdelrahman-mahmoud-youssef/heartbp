@@ -17,7 +17,7 @@ import { expectAccessible } from '../../../../test/screen-checks';
 import { AccountScreen } from './account-screen';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
 }));
 jest.mock('@/core/i18n/choose-language', () => ({ chooseLanguage: jest.fn() }));
 
@@ -37,7 +37,10 @@ async function setup(
   const { api, calls } = fakeServer(handle);
   const session = new SessionManager(api, store);
   await session.load();
-  const device: DeviceControl = { resetDevice: jest.fn(async () => undefined) };
+  const device: DeviceControl = {
+    resetDevice: jest.fn(async () => undefined),
+    joinAccount: jest.fn(async () => undefined),
+  };
   const services = {
     apiClient: api,
     session,

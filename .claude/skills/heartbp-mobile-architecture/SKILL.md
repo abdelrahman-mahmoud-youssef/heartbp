@@ -217,6 +217,16 @@ There is no sign-in, no sign-out and no `(auth)` route group (heartbp-convention
   local only and works offline), then `resetDevice` forgets the account, unregisters the background
   task, cancels notifications, deletes report files, the database and its key (the outbox goes with
   it) and the onboarding flag. The next use starts a new account.
+- Linked devices (Settings, decided 2026-12-03):
+  - "Link a computer or another phone" (`/link-device`) issues a code and shows it as two groups of
+    four, counting down from when the response arrived, since the phone's clock may be wrong.
+  - "Linked devices" (`/devices`) lists the account's devices through TanStack Query and removes
+    another one after a confirmation.
+  - "Use my existing account" (`/join-account`) takes a code from another device. When this phone holds
+    data (`core/db/patient-data.ts`) it warns that the data is deleted and cannot be reached again.
+    `core/join-account.ts` links, ends requests in flight (`SessionManager.suspend`), clears
+    notifications and reports, deletes the database, and only then stores the linked account and
+    reopens, so the old outbox can never reach the joined account; the new copy is pulled.
 - Installs from the phone sign-in era (SecureStore key `heartbp.session`) have their local database and
   onboarding flag wiped once on open, then that key is deleted (`core/retire-phone-sign-in.ts`).
 

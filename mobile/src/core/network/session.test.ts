@@ -77,7 +77,7 @@ test('online on the first open, the first request registers the device and then 
   });
 
   expect(paths(calls)).toEqual(['/v1/auth/device/register', '/v1/sync/push']);
-  expect(calls[0].body).toEqual({ device_secret: 'secret-1' });
+  expect(calls[0].body).toEqual({ device_secret: 'secret-1', kind: 'ios' });
   expect(calls[0].auth).toBeNull();
   expect(store.account).toEqual({ secret: 'secret-1', patientId: 'patient-1', tokens: tokens(1) });
 });
@@ -103,7 +103,7 @@ test('offline on the first open, the secret is kept and registration waits for t
     '/v1/auth/device/register',
     '/v1/sync/push',
   ]);
-  expect(calls[1].body).toEqual({ device_secret: 'secret-1' });
+  expect(calls[1].body).toEqual({ device_secret: 'secret-1', kind: 'ios' });
   expect(store.account?.patientId).toBe('patient-1');
 });
 
@@ -140,8 +140,8 @@ test('a register whose response was lost is repeated with the same secret', asyn
 
   const registers = calls.filter((c) => c.path === '/v1/auth/device/register');
   expect(registers.map((c) => c.body)).toEqual([
-    { device_secret: 'secret-1' },
-    { device_secret: 'secret-1' },
+    { device_secret: 'secret-1', kind: 'ios' },
+    { device_secret: 'secret-1', kind: 'ios' },
   ]);
 });
 
@@ -300,7 +300,7 @@ test('after the data is deleted the next request starts a new account with a new
 
   expect(calls[0]).toMatchObject({
     path: '/v1/auth/device/register',
-    body: { device_secret: 'secret-1' },
+    body: { device_secret: 'secret-1', kind: 'ios' },
   });
   expect(store.account).toEqual({
     secret: 'secret-1',
@@ -324,4 +324,54 @@ test('whether the device has an account waits for a register in flight', async (
   release();
 
   expect(await answer).toBe(true);
+});
+
+test('linking makes a new secret and returns the linked account without adopting it', async () => {
+  const { calls, store, session } = manager(
+    ({ path }) =>
+      path === '/v1/auth/link' ? json(200, wire(tokens(7, 'patient-9'))) : json(200, {}),
+    registered(tokens(1)),
+  );
+  await session.load();
+
+  const linked = await session.linkTo('abcd-efgh');
+
+  expect(calls[0]).toMatchObject({
+    path: '/v1/auth/link',
+    auth: null,
+    body: { code: 'abcd-efgh', device_secret: 'secret-1', kind: 'ios' },
+  });
+  expect(linked).toEqual({
+    secret: 'secret-1',
+    patientId: 'patient-9',
+    tokens: tokens(7, 'patient-9'),
+  });
+  expect(store.account?.patientId).toBe('patient-1');
+});
+
+test('after replace, requests use the linked account and a refresh in flight cannot undo it', async () => {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const { calls, store, session } = manager(
+    async ({ path, auth }) => {
+      if (path === '/v1/auth/refresh') {
+        await gate;
+        return json(200, wire(tokens(2)));
+      }
+      return auth === 'Bearer access-7' ? json(200, {}) : json(401, {});
+    },
+    registered(tokens(1)),
+  );
+  const linked = { secret: 'secret-9', patientId: 'patient-9', tokens: tokens(7, 'patient-9') };
+
+  const old = session.request('GET', '/old', ok).catch((e: unknown) => e);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  session.suspend();
+  await session.replace(linked);
+  release();
+
+  expect(await old).toBeInstanceOf(SessionEndedError);
+  await session.request('GET', '/v1/sync/pull', ok);
+  expect(calls.at(-1)).toMatchObject({ path: '/v1/sync/pull', auth: 'Bearer access-7' });
+  expect(store.account).toEqual(linked);
 });

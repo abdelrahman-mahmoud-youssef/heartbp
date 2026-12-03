@@ -121,6 +121,15 @@ type BpTarget struct {
 	ChangeSeq          int64
 }
 
+type Device struct {
+	ID         uuid.UUID
+	PatientID  uuid.UUID
+	SecretHash []byte
+	Kind       *string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
 type DoseEvent struct {
 	ID             uuid.UUID
 	PatientID      uuid.UUID
@@ -147,6 +156,15 @@ type EmergencyContact struct {
 	DeletedAt *time.Time
 	Version   int64
 	ChangeSeq int64
+}
+
+type LinkCode struct {
+	PatientID      uuid.UUID
+	SelectorHash   []byte
+	CodeHash       []byte
+	FailedAttempts int32
+	ExpiresAt      time.Time
+	CreatedAt      time.Time
 }
 
 type Medication struct {
@@ -179,9 +197,8 @@ type MedicationSchedule struct {
 }
 
 type Patient struct {
-	ID               uuid.UUID
-	CreatedAt        time.Time
-	DeviceSecretHash []byte
+	ID        uuid.UUID
+	CreatedAt time.Time
 }
 
 type RefreshToken struct {
@@ -241,4 +258,5 @@ type TokenFamily struct {
 	PatientID uuid.UUID
 	CreatedAt time.Time
 	RevokedAt *time.Time
+	DeviceID  *uuid.UUID
 }

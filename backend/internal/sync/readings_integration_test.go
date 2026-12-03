@@ -181,3 +181,22 @@ func TestDeleteAccountRemovesReadingsTargetsAndAudit(t *testing.T) {
 		}
 	}
 }
+
+func TestANewlyLinkedDeviceSeesTheAccountsData(t *testing.T) {
+	e := newEnv(t, config.DefaultSyncLimits())
+	phone := e.NewPatient(t)
+	readingID := id()
+	expect(t, e.push(phone.AccessToken, reading(readingID, 0, ""))[0], medsync.StatusApplied, 1)
+
+	web := e.LinkDevice(t, phone.AccessToken)
+
+	p := e.pull(web.AccessToken, 0)
+	if len(p.Changes) != 1 || p.Changes[0].Row["id"] != readingID {
+		t.Fatalf("the linked device pulled %+v", p)
+	}
+	webReading := id()
+	expect(t, e.push(web.AccessToken, reading(webReading, 0, ""))[0], medsync.StatusApplied, 1)
+	if p := e.pull(phone.AccessToken, p.NextCursor); len(p.Changes) != 1 || p.Changes[0].Row["id"] != webReading {
+		t.Fatalf("the phone pulled %+v", p)
+	}
+}

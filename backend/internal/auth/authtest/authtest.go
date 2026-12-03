@@ -151,3 +151,33 @@ func (h *Harness) NewPatient(t *testing.T) Session {
 	t.Helper()
 	return h.Register(t, NewDeviceSecret())
 }
+
+func (h *Harness) IssueLinkCode(t *testing.T, accessToken string) string {
+	t.Helper()
+	res := h.Do(t, http.MethodPost, "/v1/link-codes", accessToken, "")
+	if res.Code != http.StatusCreated {
+		t.Fatalf("issue link code = %d %s", res.Code, res.Body)
+	}
+	var out struct {
+		Code string `json:"code"`
+	}
+	res.Decode(t, &out)
+	return out.Code
+}
+
+func (h *Harness) LinkWith(t *testing.T, code, secret string) Response {
+	t.Helper()
+	return h.Do(t, http.MethodPost, "/v1/auth/link", "", `{"code":"`+code+`","device_secret":"`+secret+`","kind":"web"}`)
+}
+
+// A second device of the patient, linked with a fresh code.
+func (h *Harness) LinkDevice(t *testing.T, accessToken string) Session {
+	t.Helper()
+	res := h.LinkWith(t, h.IssueLinkCode(t, accessToken), NewDeviceSecret())
+	if res.Code != http.StatusOK {
+		t.Fatalf("link = %d %s", res.Code, res.Body)
+	}
+	var s Session
+	res.Decode(t, &s)
+	return s
+}

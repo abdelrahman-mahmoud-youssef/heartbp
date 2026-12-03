@@ -111,3 +111,54 @@ func TestDeviceSecretHashIsKeyedAndBoundToTheSecret(t *testing.T) {
 		t.Error("the stored hash contains the secret")
 	}
 }
+
+func TestNewLinkCodeUsesCrockfordBase32(t *testing.T) {
+	seen := map[string]bool{}
+	for range 500 {
+		code := newLinkCode()
+		if len(code) != linkCodeLength || strings.Trim(code, linkCodeAlphabet) != "" {
+			t.Fatalf("code %q is not 8 Crockford characters", code)
+		}
+		seen[code] = true
+	}
+	if len(seen) < 500 {
+		t.Errorf("only %d distinct codes in 500", len(seen))
+	}
+}
+
+func TestNormalizeLinkCode(t *testing.T) {
+	tests := []struct {
+		in, want string
+		ok       bool
+	}{
+		{"ABCD-EFGH", "ABCDEFGH", true},
+		{" abcd efgh ", "ABCDEFGH", true},
+		{"OIL0-1234", "01101234", true},
+		{"ABCDEFGU", "", false},
+		{"ABCDEFG", "", false},
+		{"ABCDEFGHJ", "", false},
+		{"ABCD_EFGH", "", false},
+	}
+	for _, tc := range tests {
+		got, ok := normalizeLinkCode(tc.in)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("normalizeLinkCode(%q) = %q, %v; want %q, %v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestLinkCodeHashesAreKeyedAndSplit(t *testing.T) {
+	other := []byte(strings.Repeat("x", 32))
+	if !bytes.Equal(linkSelectorHash(testKey, "ABCDEFGH"), linkSelectorHash(testKey, "ABCDWXYZ")) {
+		t.Error("codes sharing a first half must share a selector")
+	}
+	for name, pair := range map[string][2][]byte{
+		"selector by key":  {linkSelectorHash(testKey, "ABCDEFGH"), linkSelectorHash(other, "ABCDEFGH")},
+		"code by key":      {linkCodeHash(testKey, "ABCDEFGH"), linkCodeHash(other, "ABCDEFGH")},
+		"code by its tail": {linkCodeHash(testKey, "ABCDEFGH"), linkCodeHash(testKey, "ABCDEFGJ")},
+	} {
+		if bytes.Equal(pair[0], pair[1]) {
+			t.Errorf("%s: hashes are equal", name)
+		}
+	}
+}

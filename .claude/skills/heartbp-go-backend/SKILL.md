@@ -212,17 +212,35 @@ Data architecture). The phone holds an encrypted copy and syncs it through two e
 There is no sign-in. The phone holds a random device secret and the server knows the patient by it
 (heartbp-conventions, Device account).
 
-- `POST /v1/auth/device/register` with `{"device_secret"}` (43 characters of base64url, 32 bytes):
-  creates the patient, or returns the existing one for the same secret, so it is idempotent per secret.
+- `POST /v1/auth/device/register` with `{"device_secret", "kind"?}` (43 characters of base64url, 32
+  bytes; `kind` is `ios`, `android` or `web`, optional because older builds send none): creates the
+  patient and its first device, or returns the existing one for the same secret, so it is idempotent
+  per secret.
   200 with the session shape `{patient_id, access_token, access_expires_at, refresh_token,
   refresh_expires_at}`.
 - `POST /v1/auth/device/session` with `{"patient_id", "device_secret"}`: a fresh token pair. An unknown
   account and a wrong secret both get 401 `device_unknown`; the keyed hashes are compared in constant
   time. The phone calls it only when its refresh token is expired or revoked, which keeps an account
   alive after months away.
-- The server stores only HMAC-SHA256 of the secret under `AUTH_HMAC_KEY`, in
-  `patients.device_secret_hash` (bytea, nullable, UNIQUE). Migration `00014_device_accounts.sql` added it
-  and the `auth_attempts` table, and dropped `otp_challenges` and `patients.phone_e164`.
+- A patient has one or more devices (decided 2026-12-03). The server stores only HMAC-SHA256 of each
+  device's secret under `AUTH_HMAC_KEY`, in `devices (id, patient_id, secret_hash UNIQUE, kind,
+  created_at, last_used_at)`; register, session and refresh update `last_used_at`. Every token family
+  belongs to a device (`token_families.device_id`, `ON DELETE CASCADE`), and the access token carries
+  it, so a device can be told apart from the others. Migration `00016_linked_devices.sql` moved the hash
+  from `patients` (one device row per account that had one) and added `link_codes`.
+- Link codes: `POST /v1/link-codes` (authenticated) returns `{code, expires_at, expires_in_seconds}`,
+  8 characters of Crockford base32, valid 10 minutes; a new code replaces the account's unused one.
+  `POST /v1/auth/link` with `{"code", "device_secret", "kind"?}` (input upper-cased, spaces and hyphens
+  dropped, I and L read as 1, O as 0) adds a device to that account and returns the session shape. The
+  code is stored only as two keyed hashes: its first four characters find the row, the whole code must
+  match. A wrong guess at a found code counts against it and commits on its own; the fifth wrong guess
+  deletes it (`LinkCodeMaxAttempts`). Wrong, expired, used and locked codes all get 401
+  `link_code_invalid`. The code row is locked for the check, so two devices racing on one code link
+  once. Link is limited per IP like register (`AUTH_LINK_IP_MAX_REQUESTS`).
+- `GET /v1/devices` lists the account's devices with `current` for the caller. `DELETE /v1/devices/{id}`
+  removes another device, and the cascade ends its tokens at once; a device removing itself gets 409
+  `current_device`, another patient's device 404. A removed phone keeps its local copy and shows the
+  unreachable-account error. Deleting the account removes every device and link code.
 - Rate limits: per client IP (an IPv6 client counts by its /64; client address in the reference), kept
   in `auth_attempts (kind, ip_hash, created_at)` so they survive restarts. Register and session are
   counted separately, 200 an hour each by default (`AUTH_REGISTER_IP_MAX_REQUESTS`,
@@ -240,13 +258,15 @@ There is no sign-in. The phone holds a random device secret and the server knows
   successor has itself been rotated. Outside the window, reuse still revokes the family.
 - Retention: the daily River periodic job `auth.purge_sign_in_records` (`RunOnStart`, because River
   keeps the schedule in memory and restarts it with each deploy) deletes `auth_attempts` older than the
-  IP window and clears successor seeds once the grace window has passed. It is the only River job.
+  IP window, expired link codes, and successor seeds once the grace window has passed. It is the only
+  River job.
 - `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `DELETE /v1/me`, which deletes the patient; the
   delete cascades to the tokens and all patient data. In-app account deletion is required.
 - Access tokens live 15 minutes, refresh tokens 30 days. `config.AuthLimits` holds `IPWindow`,
-  `RegisterIPMaxRequests`, `SessionIPMaxRequests`, `AccessTokenLifetime`, `RefreshTokenLifetime` and
-  `RefreshReuseGrace`, with defaults.
-- Logs never contain device secrets or tokens. Only IDs.
+  `RegisterIPMaxRequests`, `SessionIPMaxRequests`, `LinkIPMaxRequests`, `LinkCodeLifetime`,
+  `LinkCodeMaxAttempts`, `AccessTokenLifetime`, `RefreshTokenLifetime` and `RefreshReuseGrace`, with
+  defaults.
+- Logs never contain device secrets, link codes or tokens. Only IDs.
 
 ## Design patterns in this service
 

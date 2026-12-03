@@ -48,7 +48,7 @@ func TestRegisterCreatesAnAccountForTheDevice(t *testing.T) {
 	}
 
 	var stored []byte
-	if err := h.Pool.QueryRow(t.Context(), `SELECT device_secret_hash FROM patients WHERE id = $1::uuid`, first.PatientID).Scan(&stored); err != nil {
+	if err := h.Pool.QueryRow(t.Context(), `SELECT secret_hash FROM devices WHERE patient_id = $1::uuid`, first.PatientID).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	if len(stored) != 32 || strings.Contains(string(stored), secret) {

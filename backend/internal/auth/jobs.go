@@ -34,11 +34,15 @@ func (w *PurgeWorker) Work(ctx context.Context, _ *river.Job[PurgeSignInRecordsA
 	if err != nil {
 		return fmt.Errorf("delete old attempts: %w", err)
 	}
+	codes, err := w.q.DeleteExpiredLinkCodes(ctx, w.now())
+	if err != nil {
+		return fmt.Errorf("delete expired link codes: %w", err)
+	}
 	seeds, err := w.q.ClearSuccessorSeeds(ctx, new(w.now().Add(-w.limits.RefreshReuseGrace)))
 	if err != nil {
 		return fmt.Errorf("clear successor seeds: %w", err)
 	}
-	w.logger.InfoContext(ctx, "purged sign-in records", "attempts", attempts, "seeds", seeds)
+	w.logger.InfoContext(ctx, "purged sign-in records", "attempts", attempts, "link_codes", codes, "seeds", seeds)
 	return nil
 }
 

@@ -26,6 +26,9 @@ type AuthLimits struct {
 	IPWindow              time.Duration
 	RegisterIPMaxRequests int
 	SessionIPMaxRequests  int
+	LinkIPMaxRequests     int
+	LinkCodeLifetime      time.Duration
+	LinkCodeMaxAttempts   int
 	AccessTokenLifetime   time.Duration
 	RefreshTokenLifetime  time.Duration
 	RefreshReuseGrace     time.Duration
@@ -37,6 +40,9 @@ func DefaultAuthLimits() AuthLimits {
 		IPWindow:              time.Hour,
 		RegisterIPMaxRequests: 200,
 		SessionIPMaxRequests:  200,
+		LinkIPMaxRequests:     200,
+		LinkCodeLifetime:      10 * time.Minute,
+		LinkCodeMaxAttempts:   5,
 		AccessTokenLifetime:   15 * time.Minute,
 		RefreshTokenLifetime:  30 * 24 * time.Hour,
 		RefreshReuseGrace:     60 * time.Second,
@@ -94,6 +100,7 @@ func Load() (Config, error) {
 	for name, dst := range map[string]*int{
 		"AUTH_REGISTER_IP_MAX_REQUESTS": &cfg.Auth.RegisterIPMaxRequests,
 		"AUTH_SESSION_IP_MAX_REQUESTS":  &cfg.Auth.SessionIPMaxRequests,
+		"AUTH_LINK_IP_MAX_REQUESTS":     &cfg.Auth.LinkIPMaxRequests,
 	} {
 		if raw, ok := os.LookupEnv(name); ok {
 			if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > maxIPRequests {

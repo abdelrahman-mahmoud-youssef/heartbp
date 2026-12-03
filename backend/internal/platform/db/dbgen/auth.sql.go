@@ -13,7 +13,7 @@ import (
 )
 
 const authenticateAccessToken = `-- name: AuthenticateAccessToken :one
-SELECT f.patient_id, f.id AS family_id
+SELECT f.patient_id, f.id AS family_id, f.device_id
 FROM access_tokens a
 JOIN token_families f ON f.id = a.family_id
 WHERE a.token_hash = $1 AND a.expires_at > $2 AND f.revoked_at IS NULL
@@ -27,12 +27,13 @@ type AuthenticateAccessTokenParams struct {
 type AuthenticateAccessTokenRow struct {
 	PatientID uuid.UUID
 	FamilyID  uuid.UUID
+	DeviceID  *uuid.UUID
 }
 
 func (q *Queries) AuthenticateAccessToken(ctx context.Context, arg AuthenticateAccessTokenParams) (AuthenticateAccessTokenRow, error) {
 	row := q.db.QueryRow(ctx, authenticateAccessToken, arg.TokenHash, arg.ExpiresAt)
 	var i AuthenticateAccessTokenRow
-	err := row.Scan(&i.PatientID, &i.FamilyID)
+	err := row.Scan(&i.PatientID, &i.FamilyID, &i.DeviceID)
 	return i, err
 }
 
@@ -65,6 +66,15 @@ func (q *Queries) CountAuthAttemptsSince(ctx context.Context, arg CountAuthAttem
 	return count, err
 }
 
+const countLinkCodeFailure = `-- name: CountLinkCodeFailure :exec
+UPDATE link_codes SET failed_attempts = failed_attempts + 1 WHERE patient_id = $1
+`
+
+func (q *Queries) CountLinkCodeFailure(ctx context.Context, patientID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, countLinkCodeFailure, patientID)
+	return err
+}
+
 const deleteAuthAttemptsBefore = `-- name: DeleteAuthAttemptsBefore :execrows
 DELETE FROM auth_attempts WHERE created_at < $1
 `
@@ -77,12 +87,64 @@ func (q *Queries) DeleteAuthAttemptsBefore(ctx context.Context, createdAt time.T
 	return result.RowsAffected(), nil
 }
 
+const deleteDevice = `-- name: DeleteDevice :execrows
+DELETE FROM devices WHERE id = $1 AND patient_id = $2
+`
+
+type DeleteDeviceParams struct {
+	ID        uuid.UUID
+	PatientID uuid.UUID
+}
+
+func (q *Queries) DeleteDevice(ctx context.Context, arg DeleteDeviceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDevice, arg.ID, arg.PatientID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteExpiredLinkCodes = `-- name: DeleteExpiredLinkCodes :execrows
+DELETE FROM link_codes WHERE expires_at < $1
+`
+
+func (q *Queries) DeleteExpiredLinkCodes(ctx context.Context, expiresAt time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredLinkCodes, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteFamilyAccessTokens = `-- name: DeleteFamilyAccessTokens :exec
 DELETE FROM access_tokens WHERE family_id = $1
 `
 
 func (q *Queries) DeleteFamilyAccessTokens(ctx context.Context, familyID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteFamilyAccessTokens, familyID)
+	return err
+}
+
+const deleteLinkCode = `-- name: DeleteLinkCode :exec
+DELETE FROM link_codes WHERE patient_id = $1
+`
+
+func (q *Queries) DeleteLinkCode(ctx context.Context, patientID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteLinkCode, patientID)
+	return err
+}
+
+const deleteLinkCodesOf = `-- name: DeleteLinkCodesOf :exec
+DELETE FROM link_codes WHERE patient_id = $1 OR expires_at < $2
+`
+
+type DeleteLinkCodesOfParams struct {
+	PatientID uuid.UUID
+	ExpiresAt time.Time
+}
+
+func (q *Queries) DeleteLinkCodesOf(ctx context.Context, arg DeleteLinkCodesOfParams) error {
+	_, err := q.db.Exec(ctx, deleteLinkCodesOf, arg.PatientID, arg.ExpiresAt)
 	return err
 }
 
@@ -106,19 +168,31 @@ func (q *Queries) GetAccessTokenExpiry(ctx context.Context, tokenHash []byte) (t
 	return expires_at, err
 }
 
-const getDeviceSecretHash = `-- name: GetDeviceSecretHash :one
-SELECT device_secret_hash FROM patients WHERE id = $1
+const getLinkCodeForUpdate = `-- name: GetLinkCodeForUpdate :one
+SELECT patient_id, code_hash, failed_attempts, expires_at FROM link_codes WHERE selector_hash = $1 FOR UPDATE
 `
 
-func (q *Queries) GetDeviceSecretHash(ctx context.Context, id uuid.UUID) ([]byte, error) {
-	row := q.db.QueryRow(ctx, getDeviceSecretHash, id)
-	var device_secret_hash []byte
-	err := row.Scan(&device_secret_hash)
-	return device_secret_hash, err
+type GetLinkCodeForUpdateRow struct {
+	PatientID      uuid.UUID
+	CodeHash       []byte
+	FailedAttempts int32
+	ExpiresAt      time.Time
+}
+
+func (q *Queries) GetLinkCodeForUpdate(ctx context.Context, selectorHash []byte) (GetLinkCodeForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getLinkCodeForUpdate, selectorHash)
+	var i GetLinkCodeForUpdateRow
+	err := row.Scan(
+		&i.PatientID,
+		&i.CodeHash,
+		&i.FailedAttempts,
+		&i.ExpiresAt,
+	)
+	return i, err
 }
 
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
-SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.revoked_at
+SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.device_id, f.revoked_at
 FROM refresh_tokens r
 JOIN token_families f ON f.id = r.family_id
 WHERE r.token_hash = $1
@@ -131,6 +205,7 @@ type GetRefreshTokenForUpdateRow struct {
 	UsedAt        *time.Time
 	SuccessorSeed []byte
 	PatientID     uuid.UUID
+	DeviceID      *uuid.UUID
 	RevokedAt     *time.Time
 }
 
@@ -143,6 +218,7 @@ func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte
 		&i.UsedAt,
 		&i.SuccessorSeed,
 		&i.PatientID,
+		&i.DeviceID,
 		&i.RevokedAt,
 	)
 	return i, err
@@ -194,6 +270,66 @@ func (q *Queries) InsertAuthAttempt(ctx context.Context, arg InsertAuthAttemptPa
 	return err
 }
 
+const insertDevice = `-- name: InsertDevice :execrows
+INSERT INTO devices (id, patient_id, secret_hash, kind, created_at, last_used_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+ON CONFLICT (secret_hash) DO NOTHING
+`
+
+type InsertDeviceParams struct {
+	ID         uuid.UUID
+	PatientID  uuid.UUID
+	SecretHash []byte
+	Kind       *string
+	CreatedAt  time.Time
+}
+
+func (q *Queries) InsertDevice(ctx context.Context, arg InsertDeviceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertDevice,
+		arg.ID,
+		arg.PatientID,
+		arg.SecretHash,
+		arg.Kind,
+		arg.CreatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const insertLinkCode = `-- name: InsertLinkCode :exec
+INSERT INTO link_codes (patient_id, selector_hash, code_hash, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertLinkCodeParams struct {
+	PatientID    uuid.UUID
+	SelectorHash []byte
+	CodeHash     []byte
+	ExpiresAt    time.Time
+	CreatedAt    time.Time
+}
+
+func (q *Queries) InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error {
+	_, err := q.db.Exec(ctx, insertLinkCode,
+		arg.PatientID,
+		arg.SelectorHash,
+		arg.CodeHash,
+		arg.ExpiresAt,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const insertPatient = `-- name: InsertPatient :exec
+INSERT INTO patients (id) VALUES ($1)
+`
+
+func (q *Queries) InsertPatient(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, insertPatient, id)
+	return err
+}
+
 const insertRefreshToken = `-- name: InsertRefreshToken :exec
 INSERT INTO refresh_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $3)
 `
@@ -210,17 +346,54 @@ func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshToken
 }
 
 const insertTokenFamily = `-- name: InsertTokenFamily :exec
-INSERT INTO token_families (id, patient_id) VALUES ($1, $2)
+INSERT INTO token_families (id, patient_id, device_id) VALUES ($1, $2, $3)
 `
 
 type InsertTokenFamilyParams struct {
 	ID        uuid.UUID
 	PatientID uuid.UUID
+	DeviceID  *uuid.UUID
 }
 
 func (q *Queries) InsertTokenFamily(ctx context.Context, arg InsertTokenFamilyParams) error {
-	_, err := q.db.Exec(ctx, insertTokenFamily, arg.ID, arg.PatientID)
+	_, err := q.db.Exec(ctx, insertTokenFamily, arg.ID, arg.PatientID, arg.DeviceID)
 	return err
+}
+
+const listDevices = `-- name: ListDevices :many
+SELECT id, kind, created_at, last_used_at FROM devices WHERE patient_id = $1 ORDER BY created_at, id
+`
+
+type ListDevicesRow struct {
+	ID         uuid.UUID
+	Kind       *string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
+func (q *Queries) ListDevices(ctx context.Context, patientID uuid.UUID) ([]ListDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listDevices, patientID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDevicesRow{}
+	for rows.Next() {
+		var i ListDevicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockAuthAttempts = `-- name: LockAuthAttempts :exec
@@ -270,20 +443,68 @@ func (q *Queries) SetAuthAttemptLockTimeout(ctx context.Context) error {
 	return err
 }
 
-const upsertDevicePatient = `-- name: UpsertDevicePatient :one
-INSERT INTO patients (id, device_secret_hash) VALUES ($1, $2)
-ON CONFLICT (device_secret_hash) DO UPDATE SET device_secret_hash = EXCLUDED.device_secret_hash
+const touchDevice = `-- name: TouchDevice :exec
+UPDATE devices SET last_used_at = $2 WHERE id = $1
+`
+
+type TouchDeviceParams struct {
+	ID         uuid.UUID
+	LastUsedAt time.Time
+}
+
+func (q *Queries) TouchDevice(ctx context.Context, arg TouchDeviceParams) error {
+	_, err := q.db.Exec(ctx, touchDevice, arg.ID, arg.LastUsedAt)
+	return err
+}
+
+const touchDeviceBySecret = `-- name: TouchDeviceBySecret :one
+UPDATE devices SET last_used_at = $3
+WHERE patient_id = $1 AND secret_hash = $2
 RETURNING id
 `
 
-type UpsertDevicePatientParams struct {
-	ID               uuid.UUID
-	DeviceSecretHash []byte
+type TouchDeviceBySecretParams struct {
+	PatientID  uuid.UUID
+	SecretHash []byte
+	LastUsedAt time.Time
 }
 
-func (q *Queries) UpsertDevicePatient(ctx context.Context, arg UpsertDevicePatientParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, upsertDevicePatient, arg.ID, arg.DeviceSecretHash)
+func (q *Queries) TouchDeviceBySecret(ctx context.Context, arg TouchDeviceBySecretParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, touchDeviceBySecret, arg.PatientID, arg.SecretHash, arg.LastUsedAt)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const upsertDevice = `-- name: UpsertDevice :one
+INSERT INTO devices (id, patient_id, secret_hash, kind, created_at, last_used_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+ON CONFLICT (secret_hash) DO UPDATE SET last_used_at = EXCLUDED.last_used_at
+RETURNING id, patient_id
+`
+
+type UpsertDeviceParams struct {
+	ID         uuid.UUID
+	PatientID  uuid.UUID
+	SecretHash []byte
+	Kind       *string
+	CreatedAt  time.Time
+}
+
+type UpsertDeviceRow struct {
+	ID        uuid.UUID
+	PatientID uuid.UUID
+}
+
+func (q *Queries) UpsertDevice(ctx context.Context, arg UpsertDeviceParams) (UpsertDeviceRow, error) {
+	row := q.db.QueryRow(ctx, upsertDevice,
+		arg.ID,
+		arg.PatientID,
+		arg.SecretHash,
+		arg.Kind,
+		arg.CreatedAt,
+	)
+	var i UpsertDeviceRow
+	err := row.Scan(&i.ID, &i.PatientID)
+	return i, err
 }

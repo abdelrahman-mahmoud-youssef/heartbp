@@ -31,14 +31,20 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.Handle("POST /v1/auth/refresh", httpx.Handle(h.logger, h.refresh))
 	mux.Handle("POST /v1/auth/logout", h.Require(httpx.Handle(h.logger, h.logout)))
 	mux.Handle("DELETE /v1/me", h.Require(httpx.Handle(h.logger, h.deleteAccount)))
+	mux.Handle("POST /v1/auth/link", httpx.Handle(h.logger, h.link))
+	mux.Handle("POST /v1/link-codes", h.Require(httpx.Handle(h.logger, h.issueLinkCode)))
+	mux.Handle("GET /v1/devices", h.Require(httpx.Handle(h.logger, h.listDevices)))
+	mux.Handle("DELETE /v1/devices/{id}", h.Require(httpx.Handle(h.logger, h.removeDevice)))
 }
 
-type registerRequest struct {
+var deviceKinds = map[string]bool{"ios": true, "android": true, "web": true}
+
+type deviceSecret struct {
 	DeviceSecret string `json:"device_secret"`
 	secret       []byte
 }
 
-func (r *registerRequest) Validate() error {
+func (r *deviceSecret) Validate() error {
 	secret, err := base64.RawURLEncoding.DecodeString(r.DeviceSecret)
 	if err != nil || len(secret) != deviceSecretBytes {
 		return httpx.ValidationError(map[string]string{"device_secret": "invalid"})
@@ -47,16 +53,110 @@ func (r *registerRequest) Validate() error {
 	return nil
 }
 
+// Builds before linked devices send no kind.
+type newDevice struct {
+	deviceSecret `json:",inline"`
+	Kind         *string `json:"kind,omitempty"`
+}
+
+func (r *newDevice) Validate() error {
+	if r.Kind != nil && !deviceKinds[*r.Kind] {
+		return httpx.ValidationError(map[string]string{"kind": "invalid"})
+	}
+	return r.deviceSecret.Validate()
+}
+
+type linkRequest struct {
+	Code      string `json:"code"`
+	newDevice `json:",inline"`
+	code      string
+}
+
+func (r *linkRequest) Validate() error {
+	code, ok := normalizeLinkCode(r.Code)
+	if !ok {
+		return httpx.ValidationError(map[string]string{"code": "invalid"})
+	}
+	r.code = code
+	return r.newDevice.Validate()
+}
+
+type linkCodeResponse struct {
+	Code             string    `json:"code"`
+	ExpiresAt        time.Time `json:"expires_at"`
+	ExpiresInSeconds int       `json:"expires_in_seconds"`
+}
+
+type deviceResponse struct {
+	ID         uuid.UUID `json:"id"`
+	Kind       *string   `json:"kind"`
+	CreatedAt  time.Time `json:"created_at"`
+	LastUsedAt time.Time `json:"last_used_at"`
+	Current    bool      `json:"current"`
+}
+
+type devicesResponse struct {
+	Devices []deviceResponse `json:"devices"`
+}
+
+func (h *Handler) link(w http.ResponseWriter, r *http.Request) error {
+	in, err := httpx.Decode[linkRequest](r)
+	if err != nil {
+		return err
+	}
+	session, err := h.service.Link(r.Context(), in.code, in.secret, in.Kind, h.clientIP(r))
+	if err != nil {
+		return mapError(w, err)
+	}
+	return httpx.JSON(w, http.StatusOK, toSessionResponse(session))
+}
+
+func (h *Handler) issueLinkCode(w http.ResponseWriter, r *http.Request) error {
+	code, err := h.service.IssueLinkCode(r.Context(), principalFrom(r.Context()))
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusCreated, linkCodeResponse{
+		Code:             code.Code,
+		ExpiresAt:        code.ExpiresAt.UTC(),
+		ExpiresInSeconds: seconds(h.service.limits.LinkCodeLifetime),
+	})
+}
+
+func (h *Handler) listDevices(w http.ResponseWriter, r *http.Request) error {
+	devices, err := h.service.ListDevices(r.Context(), principalFrom(r.Context()))
+	if err != nil {
+		return err
+	}
+	out := devicesResponse{Devices: make([]deviceResponse, len(devices))}
+	for i, d := range devices {
+		out.Devices[i] = deviceResponse{ID: d.ID, Kind: d.Kind, CreatedAt: d.CreatedAt.UTC(), LastUsedAt: d.LastUsedAt.UTC(), Current: d.Current}
+	}
+	return httpx.JSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) removeDevice(w http.ResponseWriter, r *http.Request) error {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		return &httpx.Error{Status: http.StatusNotFound, Code: httpx.CodeNotFound, Message: "no such device"}
+	}
+	if err := h.service.RemoveDevice(r.Context(), principalFrom(r.Context()), id); err != nil {
+		return mapError(w, err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
 type sessionRequest struct {
-	PatientID       uuid.UUID `json:"patient_id"`
-	registerRequest `json:",inline"`
+	PatientID    uuid.UUID `json:"patient_id"`
+	deviceSecret `json:",inline"`
 }
 
 func (r *sessionRequest) Validate() error {
 	if r.PatientID == (uuid.UUID{}) {
 		return httpx.ValidationError(map[string]string{"patient_id": "invalid"})
 	}
-	return r.registerRequest.Validate()
+	return r.deviceSecret.Validate()
 }
 
 type refreshRequest struct {
@@ -79,11 +179,11 @@ type sessionResponse struct {
 }
 
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) error {
-	in, err := httpx.Decode[registerRequest](r)
+	in, err := httpx.Decode[newDevice](r)
 	if err != nil {
 		return err
 	}
-	session, err := h.service.Register(r.Context(), in.secret, h.clientIP(r))
+	session, err := h.service.Register(r.Context(), in.secret, in.Kind, h.clientIP(r))
 	if err != nil {
 		return mapError(w, err)
 	}
@@ -148,6 +248,12 @@ func mapError(w http.ResponseWriter, err error) error {
 		return &httpx.Error{Status: http.StatusTooManyRequests, Code: httpx.CodeRateLimited, Message: "too many requests"}
 	case errors.Is(err, ErrDeviceUnknown):
 		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeDeviceUnknown, Message: "no account matches this device"}
+	case errors.Is(err, ErrLinkCodeInvalid):
+		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeLinkCodeInvalid, Message: "the code is wrong, expired or already used"}
+	case errors.Is(err, ErrCurrentDevice):
+		return &httpx.Error{Status: http.StatusConflict, Code: httpx.CodeCurrentDevice, Message: "a device cannot remove itself"}
+	case errors.Is(err, ErrDeviceNotFound):
+		return &httpx.Error{Status: http.StatusNotFound, Code: httpx.CodeNotFound, Message: "no such device"}
 	case errors.Is(err, ErrRefreshInvalid):
 		return &httpx.Error{Status: http.StatusUnauthorized, Code: httpx.CodeRefreshInvalid, Message: "start a new session with the device secret"}
 	}

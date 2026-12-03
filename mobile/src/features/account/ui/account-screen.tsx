@@ -74,6 +74,21 @@ export function AccountScreen() {
         onPress={() => router.push('/emergency-number')}
         testID="open-emergency-number"
       />
+      <SecondaryButton
+        label={t('link.open')}
+        onPress={() => router.push('/link-device')}
+        testID="open-link-device"
+      />
+      <SecondaryButton
+        label={t('link.devicesOpen')}
+        onPress={() => router.push('/devices')}
+        testID="open-devices"
+      />
+      <SecondaryButton
+        label={t('link.joinOpen')}
+        onPress={() => router.push('/join-account')}
+        testID="open-join-account"
+      />
       <LanguageSwitch />
       <SecondaryButton
         label={t('account.deleteData')}

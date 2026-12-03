@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"crypto/hmac"
 	"errors"
 	"fmt"
 	"time"
@@ -22,9 +21,12 @@ const (
 )
 
 var (
-	ErrDeviceUnknown  = errors.New("device unknown")
-	ErrRefreshInvalid = errors.New("refresh token invalid")
-	ErrUnauthorized   = errors.New("access token invalid")
+	ErrDeviceUnknown   = errors.New("device unknown")
+	ErrLinkCodeInvalid = errors.New("link code invalid")
+	ErrCurrentDevice   = errors.New("the requesting device")
+	ErrDeviceNotFound  = errors.New("device not found")
+	ErrRefreshInvalid  = errors.New("refresh token invalid")
+	ErrUnauthorized    = errors.New("access token invalid")
 )
 
 type RateLimitedError struct{ RetryAfter time.Duration }
@@ -42,6 +44,7 @@ type Session struct {
 type Principal struct {
 	PatientID uuid.UUID
 	FamilyID  uuid.UUID
+	DeviceID  *uuid.UUID
 }
 
 type Service struct {
@@ -61,19 +64,34 @@ type attemptKind string
 const (
 	attemptRegister attemptKind = "register"
 	attemptSession  attemptKind = "session"
+	attemptLink     attemptKind = "link"
 )
 
+type device struct {
+	patientID uuid.UUID
+	id        uuid.UUID
+}
+
 // Register is idempotent per secret: a phone that lost the response gets its account back by asking again.
-func (s *Service) Register(ctx context.Context, secret []byte, ip string) (Session, error) {
+func (s *Service) Register(ctx context.Context, secret []byte, kind *string, ip string) (Session, error) {
 	if err := s.admit(ctx, attemptRegister, s.limits.RegisterIPMaxRequests, ip); err != nil {
 		return Session{}, err
 	}
-	return s.signIn(ctx, func(q *dbgen.Queries) (uuid.UUID, error) {
-		id, err := q.UpsertDevicePatient(ctx, dbgen.UpsertDevicePatientParams{ID: uuid.NewV7(), DeviceSecretHash: deviceSecretHash(s.key, secret)})
-		if err != nil {
-			return uuid.UUID{}, fmt.Errorf("upsert patient: %w", err)
+	return s.signIn(ctx, func(q *dbgen.Queries, now time.Time) (device, error) {
+		patientID := uuid.NewV7()
+		if err := q.InsertPatient(ctx, patientID); err != nil {
+			return device{}, fmt.Errorf("insert patient: %w", err)
 		}
-		return id, nil
+		row, err := q.UpsertDevice(ctx, dbgen.UpsertDeviceParams{ID: uuid.NewV7(), PatientID: patientID, SecretHash: deviceSecretHash(s.key, secret), Kind: kind, CreatedAt: now})
+		if err != nil {
+			return device{}, fmt.Errorf("upsert device: %w", err)
+		}
+		if row.PatientID != patientID {
+			if err := q.DeletePatient(ctx, patientID); err != nil {
+				return device{}, fmt.Errorf("drop unused patient: %w", err)
+			}
+		}
+		return device{patientID: row.PatientID, id: row.ID}, nil
 	})
 }
 
@@ -82,38 +100,39 @@ func (s *Service) StartSession(ctx context.Context, patientID uuid.UUID, secret 
 	if err := s.admit(ctx, attemptSession, s.limits.SessionIPMaxRequests, ip); err != nil {
 		return Session{}, err
 	}
-	return s.signIn(ctx, func(q *dbgen.Queries) (uuid.UUID, error) {
-		stored, err := q.GetDeviceSecretHash(ctx, patientID)
+	return s.signIn(ctx, func(q *dbgen.Queries, now time.Time) (device, error) {
+		id, err := q.TouchDeviceBySecret(ctx, dbgen.TouchDeviceBySecretParams{PatientID: patientID, SecretHash: deviceSecretHash(s.key, secret), LastUsedAt: now})
 		if errors.Is(err, pgx.ErrNoRows) {
-			return uuid.UUID{}, ErrDeviceUnknown
+			return device{}, ErrDeviceUnknown
 		}
 		if err != nil {
-			return uuid.UUID{}, fmt.Errorf("load device secret: %w", err)
+			return device{}, fmt.Errorf("load device: %w", err)
 		}
-		if !hmac.Equal(stored, deviceSecretHash(s.key, secret)) {
-			return uuid.UUID{}, ErrDeviceUnknown
-		}
-		return patientID, nil
+		return device{patientID: patientID, id: id}, nil
 	})
 }
 
-func (s *Service) signIn(ctx context.Context, patient func(*dbgen.Queries) (uuid.UUID, error)) (Session, error) {
+func (s *Service) signIn(ctx context.Context, find func(*dbgen.Queries, time.Time) (device, error)) (Session, error) {
 	now := s.now().UTC().Truncate(time.Microsecond)
 	var session Session
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		patientID, err := patient(q)
+		d, err := find(q, now)
 		if err != nil {
 			return err
 		}
-		familyID := uuid.NewV7()
-		if err := q.InsertTokenFamily(ctx, dbgen.InsertTokenFamilyParams{ID: familyID, PatientID: patientID}); err != nil {
-			return fmt.Errorf("insert token family: %w", err)
-		}
-		session, err = s.issue(ctx, q, patientID, familyID, now)
+		session, err = s.startFamily(ctx, q, d, now)
 		return err
 	})
 	return session, err
+}
+
+func (s *Service) startFamily(ctx context.Context, q *dbgen.Queries, d device, now time.Time) (Session, error) {
+	familyID := uuid.NewV7()
+	if err := q.InsertTokenFamily(ctx, dbgen.InsertTokenFamilyParams{ID: familyID, PatientID: d.patientID, DeviceID: &d.id}); err != nil {
+		return Session{}, fmt.Errorf("insert token family: %w", err)
+	}
+	return s.issue(ctx, q, d.patientID, familyID, now)
 }
 
 // The attempt commits on its own, so a wrong secret still counts against the limit.
@@ -180,6 +199,11 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, er
 		}
 		return Session{}, ErrRefreshInvalid
 	case refreshRotate:
+	}
+	if row.DeviceID != nil {
+		if err := q.TouchDevice(ctx, dbgen.TouchDeviceParams{ID: *row.DeviceID, LastUsedAt: now}); err != nil {
+			return Session{}, fmt.Errorf("touch device: %w", err)
+		}
 	}
 	seed := newSeed()
 	if err := q.MarkRefreshTokenUsed(ctx, dbgen.MarkRefreshTokenUsedParams{TokenHash: hash, UsedAt: &now, SuccessorSeed: seed}); err != nil {
@@ -252,7 +276,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (Princip
 	if err != nil {
 		return Principal{}, fmt.Errorf("authenticate: %w", err)
 	}
-	return Principal{PatientID: row.PatientID, FamilyID: row.FamilyID}, nil
+	return Principal{PatientID: row.PatientID, FamilyID: row.FamilyID, DeviceID: row.DeviceID}, nil
 }
 
 func (s *Service) issue(ctx context.Context, q *dbgen.Queries, patientID, familyID uuid.UUID, now time.Time) (Session, error) {

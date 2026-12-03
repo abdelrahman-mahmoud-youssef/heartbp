@@ -4,6 +4,8 @@ import { SessionEndedError } from './session';
 const byCode = {
   rate_limited: 'apiErrors.rateLimited',
   device_unknown: 'apiErrors.accountUnreachable',
+  link_code_invalid: 'apiErrors.linkCodeInvalid',
+  current_device: 'apiErrors.currentDevice',
   refresh_invalid: 'apiErrors.sessionEnded',
   unauthorized: 'apiErrors.sessionEnded',
   validation_failed: 'apiErrors.validationFailed',

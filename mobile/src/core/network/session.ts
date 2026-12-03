@@ -1,5 +1,6 @@
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 import { ApiClient, ApiFailure, ApiFormatError } from './api-client';
 
@@ -55,12 +56,18 @@ export function decodeSession(path: string) {
   };
 }
 
+export type DeviceKind = 'ios' | 'android' | 'web';
+
+export const deviceKind = (): DeviceKind =>
+  Platform.OS === 'ios' || Platform.OS === 'web' ? Platform.OS : 'android';
+
 export function createDeviceSecret(): string {
   const binary = String.fromCharCode(...getRandomBytes(32));
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 const REGISTER_PATH = '/v1/auth/device/register';
+const LINK_PATH = '/v1/auth/link';
 const SESSION_PATH = '/v1/auth/device/session';
 const REFRESH_PATH = '/v1/auth/refresh';
 
@@ -87,11 +94,31 @@ export class SessionManager {
     return (await this.current()).patientId != null;
   }
 
-  async forget(): Promise<void> {
+  // Nothing is adopted here: the caller wipes the old copy first, then calls replace().
+  async linkTo(code: string): Promise<DeviceAccount> {
+    const secret = this.newSecret();
+    const tokens = await this.api.request('POST', LINK_PATH, decodeSession(LINK_PATH), {
+      body: { code, device_secret: secret, kind: deviceKind() },
+    });
+    return { secret, patientId: tokens.patientId, tokens };
+  }
+
+  // Requests in flight for the old account end here; the stored account stays until replace().
+  suspend(): void {
     this.generation += 1;
     this.account = null;
     this.loading = undefined;
     this.pending = undefined;
+  }
+
+  async replace(account: DeviceAccount): Promise<void> {
+    this.suspend();
+    this.account = account;
+    await this.write(account);
+  }
+
+  async forget(): Promise<void> {
+    this.suspend();
     await this.write(null);
   }
 
@@ -184,7 +211,7 @@ export class SessionManager {
       const fresh =
         account.patientId == null
           ? await this.api.request('POST', REGISTER_PATH, decodeSession(REGISTER_PATH), {
-              body: { device_secret: account.secret },
+              body: { device_secret: account.secret, kind: deviceKind() },
             })
           : await this.api.request('POST', SESSION_PATH, decodeSession(SESSION_PATH), {
               body: { patient_id: account.patientId, device_secret: account.secret },

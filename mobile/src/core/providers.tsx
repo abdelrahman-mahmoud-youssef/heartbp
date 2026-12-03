@@ -19,6 +19,7 @@ import { toLanguage } from '@/core/i18n/language';
 import { ApiClient } from '@/core/network/api-client';
 import { connectQueryManagers, createQueryClient } from '@/core/network/query-client';
 import { SecureAccountStore, SessionManager } from '@/core/network/session';
+import { joinAccount } from '@/core/join-account';
 import { OnboardingProvider, useOnboardingControl } from '@/core/onboarding';
 import { retirePhoneSignIn } from '@/core/retire-phone-sign-in';
 import { ThemeProvider } from '@/core/theme/theme-provider';
@@ -45,6 +46,7 @@ export type Services = {
 
 export type DeviceControl = {
   resetDevice: () => Promise<void>;
+  joinAccount: (code: string) => Promise<void>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
@@ -117,18 +119,28 @@ export function AppProviders({ children }: { children: ReactNode }) {
 function useDeviceControl(
   session: SessionManager,
   notifications: ReminderNotifications,
-  resetDatabase: () => Promise<void>,
+  resetDatabase: (beforeReopen?: () => Promise<void>) => Promise<void>,
   resetOnboarding: () => void,
 ): DeviceControl {
-  const resetDevice = useCallback(async () => {
-    await session.forget();
+  const clearDevice = useCallback(async () => {
     await stopReminderRefresh().catch(() => undefined);
     await afterReminderRebuilds(() => notifications.cancelAll()).catch(() => undefined);
     await deleteReportFiles().catch(() => undefined);
+  }, [notifications]);
+
+  const resetDevice = useCallback(async () => {
+    await session.forget();
+    await clearDevice();
     await resetDatabase();
     resetOnboarding();
-  }, [session, notifications, resetDatabase, resetOnboarding]);
-  return useMemo(() => ({ resetDevice }), [resetDevice]);
+  }, [session, clearDevice, resetDatabase, resetOnboarding]);
+
+  const join = useCallback(
+    (code: string) => joinAccount(code, { session, clearDevice, resetDatabase }),
+    [session, clearDevice, resetDatabase],
+  );
+
+  return useMemo(() => ({ resetDevice, joinAccount: join }), [resetDevice, join]);
 }
 
 function useAppDatabase(resetOnboarding: () => void) {
@@ -155,12 +167,16 @@ function useAppDatabase(resetOnboarding: () => void) {
     setAttempt((n) => n + 1);
   }, [state]);
 
-  const reset = useCallback(async () => {
-    if (state.status === 'ready') state.db.$client.closeSync();
-    setState({ status: 'opening' });
-    await deleteAppDatabase();
-    setAttempt((n) => n + 1);
-  }, [state]);
+  const reset = useCallback(
+    async (beforeReopen?: () => Promise<void>) => {
+      if (state.status === 'ready') state.db.$client.closeSync();
+      setState({ status: 'opening' });
+      await deleteAppDatabase();
+      await beforeReopen?.();
+      setAttempt((n) => n + 1);
+    },
+    [state],
+  );
 
   const acknowledgeReset = useCallback(
     () =>
