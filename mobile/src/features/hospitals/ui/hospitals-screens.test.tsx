@@ -6,15 +6,12 @@ import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
 
-import { fakeFileSystem } from '../../../../test/fakes/expo-file-system';
 import { fakeLocation } from '../../../../test/fakes/expo-location';
-import { fakeSharing } from '../../../../test/fakes/expo-sharing';
 import { fakeMap } from '../../../../test/fakes/maplibre';
 import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
 import { hospitals } from '../data/hospital-data';
 import { hasEmergencyDepartment, listHospitals } from '../domain/hospitals';
-import { HospitalDataCredits } from './hospital-data-credits';
 import { HospitalDetailsScreen } from './hospital-details-screen';
 import { HospitalsScreen } from './hospitals-screen';
 
@@ -80,8 +77,6 @@ beforeEach(() => {
   (jest.requireMock('expo-router') as { resetParams: () => void }).resetParams();
   fakeLocation.reset();
   fakeMap.reset();
-  fakeSharing.reset();
-  fakeFileSystem.reset();
   global.fetch = jest.fn(offline);
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
@@ -216,27 +211,6 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       pathname: '/hospital/[id]',
       params: { id: withPhone.id },
     });
-  });
-
-  test('the data credits share the data file and open the licence page', async () => {
-    await renderApp(<HospitalDataCredits />, { language });
-
-    await fireEvent.press(
-      screen.getByRole('button', { name: text(language, 'hospitals.shareData') }),
-    );
-    await waitFor(() => expect(fakeSharing.shared).toHaveLength(1));
-    const [shared] = fakeSharing.shared;
-    expect(shared.existed).toBe(true);
-    expect(shared.options).toMatchObject({ mimeType: 'application/json' });
-    expect(JSON.parse(fakeFileSystem.contents.get(shared.url)!)).toMatchObject({
-      licence: expect.stringContaining('Open Database License'),
-      hospitals: expect.arrayContaining([expect.objectContaining({ id: withPhone.id })]),
-    });
-
-    await fireEvent.press(
-      screen.getByRole('button', { name: text(language, 'hospitals.openCopyright') }),
-    );
-    expect(Linking.openURL).toHaveBeenCalledWith('https://www.openstreetmap.org/copyright');
   });
 
   test('a hospital with a number can be called, and directions open the maps app', async () => {

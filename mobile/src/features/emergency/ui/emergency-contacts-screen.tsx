@@ -1,5 +1,4 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { getLocales } from 'expo-localization';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
@@ -11,13 +10,18 @@ import type { Tokens } from '@/core/theme/tokens';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
+import { Columns } from '@/core/ui/columns';
 import { TextField } from '@/core/ui/text-field';
 import { ltrLayout } from '@/core/i18n/isolate';
 
 import { pickFromAddressBook } from '../data/address-book';
-import { validateContact, type ContactDraft, type ContactErrors } from '../domain/contact-input';
+import {
+  validateContact,
+  withoutEgyptPrefix,
+  type ContactDraft,
+  type ContactErrors,
+} from '../domain/contact-input';
 import { maxEmergencyContacts } from '../domain/emergency-config';
-import { defaultRegion, regionName } from '../domain/region';
 
 const emptyDraft: ContactDraft = { name: '', phone: '' };
 
@@ -27,11 +31,10 @@ const errorKey = {
 } as const;
 
 export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => void } = {}) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { contacts } = useData();
   const { data: list } = useLiveQuery(contacts.listQuery());
-  const [region] = useState(() => defaultRegion(getLocales()[0]?.regionCode));
   const [draft, setDraft] = useState(emptyDraft);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [pickNotice, setPickNotice] = useState<'chooseDenied' | 'pickedNoPhone' | null>(null);
@@ -41,7 +44,7 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
     setDraft((current) => ({ ...current, ...patch }));
 
   const add = () => {
-    const result = validateContact(draft, region);
+    const result = validateContact(draft);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -57,7 +60,10 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
     if (picked.status !== 'picked') return;
     if (picked.phone == null) setPickNotice('pickedNoPhone');
     setErrors({});
-    setDraft({ name: picked.name, phone: picked.phone ?? '' });
+    setDraft({
+      name: picked.name,
+      phone: picked.phone == null ? '' : withoutEgyptPrefix(picked.phone),
+    });
   };
 
   const error = (field: keyof ContactDraft) => {
@@ -110,23 +116,26 @@ export function EmergencyContactsScreen({ onContinue }: { onContinue?: () => voi
               {t(`emergencyContacts.${pickNotice}`)}
             </Text>
           )}
-          <TextField
-            label={t('emergencyContacts.nameLabel')}
-            value={draft.name}
-            onChangeText={(name) => change({ name })}
-            error={error('name')}
-            testID="contact-name"
-          />
-          <TextField
-            label={t('emergencyContacts.phoneLabel')}
-            hint={t('emergencyContacts.phoneHint', { country: regionName(region, i18n.language) })}
-            value={draft.phone}
-            onChangeText={(phone) => change({ phone })}
-            keyboardType="phone-pad"
-            ltr
-            error={error('phone')}
-            testID="contact-phone"
-          />
+          <Columns spans={[1, 1]}>
+            <TextField
+              label={t('emergencyContacts.nameLabel')}
+              value={draft.name}
+              onChangeText={(name) => change({ name })}
+              error={error('name')}
+              testID="contact-name"
+            />
+            <TextField
+              label={t('emergencyContacts.phoneLabel')}
+              hint={t('emergencyContacts.phoneHint')}
+              prefix="+20"
+              value={draft.phone}
+              onChangeText={(phone) => change({ phone })}
+              keyboardType="phone-pad"
+              ltr
+              error={error('phone')}
+              testID="contact-phone"
+            />
+          </Columns>
           <PrimaryButton label={t('emergencyContacts.add')} onPress={add} testID="add-contact" />
         </>
       )}

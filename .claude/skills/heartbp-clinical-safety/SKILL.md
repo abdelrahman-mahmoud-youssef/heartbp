@@ -162,9 +162,9 @@ is not a notified contact.
   bundled in the app) sits below the call and alert actions and never delays them. It works offline.
   A hospital is called an emergency department only when OpenStreetMap tags it `emergency=yes`; a
   missing tag claims nothing. Every hospital screen says that in an emergency the patient calls 123
-  (`clinical.hospitals.callNotice`). OpenStreetMap is named only where its licence requires: the
-  credit line under the map, and the hospital data credits in Settings with the data file and the
-  licence page (decided 2026-12-04). The list is by name unless the patient presses "sort by
+  (`clinical.hospitals.callNotice`). OpenStreetMap is named only in the credit line under the map
+  (decided 2026-12-04 by the product owner; the ODbL also asks for the data to be offered, which the
+  app no longer does). The list is by name unless the patient presses "sort by
   distance", which is the only place location permission is asked.
 
 ## 10. Evaluation is the same on both sides

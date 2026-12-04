@@ -45,7 +45,7 @@ one light token set (heartbp-ui-design).
 | expo-contacts | 58.x | MIT | picking an emergency contact from the address book (`Contact.presentPicker`) |
 | libphonenumber-js | 1.13.x | MIT | emergency contact numbers to E.164 on the device, offline |
 | expo-print, expo-sharing | 58.x | MIT | the doctor report: HTML to PDF in the system web view, then the share sheet |
-| expo-file-system, expo-asset | 58.x | MIT | reading the bundled Arabic font into the report and deleting the PDF (both already came with `expo`), and writing the hospital data file to share |
+| expo-file-system, expo-asset | 58.x | MIT | reading the bundled Arabic font into the report and deleting the PDF (both already came with `expo`) |
 | @maplibre/maplibre-react-native | 11.5.2 (exact; Expo does not pin it) | MIT | the hospitals map, OpenFreeMap vector tiles, no API key on either platform |
 | jest, jest-expo | 30.x, 58.x | MIT | test runner and Expo preset (dev) |
 | @testing-library/react-native, test-renderer | 14.x, 1.x | MIT | component tests; `test-renderer` is RNTL 14's required peer (dev) |
@@ -247,8 +247,8 @@ only and never stores patient data at rest.
   `core/theme/web-styles` (the focus ring), `core/ui/picker-field`, `core/ui/emergency-bar` (the round
   emergency button), `history/ui/lazy-readings-chart` and `hospitals/ui/lazy-hospital-map` (the web
   loads the chart and MapLibre as separate chunks), and in features the reminder notifications, the
-  reminder-tap hook, reminder notices, the address book, the emergency screen, the report file, the hospital
-  map and the hospital data share. Small differences inside a shared screen use `Platform.OS === 'web'`.
+  reminder-tap hook, reminder notices, the address book, the emergency screen, the report file and the hospital
+  map. Small differences inside a shared screen use `Platform.OS === 'web'`.
 - **Data:** an in-memory expo-sqlite database (`openDatabaseAsync(':memory:')`, because the web worker
   loads SQLite asynchronously), filled by a full pull when the page loads; the repositories, outbox and
   SyncEngine run unchanged and writes push at once. A write not yet pushed is lost if the tab closes.
@@ -337,9 +337,9 @@ only and never stores patient data at rest.
   fetched from OpenFreeMap and its place labels set to the app language; when it cannot load, the
   screen says the map needs the internet and the list keeps working. Details show the name in the app
   language (then the other, then OSM's default name), distance, a call button only when a number is
-  known, and directions in Apple Maps (iOS) or Google Maps (Android). The screen carries the
-  OpenStreetMap credit under the map and an "About the hospital data" section with the ODbL notice,
-  a button that shares the data file itself (ODbL 4.6) and a link to openstreetmap.org/copyright.
+  known, and directions in Apple Maps (iOS) or Google Maps (Android). The only OpenStreetMap credit is
+  the line under the map (decided 2026-12-04 by the product owner, who removed the data notice and
+  the data-file share).
   Regenerate the data with `npm run hospitals` (Overpass API, pinned endpoint).
 
 ## Onboarding (decided 2026-11-29)

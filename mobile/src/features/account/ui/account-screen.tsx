@@ -14,8 +14,6 @@ import { PageHeader } from '@/core/ui/page-header';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
-import { HospitalDataCredits } from '@/features/hospitals/ui/hospital-data-credits';
-
 import { LanguageSwitch } from './language-switch';
 import { useDeleteData } from './use-account';
 
@@ -107,7 +105,6 @@ export function AccountScreen() {
         <Text style={styles.label}>{t('language.label')}</Text>
         <LanguageSwitch />
       </Card>
-      <HospitalDataCredits />
       <Card>
         {Platform.OS === 'web' && (
           <>

@@ -10,6 +10,7 @@ type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
   spokenLabel?: string;
   hint?: string;
   error?: string;
+  prefix?: string;
   suffix?: string;
   ltr?: boolean;
 };
@@ -19,6 +20,7 @@ export function TextField({
   spokenLabel,
   hint,
   error,
+  prefix,
   suffix,
   ltr = false,
   onFocus,
@@ -41,6 +43,11 @@ export function TextField({
           error != null && styles.boxError,
         ]}
       >
+        {prefix != null && (
+          <Text aria-hidden style={styles.prefix}>
+            {prefix}
+          </Text>
+        )}
         <TextInput
           {...input}
           accessibilityLabel={spokenLabel ?? label}
@@ -102,5 +109,6 @@ const makeStyles = (tokens: Tokens) =>
     },
     numeric: { ...tokens.type.heading, textAlignVertical: 'center' },
     suffix: { ...tokens.type.label, color: tokens.color.inkMuted },
+    prefix: { ...tokens.type.bodyLarge, color: tokens.color.inkMuted },
     error: { ...tokens.type.label, color: tokens.color.destructive, textAlign: 'auto' },
   });
