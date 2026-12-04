@@ -313,7 +313,9 @@
       "note": "Note (optional)",
       "save": "Save reading",
       "howToMeasure": "How to measure",
-      "withUnit": "{{label}} ({{unit}})"
+      "withUnit": "{{label}} ({{unit}})",
+      "systolicShort": "Top number",
+      "diastolicShort": "Bottom number"
     },
     "today": {
       "title": "Latest reading",

@@ -329,7 +329,9 @@
       "note": "ملاحظة (اختياري)",
       "save": "احفظ القراءة",
       "howToMeasure": "طريقة القياس",
-      "withUnit": "{{label}} ({{unit}})"
+      "withUnit": "{{label}} ({{unit}})",
+      "systolicShort": "الرقم الأعلى",
+      "diastolicShort": "الرقم الأسفل"
     },
     "today": {
       "title": "آخر قراءة",

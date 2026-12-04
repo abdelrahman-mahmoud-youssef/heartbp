@@ -88,7 +88,8 @@ export function ReadingFormScreen() {
   const numbers = (
     <Columns spans={[1, 1, 1]}>
       <NumberField
-        label={t('readings.form.systolic')}
+        label={t('readings.form.systolicShort')}
+        spokenLabel={t('readings.form.systolic')}
         unit={t('readings.mmhg')}
         value={draft.systolic}
         onChange={(systolic) => change({ systolic })}
@@ -96,7 +97,8 @@ export function ReadingFormScreen() {
         testID="systolic"
       />
       <NumberField
-        label={t('readings.form.diastolic')}
+        label={t('readings.form.diastolicShort')}
+        spokenLabel={t('readings.form.diastolic')}
         unit={t('readings.mmhg')}
         value={draft.diastolic}
         onChange={(diastolic) => change({ diastolic })}
@@ -105,6 +107,7 @@ export function ReadingFormScreen() {
       />
       <NumberField
         label={t('readings.form.pulse')}
+        spokenLabel={t('readings.form.pulse')}
         unit={t('readings.bpm')}
         value={draft.pulse}
         onChange={(pulse) => change({ pulse })}
@@ -210,6 +213,7 @@ export function ReadingFormScreen() {
 
 function NumberField({
   label,
+  spokenLabel,
   unit,
   value,
   onChange,
@@ -217,6 +221,7 @@ function NumberField({
   testID,
 }: {
   label: string;
+  spokenLabel: string;
   unit: string;
   value: string;
   onChange: (value: string) => void;
@@ -226,14 +231,15 @@ function NumberField({
   const { t } = useTranslation();
   return (
     <TextField
-      label={t('readings.form.withUnit', { label, unit })}
+      label={label}
+      spokenLabel={t('readings.form.withUnit', { label: spokenLabel, unit })}
+      suffix={unit}
       value={value}
       onChangeText={onChange}
       keyboardType="number-pad"
       inputMode="numeric"
       maxLength={4}
       ltr
-      size="large"
       error={error}
       testID={testID}
     />

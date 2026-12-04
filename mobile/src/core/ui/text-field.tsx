@@ -7,18 +7,20 @@ import type { Tokens } from '@/core/theme/tokens';
 
 type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
   label: string;
+  spokenLabel?: string;
   hint?: string;
   error?: string;
+  suffix?: string;
   ltr?: boolean;
-  size?: 'regular' | 'large';
 };
 
 export function TextField({
   label,
+  spokenLabel,
   hint,
   error,
+  suffix,
   ltr = false,
-  size = 'regular',
   onFocus,
   onBlur,
   ...input
@@ -30,10 +32,18 @@ export function TextField({
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       {hint != null && <Text style={styles.hint}>{hint}</Text>}
-      <View style={ltr && styles.ltr}>
+      <View
+        style={[
+          styles.box,
+          ltr && styles.ltr,
+          input.multiline === true && styles.multiline,
+          focused && styles.focused,
+          error != null && styles.boxError,
+        ]}
+      >
         <TextInput
           {...input}
-          accessibilityLabel={label}
+          accessibilityLabel={spokenLabel ?? label}
           accessibilityHint={error ?? hint}
           placeholderTextColor={tokens.color.inkMuted}
           onFocus={(event) => {
@@ -44,14 +54,13 @@ export function TextField({
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[
-            styles.input,
-            size === 'large' && styles.large,
-            input.multiline === true && styles.multiline,
-            focused && styles.focused,
-            error != null && styles.inputError,
-          ]}
+          style={[styles.input, suffix != null && styles.numeric]}
         />
+        {suffix != null && (
+          <Text aria-hidden style={styles.suffix}>
+            {suffix}
+          </Text>
+        )}
       </View>
       {error != null && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
@@ -67,28 +76,31 @@ const makeStyles = (tokens: Tokens) =>
     field: { gap: tokens.space.xs },
     label: { ...tokens.type.label, color: tokens.color.ink, textAlign: 'auto' },
     hint: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
-    ltr: ltrLayout,
-    input: {
-      ...tokens.type.bodyLarge,
+    box: {
       minHeight: tokens.primaryButtonHeight,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.sm,
       paddingHorizontal: tokens.space.md,
-      paddingVertical: tokens.space.sm,
       borderWidth: 2,
       borderColor: tokens.color.outline,
       borderRadius: tokens.radius.control,
       backgroundColor: tokens.color.surface,
+    },
+    ltr: ltrLayout,
+    multiline: { minHeight: tokens.emergencyButtonHeight + tokens.space.lg, alignItems: 'stretch' },
+    focused: { borderColor: tokens.color.focus, ...tokens.elevation.raised },
+    boxError: { borderColor: tokens.color.destructive },
+    input: {
+      ...tokens.type.bodyLarge,
+      flex: 1,
+      minWidth: 0,
+      alignSelf: 'stretch',
+      paddingVertical: tokens.space.sm,
       color: tokens.color.ink,
-    },
-    large: {
-      ...tokens.type.title,
-      minHeight: tokens.emergencyButtonHeight,
-      paddingHorizontal: tokens.space.lg,
-    },
-    multiline: {
-      minHeight: tokens.emergencyButtonHeight + tokens.space.lg,
       textAlignVertical: 'top',
     },
-    focused: { borderColor: tokens.color.focus, ...tokens.elevation.raised },
-    inputError: { borderColor: tokens.color.destructive },
+    numeric: { ...tokens.type.heading, textAlignVertical: 'center' },
+    suffix: { ...tokens.type.label, color: tokens.color.inkMuted },
     error: { ...tokens.type.label, color: tokens.color.destructive, textAlign: 'auto' },
   });
