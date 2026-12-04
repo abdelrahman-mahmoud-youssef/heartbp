@@ -2,7 +2,7 @@ import { reloadAppAsync } from 'expo';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { I18nManager } from 'react-native';
+import { I18nManager, Platform } from 'react-native';
 
 import { applyLayoutDirection } from '@/core/i18n/direction';
 import i18n, { currentLanguage } from '@/core/i18n/i18n';
@@ -11,6 +11,7 @@ import { settingsStorage } from '@/core/settings';
 import { useAppFonts } from '@/core/theme/app-fonts';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 import { useWebGlobalStyles } from '@/core/theme/web-styles';
+import { SideNavShell } from '@/core/ui/side-nav';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
 import { StatusMessage } from '@/core/ui/status-message';
 import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
@@ -43,16 +44,18 @@ function RootStack() {
   const { linked } = useDevice();
   if (linked == null) return null;
   return (
-    <Stack screenOptions={screenOptions}>
-      <Stack.Protected guard={linked}>
-        <Stack.Screen name="(main)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!linked}>
-        <Stack.Screen name="link" />
-      </Stack.Protected>
-      {/* Outside (main), so no gate can block the emergency route (heartbp-clinical-safety §4). */}
-      <Stack.Screen name="emergency" />
-    </Stack>
+    <SideNavShell enabled={linked && Platform.OS === 'web'}>
+      <Stack screenOptions={screenOptions}>
+        <Stack.Protected guard={linked}>
+          <Stack.Screen name="(main)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!linked}>
+          <Stack.Screen name="link" />
+        </Stack.Protected>
+        {/* Outside (main), so no gate can block the emergency route (heartbp-clinical-safety §4). */}
+        <Stack.Screen name="emergency" />
+      </Stack>
+    </SideNavShell>
   );
 }
 

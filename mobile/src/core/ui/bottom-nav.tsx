@@ -1,5 +1,4 @@
-import { router, type Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { router, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,34 +8,28 @@ import type { Tokens } from '@/core/theme/tokens';
 
 import { Icon } from './icon';
 import type { Interaction } from './interaction';
-import { destinations } from './side-nav';
-
-type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-
-const byRoute = Object.fromEntries(
-  destinations.map((d) => [d.key === 'today' ? 'index' : d.key, d]),
-);
+import { destinations, isActive } from './destinations';
 
 // Each tab is as wide as its label, so five whole labels at 16 fit a 360-wide phone; Settings
 // opens from each tab's header instead.
-export function TabBar({ state }: BottomTabBarProps) {
+export function BottomNav() {
   const { t } = useTranslation();
   const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
   const { bottom } = useSafeAreaInsets();
+  const pathname = usePathname();
   return (
     <View
       accessibilityRole="tablist"
       style={[styles.bar, { paddingBottom: bottom + tokens.space.sm }]}
     >
-      {state.routes.map((route, index) => {
-        const destination = byRoute[route.name];
-        if (destination == null || destination.key === 'settings') return null;
-        const focused = state.index === index;
+      {destinations.map((destination) => {
+        if (destination.key === 'settings') return null;
+        const focused = isActive(destination.key, pathname);
         const color = focused ? tokens.color.ink : tokens.color.inkMuted;
         return (
           <Pressable
-            key={route.key}
+            key={destination.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             onPress={() => {

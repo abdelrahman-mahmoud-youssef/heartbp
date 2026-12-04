@@ -1,4 +1,5 @@
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { DataServicesProvider } from '@/core/data-services';
@@ -14,7 +15,7 @@ export default function MainLayout() {
   return (
     <MigrationGate>
       <DataServicesProvider>
-        <SideNavShell enabled={done}>
+        <SideNavShell enabled={done && Platform.OS !== 'web'}>
           <Stack screenOptions={screenOptions}>
             <Stack.Protected guard={!done}>
               <Stack.Screen name="onboarding" />

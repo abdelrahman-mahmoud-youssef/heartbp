@@ -19,7 +19,8 @@ time and status badge on the navy hero card on Today. Everything else stays quie
 
 Layout: phones are one column with bottom tabs (Settings opens from each tab's header). From 600 paired
 cards sit side by side; from 1000 a navy side navigation sits on the start side and screens use
-multi-column layouts. Text is start-aligned.
+multi-column layouts. On the web the navigation is on every page once linked: the side
+navigation from 1000, the bottom icon bar below it (decided 2026-12-04). Text is start-aligned.
 
 ## Tokens, never raw values
 

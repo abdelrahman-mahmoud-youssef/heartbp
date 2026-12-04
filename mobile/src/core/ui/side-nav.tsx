@@ -1,51 +1,34 @@
-import { router, usePathname, type Href } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import { router, usePathname } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
+import { BottomNav } from './bottom-nav';
+import { destinations, isActive } from './destinations';
 import { EmergencyBar } from './emergency-bar';
 import { Icon } from './icon';
 import type { Interaction } from './interaction';
 import { SideNavContext, useLayout } from './layout';
 import { Logo } from './logo';
 
-type Destination = {
-  key: 'today' | 'readings' | 'medications' | 'history' | 'hospitals' | 'settings';
-  href: Href;
-  icon: ComponentProps<typeof Icon>['name'];
-};
-
-export const destinations: readonly Destination[] = [
-  { key: 'today', href: '/', icon: 'today-outline' },
-  { key: 'readings', href: '/readings', icon: 'pulse-outline' },
-  { key: 'medications', href: '/medications', icon: 'medkit-outline' },
-  { key: 'history', href: '/history', icon: 'time-outline' },
-  { key: 'hospitals', href: '/hospitals', icon: 'medical-outline' },
-  { key: 'settings', href: '/settings', icon: 'settings-outline' },
-];
-
-const sections: Record<Destination['key'], readonly string[]> = {
-  today: ['/', '/symptoms'],
-  readings: ['/readings', '/reading', '/targets'],
-  medications: ['/medications', '/medication', '/reminders'],
-  history: ['/history', '/report'],
-  hospitals: ['/hospitals'],
-  settings: ['/settings', '/devices', '/link-device', '/emergency-contacts', '/emergency-number'],
-};
-
-function isActive(key: Destination['key'], pathname: string): boolean {
-  return sections[key].some((path) =>
-    path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`),
-  );
-}
-
+// Wide screens get the side navigation; on the web, narrow screens get the bottom bar on every page,
+// not only on the tab screens.
 export function SideNavShell({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const styles = useThemedStyles(makeStyles);
   const { wide } = useLayout();
-  if (!enabled || !wide) return <>{children}</>;
+  if (!enabled) return <>{children}</>;
+  if (!wide) {
+    if (Platform.OS !== 'web') return <>{children}</>;
+    return (
+      <View style={styles.column}>
+        <View style={styles.content}>{children}</View>
+        <BottomNav />
+      </View>
+    );
+  }
   return (
     <View style={styles.shell}>
       <SideNav />
@@ -101,6 +84,7 @@ function SideNav() {
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     shell: { flex: 1, flexDirection: 'row', backgroundColor: tokens.color.paper },
+    column: { flex: 1, backgroundColor: tokens.color.paper },
     content: { flex: 1, minWidth: 0 },
     nav: {
       width: tokens.railWidth,
