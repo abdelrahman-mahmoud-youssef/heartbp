@@ -15,7 +15,11 @@ const ADDRESS_PARTS = ['housenumber', 'street', 'suburb', 'district', 'city', 'p
 function query(iso) {
   return `[out:json][timeout:180];
 area["ISO3166-2"="${iso}"]["boundary"="administrative"]->.governorate;
-nwr["amenity"="hospital"](area.governorate);
+(
+  nwr["amenity"="hospital"](area.governorate);
+  nwr["healthcare"="hospital"](area.governorate);
+  nwr["building"="hospital"]["name"](area.governorate);
+);
 out tags center;`;
 }
 
@@ -57,6 +61,34 @@ function address(tags) {
   return Object.keys(parts).length === 0 ? undefined : parts;
 }
 
+const SAME_PLACE_KM = 0.3;
+
+function distanceKm(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+const nameKey = (h) => (h.name ?? h.nameAr ?? h.nameEn).replace(/\s+/g, ' ').trim().toLowerCase();
+const detail = (h) =>
+  [h.nameAr, h.nameEn, h.phones, h.address, h.emergency].filter((x) => x != null).length;
+
+// A hospital is often mapped twice, as its site and as its building: same name, a few metres apart.
+function withoutDuplicates(hospitals) {
+  const kept = [];
+  for (const hospital of [...hospitals].sort((a, b) => detail(b) - detail(a))) {
+    const twin = kept.find(
+      (k) => nameKey(k) === nameKey(hospital) && distanceKm(k, hospital) < SAME_PLACE_KM,
+    );
+    if (twin == null) kept.push(hospital);
+  }
+  return kept;
+}
+
 function toHospital(element, governorate) {
   const tags = element.tags ?? {};
   const point = element.type === 'node' ? element : element.center;
@@ -87,7 +119,7 @@ async function main() {
       else byId.set(hospital.id, hospital);
     }
   }
-  const hospitals = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
+  const hospitals = withoutDuplicates([...byId.values()]).sort((a, b) => a.id.localeCompare(b.id));
   const extract = {
     formatVersion: FORMAT_VERSION,
     generatedAt: new Date().toISOString(),

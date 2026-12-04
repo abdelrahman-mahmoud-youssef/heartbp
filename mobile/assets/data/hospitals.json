@@ -1,22 +1,10 @@
 {
   "formatVersion": 1,
-  "generatedAt": "2026-12-02T22:07:48.618Z",
+  "generatedAt": "2026-12-04T00:36:44.735Z",
   "source": "OpenStreetMap, via the Overpass API",
   "licence": "Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
   "attribution": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright",
   "hospitals": [
-    {
-      "id": "node/10033391519",
-      "name": "المركز الطبى العالمى",
-      "nameEn": "International Medical Center",
-      "latitude": 30.1932457,
-      "longitude": 31.6582147,
-      "governorate": "cairo",
-      "address": {
-        "housenumber": "42 km",
-        "street": "طريق القاهرة, الاسماعيليه الصحراوي"
-      }
-    },
     {
       "id": "node/10280525304",
       "name": "مركز الدرة التخصصي للعيون",
@@ -189,13 +177,6 @@
       "name": "عيادة الجراحة",
       "latitude": 30.0318111,
       "longitude": 31.2284692,
-      "governorate": "cairo"
-    },
-    {
-      "id": "node/12952212933",
-      "name": "عيادة الجراحة",
-      "latitude": 30.0318742,
-      "longitude": 31.2282933,
       "governorate": "cairo"
     },
     {
@@ -660,6 +641,29 @@
       "governorate": "giza"
     },
     {
+      "id": "node/2868755127",
+      "name": "El Gezera",
+      "latitude": 29.9737166,
+      "longitude": 31.2815718,
+      "governorate": "cairo"
+    },
+    {
+      "id": "node/3106812028",
+      "name": "المركز الطبى الدولى",
+      "nameAr": "المركز الطبى الدولى",
+      "nameEn": "International Medical Center",
+      "latitude": 29.9756632,
+      "longitude": 30.9993899,
+      "governorate": "giza",
+      "phones": [
+        "+20111 186 5060"
+      ],
+      "address": {
+        "street": "طريق الواحات",
+        "city": "حى النسايم"
+      }
+    },
+    {
       "id": "node/3157884695",
       "name": "مستشفي الدعاة",
       "nameAr": "مستشفي الدعاة",
@@ -1071,14 +1075,6 @@
       "nameAr": "ايجيكير",
       "latitude": 30.0597161,
       "longitude": 31.3603878,
-      "governorate": "cairo"
-    },
-    {
-      "id": "node/5134666532",
-      "name": "مركز طبي الحى الثامن",
-      "nameAr": "مركز طبي الحى الثامن",
-      "latitude": 30.0553351,
-      "longitude": 31.3576391,
       "governorate": "cairo"
     },
     {
@@ -1580,6 +1576,14 @@
       "governorate": "cairo"
     },
     {
+      "id": "relation/16693174",
+      "name": "مستشفى النساءوالتوليد جامعة عين شمس",
+      "nameAr": "مستشفى النساءوالتوليد جامعة عين شمس",
+      "latitude": 30.0752715,
+      "longitude": 31.2803245,
+      "governorate": "cairo"
+    },
+    {
       "id": "relation/16740885",
       "name": "مستشفيات جامعة القاهرة",
       "nameAr": "مستشفيات جامعة القاهرة",
@@ -1587,6 +1591,15 @@
       "latitude": 30.031481,
       "longitude": 31.2285753,
       "governorate": "cairo"
+    },
+    {
+      "id": "relation/16919913",
+      "name": "مستشفى الشيخ زايد التخصيصى",
+      "nameAr": "مستشفى الشيخ زايد التخصيصى",
+      "nameEn": "Sheikh Zayed Specialized Hospital",
+      "latitude": 30.0322535,
+      "longitude": 31.0035661,
+      "governorate": "giza"
     },
     {
       "id": "relation/19513748",
@@ -1625,6 +1638,30 @@
       "operatorType": "government"
     },
     {
+      "id": "way/100428169",
+      "name": "مستشفي الزهور",
+      "nameAr": "مستشفي الزهور",
+      "nameEn": "Al-Zohour Hospital",
+      "latitude": 29.983194,
+      "longitude": 30.9364569,
+      "governorate": "giza",
+      "emergency": "yes"
+    },
+    {
+      "id": "way/1006705821",
+      "name": "Mubarak Central Hospital",
+      "latitude": 30.1813022,
+      "longitude": 31.1060697,
+      "governorate": "giza"
+    },
+    {
+      "id": "way/1019988558",
+      "name": "مركز صحة سرايا القبة",
+      "latitude": 30.0988446,
+      "longitude": 31.3061988,
+      "governorate": "cairo"
+    },
+    {
       "id": "way/1039006171",
       "name": "مستشفى الياسمين العسكري",
       "nameEn": "Al Yasmeen Military Hospital",
@@ -1641,6 +1678,14 @@
       "longitude": 31.3142765,
       "governorate": "cairo",
       "emergency": "yes"
+    },
+    {
+      "id": "way/1085309207",
+      "name": "مستشفى شفا",
+      "nameAr": "مستشفى شفا",
+      "latitude": 30.0208479,
+      "longitude": 31.4357842,
+      "governorate": "cairo"
     },
     {
       "id": "way/1102478857",
@@ -1669,6 +1714,13 @@
       }
     },
     {
+      "id": "way/1132613201",
+      "name": "مستشفى الحوامدية العام",
+      "latitude": 29.8879291,
+      "longitude": 31.2734933,
+      "governorate": "giza"
+    },
+    {
       "id": "way/1134882634",
       "name": "National Cancer Institute",
       "nameAr": "المعهد القومي للأورام",
@@ -1681,6 +1733,16 @@
       ]
     },
     {
+      "id": "way/1156806560",
+      "name": "مستشفى الاستقبال والطوارئ",
+      "nameAr": "مستشفى الاستقبال والطوارئ",
+      "nameEn": "Reception And Emergency Hospital",
+      "latitude": 30.0299443,
+      "longitude": 31.2255288,
+      "governorate": "cairo",
+      "emergency": "yes"
+    },
+    {
       "id": "way/1217194799",
       "name": "9th Street Clinics",
       "nameAr": "عيادات شارع 9",
@@ -1691,6 +1753,15 @@
         "city": "Mokattam"
       },
       "operatorType": "private"
+    },
+    {
+      "id": "way/1222253457",
+      "name": "وحدة السايبر نايف",
+      "nameAr": "وحدة السايبر نايف",
+      "nameEn": "Cyberknife Unit",
+      "latitude": 30.023372,
+      "longitude": 31.238086,
+      "governorate": "cairo"
     },
     {
       "id": "way/1222266172",
@@ -1720,6 +1791,15 @@
       "governorate": "cairo"
     },
     {
+      "id": "way/1227370363",
+      "name": "مستشفي طب الأسنان",
+      "nameAr": "مستشفي طب الأسنان",
+      "nameEn": "Dental Hospital",
+      "latitude": 30.0279614,
+      "longitude": 31.4921479,
+      "governorate": "cairo"
+    },
+    {
       "id": "way/1230107731",
       "name": "New Cairo Hospital",
       "nameEn": "New Cairo Hospital",
@@ -1727,6 +1807,15 @@
       "longitude": 31.4362796,
       "governorate": "cairo",
       "emergency": "yes"
+    },
+    {
+      "id": "way/1239838166",
+      "name": "مستشفى الطب الرياضي",
+      "nameAr": "مستشفى الطب الرياضي",
+      "nameEn": "Sports Medicine Hospital",
+      "latitude": 29.8957988,
+      "longitude": 31.6829643,
+      "governorate": "cairo"
     },
     {
       "id": "way/136435260",
@@ -1753,6 +1842,14 @@
         "city": "Cairo"
       },
       "operatorType": "government"
+    },
+    {
+      "id": "way/1421744570",
+      "name": "مستشفى علاء عزت",
+      "nameEn": "Alaa Ezzat Hospital",
+      "latitude": 29.9627814,
+      "longitude": 31.2497158,
+      "governorate": "cairo"
     },
     {
       "id": "way/1422257968",
@@ -1868,6 +1965,33 @@
       "governorate": "cairo"
     },
     {
+      "id": "way/1582467881",
+      "name": "Pukka Medical Center",
+      "latitude": 30.0523966,
+      "longitude": 31.4864566,
+      "governorate": "cairo",
+      "phones": [
+        "01000027982"
+      ]
+    },
+    {
+      "id": "way/1585578302",
+      "name": "ahl masr",
+      "latitude": 30.0476458,
+      "longitude": 31.5191057,
+      "governorate": "cairo",
+      "address": {
+        "city": "القاهرة الجديدة"
+      }
+    },
+    {
+      "id": "way/1585580760",
+      "name": "Primary Health Center",
+      "latitude": 30.0549554,
+      "longitude": 31.4490757,
+      "governorate": "cairo"
+    },
+    {
       "id": "way/167427173",
       "name": "Royal",
       "latitude": 29.9806559,
@@ -1917,6 +2041,20 @@
       "latitude": 29.8516568,
       "longitude": 31.3418884,
       "governorate": "cairo"
+    },
+    {
+      "id": "way/198675636",
+      "name": "Air Force Hospital",
+      "latitude": 30.0175691,
+      "longitude": 31.4345917,
+      "governorate": "cairo",
+      "address": {
+        "housenumber": "168",
+        "street": "شارع التسعين الجنوبي",
+        "district": "القطاع الأول",
+        "city": "القاهرة الجديدة",
+        "postcode": "11865"
+      }
     },
     {
       "id": "way/200440153",
@@ -2163,6 +2301,15 @@
       "governorate": "cairo"
     },
     {
+      "id": "way/30064903",
+      "name": "مستشفى امبابه العام",
+      "nameAr": "مستشفى امبابه العام",
+      "nameEn": "Imbaba General Hospital",
+      "latitude": 30.0654679,
+      "longitude": 31.2076309,
+      "governorate": "giza"
+    },
+    {
       "id": "way/30065029",
       "name": "مستشفى الهميات",
       "nameAr": "مستشفى الحميات",
@@ -2201,15 +2348,6 @@
         "district": "اول مدينة نصر",
         "postcode": "11765"
       }
-    },
-    {
-      "id": "way/32694180",
-      "name": "مستشفى العاملين بقطاع البترول",
-      "nameAr": "مستشفى العاملين بقطاع البترول",
-      "nameEn": "Petrolium Hospital",
-      "latitude": 30.0646367,
-      "longitude": 31.3465194,
-      "governorate": "cairo"
     },
     {
       "id": "way/32694193",
@@ -2385,6 +2523,33 @@
       }
     },
     {
+      "id": "way/547654675",
+      "name": "مستشفى الطب النفسي ومكافحة الإدمان",
+      "nameAr": "مستشفى الطب النفسي ومكافحة الإدمان",
+      "nameEn": "Psychiatry And Addiction Control Hospital",
+      "latitude": 30.0314806,
+      "longitude": 31.2281689,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/547654676",
+      "name": "العيادات الخارجية",
+      "nameAr": "العيادات الخارجية",
+      "nameEn": "Outpatient Clinics",
+      "latitude": 30.0319001,
+      "longitude": 31.2283243,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/547654678",
+      "name": "بنك الدم",
+      "nameAr": "بنك الدم",
+      "nameEn": "Blood Bank",
+      "latitude": 30.0314251,
+      "longitude": 31.2291782,
+      "governorate": "cairo"
+    },
+    {
       "id": "way/59622137",
       "name": "مستشفي دار الحكمة",
       "nameAr": "مستشفي دار الحكمة",
@@ -2416,16 +2581,6 @@
       "address": {
         "street": "شارع الحلمية",
         "city": "القاهرة"
-      }
-    },
-    {
-      "id": "way/692459632",
-      "name": "One Day Surgeries Hospital",
-      "latitude": 30.0874058,
-      "longitude": 31.2730723,
-      "governorate": "cairo",
-      "address": {
-        "street": "شارع بورسعيد"
       }
     },
     {
@@ -2646,6 +2801,16 @@
       "governorate": "cairo"
     },
     {
+      "id": "way/775642084",
+      "name": "مستشفى أمراض النساء والتوليد",
+      "nameAr": "مستشفى أمراض النساء والتوليد",
+      "nameEn": "Obstetrics And Gynecology Hospital",
+      "latitude": 30.0336817,
+      "longitude": 31.2281362,
+      "governorate": "cairo",
+      "emergency": "yes"
+    },
+    {
       "id": "way/776123200",
       "name": "مستشفى النزهة الدولي",
       "nameAr": "مستشفى النزهة الدولي",
@@ -2691,6 +2856,69 @@
         "street": "شارع المرصد"
       },
       "operatorType": "private"
+    },
+    {
+      "id": "way/900707030",
+      "name": "Hopsital Administration",
+      "latitude": 29.8552807,
+      "longitude": 31.3392386,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707033",
+      "name": "Outpatient clinics and Multiuse room",
+      "latitude": 29.8555358,
+      "longitude": 31.3392888,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707034",
+      "name": "The Lodge",
+      "latitude": 29.8553857,
+      "longitude": 31.3389002,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707038",
+      "name": "Rehabilitation Department",
+      "latitude": 29.8545744,
+      "longitude": 31.3384114,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707039",
+      "name": "Addiction Department",
+      "latitude": 29.8548761,
+      "longitude": 31.3389433,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707041",
+      "name": "Ladies Ward",
+      "latitude": 29.85475,
+      "longitude": 31.3394752,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707042",
+      "name": "Old Age Department",
+      "latitude": 29.8547096,
+      "longitude": 31.3396708,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707047",
+      "name": "Male 2 Ward",
+      "latitude": 29.854581,
+      "longitude": 31.3386178,
+      "governorate": "cairo"
+    },
+    {
+      "id": "way/900707048",
+      "name": "Male 1 Ward",
+      "latitude": 29.8544043,
+      "longitude": 31.3386425,
+      "governorate": "cairo"
     },
     {
       "id": "way/922977537",
@@ -2867,22 +3095,6 @@
       "governorate": "giza"
     },
     {
-      "id": "way/984675353",
-      "name": "مركز صحه زنين الحضري",
-      "nameEn": "Zenien urban Health center",
-      "latitude": 30.0311351,
-      "longitude": 31.1870551,
-      "governorate": "giza"
-    },
-    {
-      "id": "way/984675354",
-      "name": "مركز صحه زنين الحضري",
-      "nameEn": "Zenien urban Health center",
-      "latitude": 30.0310749,
-      "longitude": 31.1868301,
-      "governorate": "giza"
-    },
-    {
       "id": "way/984855104",
       "name": "شركة تطبيق حكيمة لخدمات التمريض المنزلي",
       "latitude": 30.06413,
@@ -2904,6 +3116,27 @@
       "longitude": 31.1988994,
       "governorate": "giza",
       "operatorType": "government"
+    },
+    {
+      "id": "way/989250644",
+      "name": "مستشفي الأعلام التخصصي",
+      "latitude": 30.0655201,
+      "longitude": 31.1910515,
+      "governorate": "giza"
+    },
+    {
+      "id": "way/990433604",
+      "name": "مستشفي  السلامة",
+      "latitude": 30.0309932,
+      "longitude": 31.1842223,
+      "governorate": "giza"
+    },
+    {
+      "id": "way/995338173",
+      "name": "General Adminstration of medical affairs",
+      "latitude": 30.0660686,
+      "longitude": 31.279718,
+      "governorate": "cairo"
     }
   ]
 }
