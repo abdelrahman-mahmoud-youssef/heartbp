@@ -198,8 +198,6 @@
     "pdfTitle": "Blood pressure report",
     "period": "Period: {{from}} to {{to}}",
     "created": "Created on {{date}}",
-    "summaryTitle": "Summary",
-    "averagePulse": "Average pulse: {{value}} bpm",
     "unitNote": "Blood pressure values are in mmHg.",
     "readingsTitle": "Readings",
     "pulse": "Pulse (bpm)",
@@ -212,7 +210,11 @@
     "everyDay": "Every day",
     "noMedications": "No current medications.",
     "createWeb": "Print or save as PDF",
-    "explainWeb": "Choose a period. The report opens in your browser's print window, where you can print it or save it as a PDF to send."
+    "explainWeb": "Choose a period. The report opens in your browser's print window, where you can print it or save it as a PDF to send.",
+    "averageTile": "Average pressure",
+    "pulseTile": "Average pulse",
+    "highestTile": "Highest reading",
+    "lowestTile": "Lowest reading"
   },
   "hospitals": {
     "title": "Hospitals in Cairo and Giza",
@@ -448,8 +450,6 @@
       "noneNote": "If you feel unwell, contact your doctor."
     },
     "report": {
-      "highest": "Highest reading: {{value}} on {{date}}",
-      "lowest": "Lowest reading: {{value}} on {{date}}",
       "targetTitle": "Blood pressure target",
       "targetByPatient": "Entered by the patient.",
       "targetByDoctor": "Set by the doctor.",

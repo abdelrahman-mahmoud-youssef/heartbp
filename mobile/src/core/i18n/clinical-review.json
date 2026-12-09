@@ -175,9 +175,6 @@
     "clinical.report.disclaimer": {
       "status": "pending"
     },
-    "clinical.report.highest": {
-      "status": "pending"
-    },
     "clinical.report.limit.diastolicLower": {
       "status": "pending"
     },
@@ -194,9 +191,6 @@
       "status": "pending"
     },
     "clinical.report.limit.systolicUpper": {
-      "status": "pending"
-    },
-    "clinical.report.lowest": {
       "status": "pending"
     },
     "clinical.report.noTarget": {

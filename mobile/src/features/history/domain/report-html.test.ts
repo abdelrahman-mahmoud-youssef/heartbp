@@ -85,7 +85,9 @@ test('dates, times and values use Western digits in Arabic', () => {
   const page = html('ar');
 
   expect(page).not.toMatch(/[٠-٩۰-۹]/);
-  expect(page).toContain('<td>142</td><td>91</td><td>76</td>');
+  expect(page).toContain(
+    '<td class="num strong">142</td><td class="num strong">91</td><td class="num">76</td>',
+  );
   expect(page).toContain('8:05');
 });
 
@@ -93,7 +95,9 @@ test('without targets the report says so and names the guideline range of each r
   const page = html('en');
 
   expect(page).toContain(en.clinical.report.noTarget);
-  expect(page).toContain('<td>American Heart Association range: Stage 2</td><td>1</td>');
+  expect(page).toContain(
+    '<td>American Heart Association range: Stage 2</td><td class="num">1</td>',
+  );
 });
 
 test('with targets the report lists each limit, who set them and the result of each reading', () => {
@@ -116,8 +120,10 @@ test('with targets the report lists each limit, who set them and the result of e
   expect(page).toContain('<p>Pulse no lower than 50 bpm</p>');
   expect(page).not.toContain('Top number no lower than');
   expect(page).toContain(`<p>${en.clinical.report.targetByDoctor}</p>`);
-  expect(page).toContain('<td>Above target: top number, bottom number</td>');
-  expect(page).toContain('<td>Above target</td><td>1</td>');
+  expect(page).toContain(
+    '<span class="chip chip-above">Above target: top number, bottom number</span>',
+  );
+  expect(page).toContain('<td>Above target</td><td class="num">1</td>');
 });
 
 test('medications show their times and days with their dose counts', () => {
@@ -131,7 +137,7 @@ test('medications show their times and days with their dose counts', () => {
   });
 
   expect(page).toContain(
-    '<td>Amlodipine</td><td>5 mg</td><td>8:00 AM: Every day\n8:00 PM: Monday</td><td>1</td><td>0</td><td>0</td>',
+    '<td class="strong"><bdi>Amlodipine</bdi></td><td><bdi>5 mg</bdi></td><td>8:00 AM: Every day\n8:00 PM: Monday</td><td class="num">1</td><td class="num">0</td><td class="num">0</td>',
   );
 });
 
