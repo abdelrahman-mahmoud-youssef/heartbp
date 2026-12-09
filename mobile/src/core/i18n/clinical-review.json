@@ -360,6 +360,36 @@
     },
     "clinical.breathing.disclaimer": {
       "status": "pending"
+    },
+    "clinical.insights.title": {
+      "status": "pending"
+    },
+    "clinical.insights.none": {
+      "status": "pending"
+    },
+    "clinical.insights.doctor": {
+      "status": "pending"
+    },
+    "clinical.insights.timeOfDay.morning": {
+      "status": "pending"
+    },
+    "clinical.insights.timeOfDay.evening": {
+      "status": "pending"
+    },
+    "clinical.insights.weekend.weekend": {
+      "status": "pending"
+    },
+    "clinical.insights.weekend.weekdays": {
+      "status": "pending"
+    },
+    "clinical.insights.afterMissedDose": {
+      "status": "pending"
+    },
+    "clinical.insights.trend.down": {
+      "status": "pending"
+    },
+    "clinical.insights.trend.up": {
+      "status": "pending"
     }
   }
 }

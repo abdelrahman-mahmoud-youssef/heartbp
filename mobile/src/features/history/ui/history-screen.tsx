@@ -15,6 +15,7 @@ import { pageOf, Pagination } from '@/core/ui/pagination';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { addDays } from '@/features/medications/domain/local-time';
+import { InsightsCard } from '@/features/insights/ui/insights-card';
 import { DoseHistoryList, useDosesSince } from '@/features/medications/ui/dose-history-list';
 import { useToday } from '@/features/medications/ui/use-medications';
 import { useEvaluatedReadings } from '@/features/readings/ui/use-readings';
@@ -124,15 +125,18 @@ export function HistoryScreen() {
             </>
           )}
         </Card>
-        <Card>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {t('history.dosesTitle')}
-          </Text>
-          <Text style={styles.body} testID="history-adherence">
-            {t('history.adherence', counts)}
-          </Text>
-          <DoseHistoryList since={since} />
-        </Card>
+        <View style={styles.side}>
+          <InsightsCard showEmpty />
+          <Card>
+            <Text accessibilityRole="header" style={styles.heading}>
+              {t('history.dosesTitle')}
+            </Text>
+            <Text style={styles.body} testID="history-adherence">
+              {t('history.adherence', counts)}
+            </Text>
+            <DoseHistoryList since={since} />
+          </Card>
+        </View>
       </Columns>
     </Screen>
   );
@@ -141,6 +145,7 @@ export function HistoryScreen() {
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     headerAction: { alignItems: 'flex-start' },
+    side: { gap: tokens.space.lg },
     cardHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',

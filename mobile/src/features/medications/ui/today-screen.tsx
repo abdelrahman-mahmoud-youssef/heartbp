@@ -6,6 +6,7 @@ import { Screen } from '@/core/ui/screen';
 import { BreathingCard } from '@/features/breathing/ui/breathing-card';
 import { SetupPrompts } from '@/features/emergency/ui/setup-prompts';
 import { ReadingsTrend } from '@/features/history/ui/readings-trend';
+import { InsightsCard } from '@/features/insights/ui/insights-card';
 import { LatestReading } from '@/features/readings/ui/latest-reading';
 import { TargetSummary } from '@/features/readings/ui/target-summary';
 
@@ -29,6 +30,7 @@ export function TodayScreen() {
         <ReadingsTrend />
         <TodayDoses />
       </Columns>
+      <InsightsCard />
       <BreathingCard />
       <SetupPrompts />
     </Screen>

@@ -27,6 +27,15 @@ export type ClinicalDefaults = {
   };
   trend: { windowDays: number; minReadings: number; categoriesWithoutTargets: readonly string[] };
   breathing: { inhaleSeconds: number; exhaleSeconds: number; sessionMinutes: readonly number[] };
+  insights: {
+    windowDays: number;
+    minSpanDays: number;
+    minReadingsPerGroup: number;
+    minDifferenceMmhg: number;
+    morningHours: readonly [number, number];
+    eveningHours: readonly [number, number];
+    weekendDays: readonly number[];
+  };
 };
 
 const limits = (tier: typeof data.plausibility.reject) => ({
@@ -55,5 +64,14 @@ export const clinicalDefaults: ClinicalDefaults = {
     inhaleSeconds: data.breathing.inhale_seconds,
     exhaleSeconds: data.breathing.exhale_seconds,
     sessionMinutes: data.breathing.session_minutes,
+  },
+  insights: {
+    windowDays: data.insights.window_days,
+    minSpanDays: data.insights.min_span_days,
+    minReadingsPerGroup: data.insights.min_readings_per_group,
+    minDifferenceMmhg: data.insights.min_difference_mmhg,
+    morningHours: [data.insights.morning_hours[0], data.insights.morning_hours[1]],
+    eveningHours: [data.insights.evening_hours[0], data.insights.evening_hours[1]],
+    weekendDays: data.insights.weekend_days,
   },
 };

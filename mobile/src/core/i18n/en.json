@@ -483,6 +483,24 @@
     "breathing": {
       "intro": "Breathe slowly with the circle: in as it grows, out as it shrinks, about six breaths a minute.",
       "disclaimer": "This exercise is a relaxation aid and does not replace your medicines. If you feel dizzy, stop and breathe normally."
+    },
+    "insights": {
+      "title": "Patterns in your readings",
+      "none": "No patterns yet. They appear once you have enough readings over at least two weeks.",
+      "doctor": "Talk this over with your doctor.",
+      "timeOfDay": {
+        "morning": "Your readings were higher in the mornings than in the evenings over the last 30 days: on average {{morning}} in the mornings and {{evening}} in the evenings (mmHg).",
+        "evening": "Your readings were higher in the evenings than in the mornings over the last 30 days: on average {{evening}} in the evenings and {{morning}} in the mornings (mmHg)."
+      },
+      "weekend": {
+        "weekend": "Your readings were higher on Fridays and Saturdays than on other days over the last 30 days: on average {{weekend}} at the weekend and {{weekdays}} on other days (mmHg).",
+        "weekdays": "Your readings were higher on weekdays than on Fridays and Saturdays over the last 30 days: on average {{weekdays}} on weekdays and {{weekend}} at the weekend (mmHg)."
+      },
+      "afterMissedDose": "Your readings were higher on days after a missed dose: on average {{afterMissed}} after a missed dose and {{afterTaken}} after all doses were taken (mmHg).",
+      "trend": {
+        "down": "Your readings went down over the last 30 days: on average {{earlier}} at first and {{later}} in recent days (mmHg).",
+        "up": "Your readings went up over the last 30 days: on average {{earlier}} at first and {{later}} in recent days (mmHg)."
+      }
     }
   },
   "emergencyBar": {

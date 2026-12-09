@@ -122,5 +122,25 @@
       5,
       10
     ]
+  },
+  "insights": {
+    "source": "No published source. Descriptive patterns only; every limit is a product choice for clinical review.",
+    "clinical_review_status": "pending",
+    "window_days": 30,
+    "min_span_days": 14,
+    "min_readings_per_group": 5,
+    "min_difference_mmhg": 5,
+    "morning_hours": [
+      4,
+      12
+    ],
+    "evening_hours": [
+      16,
+      24
+    ],
+    "weekend_days": [
+      5,
+      6
+    ]
   }
 }
