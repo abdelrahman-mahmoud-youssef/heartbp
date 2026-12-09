@@ -56,6 +56,8 @@ one light token set (heartbp-ui-design).
 | maplibre-gl | 6.20.0 (exact) | BSD-3-Clause | the hospitals map on web; draws Arabic without a plugin |
 | @expo-google-fonts/readex-pro | 0.4.1 (exact) | MIT, fonts OFL-1.1 | the app font, Arabic and Latin (heartbp-ui-design) |
 | @axe-core/playwright | 4.14.1 (exact) | MPL-2.0 | the web accessibility check, `e2e/web-a11y.e2e.ts` (dev) |
+| react-native-reanimated, react-native-worklets | 4.7.1, 0.13.0 (exact) | MIT | the breathing circle (approved 2026-12-10); Jest uses `test/jest-resolver.js`, which chains Reanimated's resolver with React Native's |
+| expo-haptics | 58.0.8 (exact) | MIT | a light tap at each breathing phase change (not on web) |
 | serve | 14.2.8 (exact) | MIT | serves the web export with its headers (dev dependency, used by the web service) |
 | @playwright/test, @types/react-dom | 1.65.2, 19.3.0 (exact) | Apache-2.0, MIT | the web smoke test and the web picker test (dev) |
 
@@ -76,8 +78,6 @@ this project does not use or has not approved. Remove them in the scaffolding ch
 - `@expo/ui`, `expo-glass-effect`, `expo-symbols` (not approved; glass is a banned look)
 - `expo-image`, `expo-device`, `expo-web-browser`, `react-native-gesture-handler` (unused until a
   feature needs them)
-- `react-native-reanimated`, `react-native-worklets` (not approved; no animation library yet)
-- `react-native-web`, `react-dom` and the `web` config block (no web target)
 - `userInterfaceStyle: "automatic"` (set `"light"`; keep `expo-system-ui`, which applies it on
   Android)
 - the demo screens, components, images and `scripts/reset-project.js`
