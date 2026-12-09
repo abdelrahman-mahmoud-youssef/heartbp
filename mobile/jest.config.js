@@ -10,6 +10,7 @@ module.exports = {
       displayName: 'native',
       preset: 'jest-expo',
       globalSetup: '<rootDir>/test/global-setup.js',
+      resolver: '<rootDir>/test/jest-resolver.js',
       // The native notifications module is replaced at its boundary; the app's adapter still runs.
       moduleNameMapper: {
         '^expo-notifications$': '<rootDir>/test/fakes/expo-notifications.ts',

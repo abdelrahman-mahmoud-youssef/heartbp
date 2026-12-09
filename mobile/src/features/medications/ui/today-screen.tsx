@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Columns } from '@/core/ui/columns';
 import { PageHeader } from '@/core/ui/page-header';
 import { Screen } from '@/core/ui/screen';
+import { BreathingCard } from '@/features/breathing/ui/breathing-card';
 import { SetupPrompts } from '@/features/emergency/ui/setup-prompts';
 import { ReadingsTrend } from '@/features/history/ui/readings-trend';
 import { LatestReading } from '@/features/readings/ui/latest-reading';
@@ -28,6 +29,7 @@ export function TodayScreen() {
         <ReadingsTrend />
         <TodayDoses />
       </Columns>
+      <BreathingCard />
       <SetupPrompts />
     </Screen>
   );

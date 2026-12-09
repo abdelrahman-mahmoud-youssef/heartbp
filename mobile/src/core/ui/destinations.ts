@@ -19,7 +19,7 @@ export const destinations: readonly Destination[] = [
 ];
 
 const sections: Record<Destination['key'], readonly string[]> = {
-  today: ['/', '/symptoms'],
+  today: ['/', '/symptoms', '/breathing'],
   readings: ['/readings', '/reading', '/targets'],
   medications: ['/medications', '/medication', '/reminders'],
   history: ['/history', '/report'],

@@ -479,6 +479,10 @@
       "emergencyOnly": "Only hospitals listed with an emergency department",
       "callNotice": "In an emergency, call {{number}}.",
       "emergencyFilter": "Emergency"
+    },
+    "breathing": {
+      "intro": "Breathe slowly with the circle: in as it grows, out as it shrinks, about six breaths a minute.",
+      "disclaimer": "This exercise is a relaxation aid and does not replace your medicines. If you feel dizzy, stop and breathe normally."
     }
   },
   "emergencyBar": {
@@ -542,5 +546,21 @@
     "previous": "Previous",
     "next": "Next",
     "status": "Page {{page}} of {{pages}}"
+  },
+  "breathing": {
+    "title": "Breathing exercise",
+    "homeBody": "A few minutes of slow breathing to help you relax.",
+    "open": "Start a breathing exercise",
+    "duration": "Session length",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "start": "Start",
+    "stop": "Stop",
+    "again": "Do it again",
+    "in": "Breathe in",
+    "out": "Breathe out",
+    "remaining": "Time left: {{time}}",
+    "done": "Exercise finished",
+    "measureNow": "Measure your blood pressure now"
   }
 }

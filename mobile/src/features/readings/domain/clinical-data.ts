@@ -26,6 +26,7 @@ export type ClinicalDefaults = {
     pulseMaxBpm: number;
   };
   trend: { windowDays: number; minReadings: number; categoriesWithoutTargets: readonly string[] };
+  breathing: { inhaleSeconds: number; exhaleSeconds: number; sessionMinutes: readonly number[] };
 };
 
 const limits = (tier: typeof data.plausibility.reject) => ({
@@ -49,5 +50,10 @@ export const clinicalDefaults: ClinicalDefaults = {
     windowDays: data.trend.window_days,
     minReadings: data.trend.min_readings,
     categoriesWithoutTargets: data.trend.categories_without_targets,
+  },
+  breathing: {
+    inhaleSeconds: data.breathing.inhale_seconds,
+    exhaleSeconds: data.breathing.exhale_seconds,
+    sessionMinutes: data.breathing.session_minutes,
   },
 };

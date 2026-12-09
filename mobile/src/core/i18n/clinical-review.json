@@ -354,6 +354,12 @@
     },
     "clinical.hospitals.emergencyFilter": {
       "status": "pending"
+    },
+    "clinical.breathing.intro": {
+      "status": "pending"
+    },
+    "clinical.breathing.disclaimer": {
+      "status": "pending"
     }
   }
 }
