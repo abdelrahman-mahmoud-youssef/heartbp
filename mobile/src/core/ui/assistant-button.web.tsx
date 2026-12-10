@@ -16,34 +16,29 @@ export function AssistantButton() {
   const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
   const pulse = usePulse();
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] });
   return (
     <View
       pointerEvents="box-none"
       style={[styles.anchor, i18n.dir() === 'rtl' ? styles.left : styles.right]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('assistant.buttonHint')}
-        onPress={() => router.push('/assistant')}
-        testID="assistant-button"
-        style={styles.target}
-      >
-        {({ pressed, hovered }: Interaction) => (
-          <>
-            <Animated.View
-              style={[
-                styles.circle,
-                (hovered || pressed) && styles.active,
-                { transform: [{ scale }] },
-              ]}
-            >
-              <RobotIcon color={tokens.color.onPrimary} size={tokens.emergencyButtonHeight * 0.5} />
-            </Animated.View>
-            <Text style={styles.label}>{t('assistant.buttonLabel')}</Text>
-          </>
-        )}
-      </Pressable>
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={t('assistant.buttonHint')}
+          onPress={() => router.push('/assistant')}
+          testID="assistant-button"
+          style={({ pressed, hovered }: Interaction) => [
+            styles.pill,
+            (hovered || pressed) && styles.active,
+          ]}
+        >
+          <View style={styles.badge}>
+            <RobotIcon color={tokens.color.primary} size={tokens.iconSize} />
+          </View>
+          <Text style={styles.label}>{t('assistant.buttonLabel')}</Text>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -51,28 +46,28 @@ export function AssistantButton() {
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     anchor: { position: 'absolute', bottom: tokens.space.lg },
-    left: { left: tokens.space.lg },
-    right: { right: tokens.space.lg },
-    target: { alignItems: 'center', gap: tokens.space.xs, padding: tokens.space.xs },
-    circle: {
-      width: tokens.emergencyButtonHeight,
-      height: tokens.emergencyButtonHeight,
+    left: { left: tokens.space.md },
+    right: { right: tokens.space.md },
+    pill: {
+      minHeight: tokens.primaryButtonHeight,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.sm,
+      paddingStart: tokens.space.xs,
+      paddingEnd: tokens.space.lg,
+      paddingVertical: tokens.space.xs,
+      borderRadius: tokens.radius.pill,
+      backgroundColor: tokens.color.primary,
+      ...tokens.elevation.raised,
+    },
+    active: { backgroundColor: tokens.color.primaryPressed },
+    badge: {
+      width: tokens.touchTarget,
+      height: tokens.touchTarget,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: tokens.radius.pill,
-      backgroundColor: tokens.color.primary,
-      borderWidth: 4,
-      borderColor: tokens.color.accent,
-      boxShadow: `0 0 0 6px ${tokens.color.accentSoft}, 0 14px 28px -12px ${tokens.color.primary}`,
+      backgroundColor: tokens.color.surface,
     },
-    active: { backgroundColor: tokens.color.primaryPressed },
-    label: {
-      ...tokens.type.label,
-      fontFamily: tokens.type.button.fontFamily,
-      color: tokens.color.onPrimary,
-      textAlign: 'center',
-      paddingHorizontal: tokens.space.sm,
-      borderRadius: tokens.radius.pill,
-      backgroundColor: tokens.color.primary,
-    },
+    label: { ...tokens.type.button, color: tokens.color.onPrimary },
   });
