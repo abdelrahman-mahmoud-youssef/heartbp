@@ -26,6 +26,11 @@ export default defineRailway((ctx, project) => {
       CORS_ALLOWED_ORIGINS: staging
         ? `https://${WEB_DOMAIN}`
         : 'https://${{web.RAILWAY_PUBLIC_DOMAIN}}',
+      // The OAuth server and /mcp are on in staging only, until production is asked for.
+      ...(staging && {
+        PUBLIC_API_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
+        PUBLIC_WEB_URL: `https://${WEB_DOMAIN}`,
+      }),
     },
   });
 
