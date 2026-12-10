@@ -206,7 +206,7 @@ formatters:
   command under `cmd/`), and `RAILPACK_GO_VERSION` only to override the go.mod version. If that is ever
   not enough, use a `railpack.json` in `/backend`, Railpack's own config file.
 - Infrastructure as Code (adopted 2026-11-28). `.railway/railway.ts` defines project `heartbp`,
-  environment `staging` (the file refuses any other environment), region `europe-west4-drams3a`
+  environments `staging` and `production` (the file refuses any other; each has its own Postgres), region `europe-west4-drams3a`
   (EU West, Amsterdam), Postgres (`postgres-ssl:18`; Railway attaches its volume at
   `/var/lib/postgresql/data`) and the `api` service: source GitHub
   `abdelrahman-mahmoud-youssef/heartbp` (private), branch `main`, root `/backend`, builder `RAILPACK`, healthcheck
@@ -223,6 +223,12 @@ formatters:
     networking unmanaged, so an apply never removes it). `PORT` is injected by Railway. The project and
     the environment were created with `railway init` and `railway environment new`; `railway init` also
     made an empty `production` environment.
+  - Production (created 2026-12-10 through the same file, `railway config apply --environment
+    production`): its `AUTH_HMAC_KEY` was generated and piped in with `--stdin`; its domains were
+    generated with `railway domain` (api `api-production-1087261c.up.railway.app`, web
+    `web-production-3c76ce35.up.railway.app`) and stay unmanaged by the file, which instead points
+    production CORS at `${{web.RAILWAY_PUBLIC_DOMAIN}}`. The EAS `production` environment's
+    `HEARTBP_API_BASE_URL` is the production API.
   - Deploy: a push to `main` on GitHub deploys staging (connected 2026-11-28) when it changes a file
     under `backend/`: `watchPatterns: ['/backend/**']` (gitignore-style, matched from the repository
     root even with a root directory; docs.railway.com/builds/build-configuration). `railway up --service api --ci` from

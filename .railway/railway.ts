@@ -4,8 +4,9 @@ const EUROPE_WEST = 'europe-west4-drams3a';
 const WEB_DOMAIN = 'heartbp-web-staging.up.railway.app';
 
 export default defineRailway((ctx, project) => {
-  if (!ctx.isEnvironment('staging')) {
-    throw new Error('only the staging environment is defined here');
+  const staging = ctx.isEnvironment('staging');
+  if (!staging && !ctx.isEnvironment('production')) {
+    throw new Error('only the staging and production environments are defined here');
   }
 
   const db = postgres('Postgres', { region: EUROPE_WEST });
@@ -22,7 +23,9 @@ export default defineRailway((ctx, project) => {
       RAILPACK_GO_BIN: 'api',
       DATABASE_URL: db.env.DATABASE_URL,
       AUTH_HMAC_KEY: preserve(),
-      CORS_ALLOWED_ORIGINS: `https://${WEB_DOMAIN}`,
+      CORS_ALLOWED_ORIGINS: staging
+        ? `https://${WEB_DOMAIN}`
+        : 'https://${{web.RAILWAY_PUBLIC_DOMAIN}}',
     },
   });
 
@@ -36,7 +39,7 @@ export default defineRailway((ctx, project) => {
     startCommand: 'npm run web:serve',
     healthcheck: '/',
     regions: { [EUROPE_WEST]: 1 },
-    networking: { serviceDomains: { [WEB_DOMAIN]: {} } },
+    networking: staging ? { serviceDomains: { [WEB_DOMAIN]: {} } } : undefined,
     env: {
       HEARTBP_API_BASE_URL: 'https://${{api.RAILWAY_PUBLIC_DOMAIN}}',
     },
