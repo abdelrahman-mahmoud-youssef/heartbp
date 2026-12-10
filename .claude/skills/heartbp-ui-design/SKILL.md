@@ -145,9 +145,12 @@ The plainest, highest-contrast screen in the app.
   and one line names texting, contact picking and location sharing as phone-app features.
 
 On the patient's screens the assistant takes this place (decided 2026-12-10 by the product owner): a navy
-bar on phones and a navy round button on web with the sparkles icon and two soft pulses when a screen
-opens; the chat screen starts with the red call button and keeps the emergency button. Error, linking and
-onboarding screens keep the emergency button described here.
+bar on phones and, on web, a navy round button with the robot icon and no visible word (the name is its
+accessibility label, an exception to the icon-and-label rule), with two soft pulses when a screen opens.
+The chat screen has no floating button: the red call-123 button is pinned above the messages. The chat
+looks like a messaging app: bubbles, a composer with icon-only mic and send buttons (spoken labels), typing
+dots, and new messages that fade in. Error, linking and onboarding screens keep the emergency button
+described here.
 
 The persistent emergency button: on phones a full-width red bar above the tabs. On web (decided
 2026-12-03) a 72 round red button with a phone icon and the visible label "طوارئ"/"Emergency" under
