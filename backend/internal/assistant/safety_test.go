@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -120,5 +121,15 @@ func TestTheDoseFilter(t *testing.T) {
 		if s.DoseAdvice(text) {
 			t.Errorf("blocked: %q", text)
 		}
+	}
+}
+
+func TestReleasedSentencesKeepTheirLineBreaks(t *testing.T) {
+	var got strings.Builder
+	out := &sentences{safety: loadSafety(t), emit: func(e Event) { got.WriteString(e.Text) }}
+	out.write("Sit down first.\n- Rest for five minutes.\n- Keep your arm at heart level.")
+	out.release()
+	if want := "Sit down first.\n- Rest for five minutes.\n- Keep your arm at heart level."; got.String() != want {
+		t.Errorf("got %q, want %q", got.String(), want)
 	}
 }

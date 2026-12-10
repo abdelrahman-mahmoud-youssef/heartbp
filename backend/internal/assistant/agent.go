@@ -248,10 +248,10 @@ func (s *sentences) write(text string) {
 
 func (s *sentences) release() {
 	chunk := s.pending.String()
-	s.pending.Reset()
 	if s.blocked || strings.TrimSpace(chunk) == "" {
 		return
 	}
+	s.pending.Reset()
 	if s.safety.DoseAdvice(s.said.String() + chunk) {
 		s.blocked = true
 		s.emit(Event{Type: "deferral"})
