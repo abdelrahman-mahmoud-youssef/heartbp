@@ -13,6 +13,8 @@ func NewProvider(cfg config.AssistantConfig) Provider {
 		return NewFakeProvider(nil)
 	case "anthropic":
 		return NewAnthropicProvider(cfg.APIKey, cfg.Model)
+	case "openai_compatible":
+		return NewOpenAICompatibleProvider(cfg.BaseURL, cfg.APIKey, cfg.Model)
 	}
 	return nil
 }

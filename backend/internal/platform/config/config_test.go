@@ -14,7 +14,8 @@ var keys = []string{
 	"AUTH_REGISTER_IP_MAX_REQUESTS", "AUTH_SESSION_IP_MAX_REQUESTS", "AUTH_LINK_IP_MAX_REQUESTS",
 	"CORS_ALLOWED_ORIGINS", "AUTH_OAUTH_IP_MAX_REQUESTS", "MCP_ACCOUNT_MAX_REQUESTS", "PUBLIC_API_URL", "PUBLIC_WEB_URL",
 	"ASSISTANT_PROVIDER", "ASSISTANT_API_KEY", "ASSISTANT_MODEL", "ASSISTANT_DAILY_MESSAGES", "ASSISTANT_DAILY_COST_CAP_USD",
-	"ASSISTANT_MAX_TOOL_STEPS", "ASSISTANT_REQUEST_TIMEOUT_SECONDS",
+	"ASSISTANT_MAX_TOOL_STEPS", "ASSISTANT_REQUEST_TIMEOUT_SECONDS", "ASSISTANT_BASE_URL",
+	"ASSISTANT_INPUT_USD_PER_MTOK", "ASSISTANT_OUTPUT_USD_PER_MTOK",
 }
 
 func validEnv() map[string]string {
@@ -286,6 +287,16 @@ func TestAssistant(t *testing.T) {
 		{name: "anthropic with a key", env: with(map[string]string{"ASSISTANT_PROVIDER": "anthropic", "ASSISTANT_API_KEY": secret}), check: func(a AssistantConfig) bool {
 			return a.APIKey == secret
 		}},
+		{name: "anthropic defaults to Claude Sonnet", env: with(map[string]string{"ASSISTANT_PROVIDER": "anthropic", "ASSISTANT_API_KEY": secret}), check: func(a AssistantConfig) bool {
+			return a.Model == "claude-sonnet-5-5" && a.InputUSDPerMTok > 0
+		}},
+		{name: "a free OpenAI-compatible provider defaults to Groq at no cost", env: with(map[string]string{"ASSISTANT_PROVIDER": "openai_compatible", "ASSISTANT_API_KEY": secret, "ASSISTANT_MODEL": "some-model"}), check: func(a AssistantConfig) bool {
+			return a.BaseURL == "https://api.groq.com/openai/v1" && a.Model == "some-model" && a.InputUSDPerMTok == 0 && a.OutputUSDPerMTok == 0
+		}},
+		{name: "an OpenAI-compatible provider takes another endpoint and prices", env: with(map[string]string{"ASSISTANT_PROVIDER": "openai_compatible", "ASSISTANT_API_KEY": secret, "ASSISTANT_MODEL": "m", "ASSISTANT_BASE_URL": "https://openrouter.ai/api/v1", "ASSISTANT_INPUT_USD_PER_MTOK": "0.5", "ASSISTANT_OUTPUT_USD_PER_MTOK": "1"}), check: func(a AssistantConfig) bool {
+			return a.BaseURL == "https://openrouter.ai/api/v1" && a.InputUSDPerMTok == 0.5
+		}},
+		{name: "an OpenAI-compatible provider needs a model", env: with(map[string]string{"ASSISTANT_PROVIDER": "openai_compatible", "ASSISTANT_API_KEY": secret}), wantErr: true},
 		{name: "an unknown provider is refused", env: with(map[string]string{"ASSISTANT_PROVIDER": "other"}), wantErr: true},
 		{name: "limits can be changed", env: with(map[string]string{"ASSISTANT_PROVIDER": "fake", "ASSISTANT_DAILY_MESSAGES": "5", "ASSISTANT_DAILY_COST_CAP_USD": "2.5", "ASSISTANT_MAX_TOOL_STEPS": "2", "ASSISTANT_REQUEST_TIMEOUT_SECONDS": "12"}), check: func(a AssistantConfig) bool {
 			return a.DailyMessages == 5 && a.DailyCostCapUSD == 2.5 && a.MaxToolSteps == 2 && a.RequestTimeout.Seconds() == 12

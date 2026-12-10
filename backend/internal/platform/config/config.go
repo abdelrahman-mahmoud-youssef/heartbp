@@ -33,6 +33,7 @@ type Config struct {
 type AssistantConfig struct {
 	Provider         string
 	APIKey           string
+	BaseURL          string
 	Model            string
 	DailyMessages    int
 	DailyCostCapUSD  float64
@@ -48,7 +49,6 @@ type AssistantConfig struct {
 
 func DefaultAssistantConfig() AssistantConfig {
 	return AssistantConfig{
-		Model:            "claude-sonnet-5-5",
 		DailyMessages:    20,
 		DailyCostCapUSD:  10,
 		InputUSDPerMTok:  2,
@@ -221,18 +221,34 @@ func required(key string) (string, error) {
 func loadAssistant(a *AssistantConfig) error {
 	var errs []error
 	a.Provider = os.Getenv("ASSISTANT_PROVIDER")
+	a.Model = os.Getenv("ASSISTANT_MODEL")
 	switch a.Provider {
-	case "":
-	case "fake":
-	case "anthropic":
+	case "", "fake":
+	case "anthropic", "openai_compatible":
 		if a.APIKey = os.Getenv("ASSISTANT_API_KEY"); a.APIKey == "" {
-			errs = append(errs, errors.New("ASSISTANT_API_KEY is required when ASSISTANT_PROVIDER is anthropic"))
+			errs = append(errs, fmt.Errorf("ASSISTANT_API_KEY is required when ASSISTANT_PROVIDER is %s", a.Provider))
 		}
 	default:
-		errs = append(errs, errors.New("ASSISTANT_PROVIDER must be empty, anthropic or fake"))
+		errs = append(errs, errors.New("ASSISTANT_PROVIDER must be empty, anthropic, openai_compatible or fake"))
 	}
-	if v := os.Getenv("ASSISTANT_MODEL"); v != "" {
-		a.Model = v
+	switch a.Provider {
+	case "anthropic":
+		if a.Model == "" {
+			a.Model = "claude-sonnet-5-5"
+		}
+	case "openai_compatible":
+		// Free tiers by default: Groq's endpoint, and no per-token price unless one is set.
+		a.BaseURL, a.InputUSDPerMTok, a.OutputUSDPerMTok = "https://api.groq.com/openai/v1", 0, 0
+		if raw := os.Getenv("ASSISTANT_BASE_URL"); raw != "" {
+			if u, err := url.Parse(raw); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+				errs = append(errs, errors.New("ASSISTANT_BASE_URL must be an http or https URL"))
+			} else {
+				a.BaseURL = raw
+			}
+		}
+		if a.Model == "" {
+			errs = append(errs, errors.New("ASSISTANT_MODEL is required when ASSISTANT_PROVIDER is openai_compatible"))
+		}
 	}
 	for name, dst := range map[string]*int{
 		"ASSISTANT_DAILY_MESSAGES":    &a.DailyMessages,
@@ -255,8 +271,8 @@ func loadAssistant(a *AssistantConfig) error {
 		"ASSISTANT_OUTPUT_USD_PER_MTOK": &a.OutputUSDPerMTok,
 	} {
 		if raw, ok := os.LookupEnv(name); ok {
-			if f, err := strconv.ParseFloat(raw, 64); err != nil || f <= 0 || f > 100000 {
-				errs = append(errs, fmt.Errorf("%s must be a positive number", name))
+			if f, err := strconv.ParseFloat(raw, 64); err != nil || f < 0 || f > 100000 {
+				errs = append(errs, fmt.Errorf("%s must be a number from 0 to 100000", name))
 			} else {
 				*dst = f
 			}
