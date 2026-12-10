@@ -1,8 +1,11 @@
 const expoPreset = require('jest-expo/jest-preset');
 const webPreset = require('jest-expo/web/jest-preset');
 
-// uuid 14 ships only ES modules, so it must be transformed like the Expo packages.
-const withUuid = (patterns) => [patterns[0].replace('(?!(', '(?!(uuid|'), ...patterns.slice(1)];
+// uuid 14 and the FormatJS polyfills ship only ES modules, so they are transformed like Expo's.
+const withUuid = (patterns) => [
+  patterns[0].replace('(?!(', '(?!(uuid|@formatjs|'),
+  ...patterns.slice(1),
+];
 
 module.exports = {
   projects: [

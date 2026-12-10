@@ -104,7 +104,6 @@ under the ODbL. The map is MapLibre React Native with OpenFreeMap tiles: no API 
   release.
 - The end-to-end test tool for the mobile flows: at release. Until then those flows are tested by hand
   on a development build.
-- An `Intl.PluralRules` polyfill: at the first development build, if Hermes lacks it.
 
 **Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
 - go-cmp for Go tests. The dialer needs no package (React Native `Linking`).

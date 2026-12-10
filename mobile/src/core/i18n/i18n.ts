@@ -1,3 +1,6 @@
+// Hermes may lack Intl.PluralRules; without it Arabic plurals fall back to the wrong form.
+import './intl-polyfills';
+
 import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';

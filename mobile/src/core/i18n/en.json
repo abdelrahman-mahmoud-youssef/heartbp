@@ -478,7 +478,7 @@
       "emergencyListed": "Listed with an emergency department",
       "emergencyOnly": "Only hospitals listed with an emergency department",
       "callNotice": "In an emergency, call {{number}}.",
-      "emergencyFilter": "Emergency"
+      "emergencyFilter": "Emergency department listed"
     },
     "breathing": {
       "intro": "Breathe slowly with the circle: in as it grows, out as it shrinks, about six breaths a minute.",

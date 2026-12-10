@@ -8,6 +8,8 @@ import {
   formatWeekdayShort,
   westernDigits,
 } from './format';
+import i18n from './i18n';
+import { isolateLtr } from './isolate';
 
 const easternDigit = /[٠-٩۰-۹]/;
 
@@ -43,4 +45,22 @@ test('Arabic-Indic and Extended Arabic-Indic digits become Western', () => {
 test('no translation contains Arabic-Indic digits', () => {
   expect(JSON.stringify(ar)).not.toMatch(easternDigit);
   expect(JSON.stringify(en)).not.toMatch(easternDigit);
+});
+
+test.each([
+  ['2026-01-05', 'يناير'],
+  ['2026-02-05', 'فبراير'],
+  ['2026-05-05', 'مايو'],
+  ['2026-09-05', 'سبتمبر'],
+  ['2026-12-05', 'ديسمبر'],
+])('%s in Arabic uses the Egyptian month %s', (date, month) => {
+  expect(formatDate(date, 'ar')).toContain(month);
+});
+
+test('a reading inside an Arabic sentence stays one left-to-right run', () => {
+  const value = isolateLtr('142/91');
+  const text = i18n.getFixedT('ar')('readings.averageValue', { systolic: 142, diastolic: 91 });
+  expect(text).toBe('142/91 مم زئبق');
+  expect(value).toBe('\u2066142/91\u2069');
+  expect(`${value} مم زئبق`).toMatch(/^\u2066[\d/]+\u2069 مم زئبق$/);
 });

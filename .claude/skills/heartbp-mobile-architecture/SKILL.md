@@ -58,6 +58,9 @@ one light token set (heartbp-ui-design).
 | @axe-core/playwright | 4.14.1 (exact) | MPL-2.0 | the web accessibility check, `e2e/web-a11y.e2e.ts` (dev) |
 | react-native-reanimated, react-native-worklets | 4.7.1, 0.13.0 (exact) | MIT | the breathing circle (approved 2026-12-10); Jest uses `test/jest-resolver.js`, which chains Reanimated's resolver with React Native's |
 | expo-haptics | 58.0.8 (exact) | MIT | a light tap at each breathing phase change (not on web) |
+| @formatjs/intl-pluralrules | 7.2.1 (exact) | MIT | Arabic plural forms where Hermes lacks `Intl.PluralRules` |
+| @formatjs/intl-locale | 5.5.3 (exact) | MIT | required by the PluralRules polyfill |
+| @formatjs/intl-getcanonicallocales | 4.0.0 (exact) | MIT | required by the Locale polyfill |
 | serve | 14.2.8 (exact) | MIT | serves the web export with its headers (dev dependency, used by the web service) |
 | @playwright/test, @types/react-dom | 1.65.2, 19.3.0 (exact) | Apache-2.0, MIT | the web smoke test and the web picker test (dev) |
 
@@ -407,10 +410,10 @@ only and never stores patient data at rest.
 - **Key parity:** `en.json` has every key of `ar.json` once plural suffixes are removed. Arabic needs
   `_zero`, `_one`, `_two`, `_few`, `_many` and `_other`; English needs `_one` and `_other`. A unit test
   compares the two files with suffixes stripped.
-- **Plural support:** i18next uses `Intl.PluralRules`. Hermes's Intl documentation does not list it,
-  and i18next silently falls back to a rule that never selects `_few` or `_many`. Check
-  `typeof Intl.PluralRules` and the Arabic forms on the first development build. A PluralRules polyfill
-  is decided then, if Hermes lacks it (heartbp-conventions).
+- **Plural support (decided 2026-12-10):** i18next uses `Intl.PluralRules`, which Hermes may lack;
+  without it i18next silently uses a rule that never selects `_few` or `_many`. `core/i18n/intl-polyfills.ts`
+  loads the FormatJS `polyfill.js` entries (each installs only when the runtime lacks the API) with the
+  ar and en plural data, and `i18n.ts` imports it first. A unit test checks the Arabic forms.
 - **Language:** the device language if it is Arabic or English (from `expo-localization`
   `getLocales()`), otherwise Arabic. A choice made in settings is stored in kv-store and wins
   (`core/i18n/language-setting.ts`, read by `startupLanguage` when i18n starts). The switch is in Account. `chooseLanguage` stores the choice and calls `applyLayoutDirection`,
