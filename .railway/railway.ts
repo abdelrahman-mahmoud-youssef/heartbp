@@ -23,6 +23,9 @@ export default defineRailway((ctx, project) => {
       RAILPACK_GO_BIN: 'api',
       DATABASE_URL: db.env.DATABASE_URL,
       AUTH_HMAC_KEY: preserve(),
+      // The model key is set by hand with --stdin; the assistant is on only where a key is set.
+      ASSISTANT_API_KEY: preserve(),
+      ...(!staging && { ASSISTANT_PROVIDER: 'anthropic' }),
       CORS_ALLOWED_ORIGINS: staging
         ? `https://${WEB_DOMAIN}`
         : 'https://${{web.RAILWAY_PUBLIC_DOMAIN}}',
