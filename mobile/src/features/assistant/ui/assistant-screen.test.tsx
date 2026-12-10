@@ -108,6 +108,7 @@ test.each([
       call.method === 'POST' ? status({ consent: true }) : status(),
     );
     expect(await screen.findByText(text.assistant.consentBody)).toBeOnTheScreen();
+    expect(screen.getByTestId('assistant-call-first')).toBeOnTheScreen();
     expectAccessible('assistant-screen');
 
     await fireEvent.press(screen.getByTestId('assistant-allow'));

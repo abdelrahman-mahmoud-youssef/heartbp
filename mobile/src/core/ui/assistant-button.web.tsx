@@ -1,24 +1,26 @@
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
 import { Icon } from './icon';
 import type { Interaction } from './interaction';
+import { usePulse } from './use-pulse';
 
-// The corner opposite the emergency button: bottom right in Arabic, bottom left in English. Set explicitly,
-// because react-native-web does not mirror start and end on absolute positions.
+// The emergency button's corner (decided 2026-12-10 by the product owner): bottom left in Arabic, bottom
+// right in English, set explicitly because react-native-web does not mirror start and end on absolute positions.
 export function AssistantButton() {
   const { t, i18n } = useTranslation();
   const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
-  if (usePathname() === '/assistant') return null;
+  const pulse = usePulse();
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.anchor, i18n.dir() === 'rtl' ? styles.right : styles.left]}
+      style={[styles.anchor, i18n.dir() === 'rtl' ? styles.left : styles.right]}
     >
       <Pressable
         accessibilityRole="button"
@@ -29,9 +31,15 @@ export function AssistantButton() {
       >
         {({ pressed, hovered }: Interaction) => (
           <>
-            <View style={[styles.circle, (hovered || pressed) && styles.active]}>
-              <Icon name="chatbubbles" color={tokens.color.onPrimary} />
-            </View>
+            <Animated.View
+              style={[
+                styles.circle,
+                (hovered || pressed) && styles.active,
+                { transform: [{ scale }] },
+              ]}
+            >
+              <Icon name="sparkles" color={tokens.color.onPrimary} />
+            </Animated.View>
             <Text style={styles.label}>{t('assistant.buttonLabel')}</Text>
           </>
         )}
@@ -53,7 +61,7 @@ const makeStyles = (tokens: Tokens) =>
       justifyContent: 'center',
       borderRadius: tokens.radius.pill,
       backgroundColor: tokens.color.primary,
-      ...tokens.elevation.raised,
+      boxShadow: `0 0 0 6px ${tokens.color.accentSoft}`,
     },
     active: { backgroundColor: tokens.color.primaryPressed },
     label: {

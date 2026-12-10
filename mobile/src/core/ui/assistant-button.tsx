@@ -1,18 +1,20 @@
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
 import { Icon } from './icon';
 import type { Interaction } from './interaction';
+import { usePulse } from './use-pulse';
 
-// Beside the emergency bar, at its end, so it never covers or shrinks the call to 123 out of reach.
+// Where the emergency bar was (decided 2026-12-10 by the product owner): the chat opens with the call to 123 first.
 export function AssistantButton() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
-  if (usePathname() === '/assistant') return null;
+  const pulse = usePulse();
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] });
   return (
     <Pressable
       accessibilityRole="button"
@@ -20,11 +22,13 @@ export function AssistantButton() {
       onPress={() => router.push('/assistant')}
       testID="assistant-button"
       style={({ pressed, hovered }: Interaction) => [
-        styles.button,
+        styles.bar,
         (hovered || pressed) && styles.active,
       ]}
     >
-      <Icon name="chatbubbles" color={styles.label.color} />
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Icon name="sparkles" color={styles.label.color} />
+      </Animated.View>
       <Text style={styles.label}>{t('assistant.buttonLabel')}</Text>
     </Pressable>
   );
@@ -32,21 +36,16 @@ export function AssistantButton() {
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    button: {
+    bar: {
       minHeight: tokens.primaryButtonHeight,
-      minWidth: tokens.primaryButtonHeight,
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: tokens.space.xs,
+      gap: tokens.space.sm,
       paddingHorizontal: tokens.space.md,
-      paddingVertical: tokens.space.xs,
+      paddingVertical: tokens.space.sm,
       backgroundColor: tokens.color.primary,
     },
     active: { backgroundColor: tokens.color.primaryPressed },
-    label: {
-      ...tokens.type.label,
-      fontFamily: tokens.type.button.fontFamily,
-      color: tokens.color.onPrimary,
-      textAlign: 'center',
-    },
+    label: { ...tokens.type.button, color: tokens.color.onPrimary, textAlign: 'center' },
   });

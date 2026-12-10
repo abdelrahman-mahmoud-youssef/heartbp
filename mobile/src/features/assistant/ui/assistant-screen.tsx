@@ -40,6 +40,18 @@ const destinations: Record<Destination, Href> = {
 
 const suggestions = ['latest', 'week', 'measure', 'insights'] as const;
 
+function CallFirst() {
+  const { t } = useTranslation();
+  const { emergency, call } = useEmergencyCall();
+  return (
+    <EmergencyCallButton
+      label={t('clinical.emergency.call', { number: isolateLtr(emergency.number) })}
+      onPress={call}
+      testID="assistant-call-first"
+    />
+  );
+}
+
 export function AssistantScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
@@ -59,6 +71,7 @@ export function AssistantScreen() {
   if (status.isPending) {
     return (
       <Screen testID="assistant-screen">
+        <CallFirst />
         <PageHeader title={t('assistant.title')} />
         <Text style={styles.body}>{t('assistant.loading')}</Text>
       </Screen>
@@ -67,6 +80,7 @@ export function AssistantScreen() {
   if (status.isError) {
     return (
       <Screen testID="assistant-screen">
+        <CallFirst />
         <PageHeader title={t('assistant.title')} />
         <ErrorNotice message={errorMessage(status.error)} />
       </Screen>
@@ -75,6 +89,7 @@ export function AssistantScreen() {
   if (!status.data.available) {
     return (
       <Screen testID="assistant-screen">
+        <CallFirst />
         <PageHeader title={t('assistant.title')} />
         <Notice text={t('assistant.unavailable')} />
       </Screen>
@@ -83,6 +98,7 @@ export function AssistantScreen() {
   if (!introSeen && !status.data.consent) {
     return (
       <Screen testID="assistant-screen">
+        <CallFirst />
         <PageHeader title={t('assistant.consentTitle')} />
         <Text style={styles.body}>{t('assistant.consentBody')}</Text>
         <Notice
@@ -127,6 +143,7 @@ function Chat({ remaining, disclaimer }: { remaining: number; disclaimer: string
 
   return (
     <Screen testID="assistant-screen">
+      <CallFirst />
       <PageHeader title={t('assistant.title')} />
       <Notice text={disclaimer} />
       {messages.length === 0 && (

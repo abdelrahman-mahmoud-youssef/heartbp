@@ -144,6 +144,11 @@ The plainest, highest-contrast screen in the app.
 - On web the call button stays first and largest (a `tel:` link), the contacts follow as `tel:` links,
   and one line names texting, contact picking and location sharing as phone-app features.
 
+On the patient's screens the assistant takes this place (decided 2026-12-10 by the product owner): a navy
+bar on phones and a navy round button on web with the sparkles icon and two soft pulses when a screen
+opens; the chat screen starts with the red call button and keeps the emergency button. Error, linking and
+onboarding screens keep the emergency button described here.
+
 The persistent emergency button: on phones a full-width red bar above the tabs. On web (decided
 2026-12-03) a 72 round red button with a phone icon and the visible label "طوارئ"/"Emergency" under
 it, bottom left in Arabic and bottom right in English, on every screen including the desktop layout. It

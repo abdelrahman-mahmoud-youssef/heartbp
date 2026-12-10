@@ -70,6 +70,11 @@ No other status exists.
   button visible throughout. This applies after a doctor has set targets too.
 - The app never tells the user they are not having an emergency. There is no "you're fine" path and no
   algorithm that downgrades a red flag.
+- **Assistant in the emergency button's place (decided 2026-12-10 by the product owner, against the
+  one-tap rule):** on the patient's screens the persistent button opens the assistant, and the chat
+  screen starts with the call-123 button and keeps the emergency button, so calling takes two taps from
+  other screens. Error, linking and onboarding screens keep the emergency button, a typed red flag in
+  the chat gets the emergency answer without the model, and `/emergency` stays outside every guard.
 - **The emergency route is never blocked**: not by onboarding, sync, a permission prompt,
   an update dialog or a loading state. heartbp-mobile-architecture and heartbp-ui-design implement
   this rule. This skill owns it.

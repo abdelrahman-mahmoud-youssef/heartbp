@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
-import { AssistantButton } from './assistant-button';
+import { AssistantOrEmergency } from './assistant-or-emergency';
 import { useAssistantShortcut } from './assistant-shortcut';
 import { EmergencyBar } from './emergency-bar';
 import { useInSideNav, useLayout } from './layout';
@@ -50,21 +50,8 @@ export function Screen({
           {children}
         </View>
       </ScrollView>
-      {floating ? (
-        <>
-          <EmergencyBar onPress={emergencyAction} />
-          {assistant && <AssistantButton />}
-        </>
-      ) : (
-        !inSideNav && (
-          <View style={styles.bottomRow}>
-            <View style={styles.bottomBar}>
-              <EmergencyBar onPress={emergencyAction} />
-            </View>
-            {assistant && <AssistantButton />}
-          </View>
-        )
-      )}
+      {(floating || !inSideNav) &&
+        (assistant ? <AssistantOrEmergency /> : <EmergencyBar onPress={emergencyAction} />)}
     </SafeAreaView>
   );
 }
@@ -88,7 +75,5 @@ const makeStyles = (tokens: Tokens) =>
       backgroundColor: tokens.color.surface,
       ...tokens.elevation.raised,
     },
-    bottomRow: { flexDirection: 'row', alignItems: 'stretch' },
-    bottomBar: { flexGrow: 1, flexShrink: 1 },
     clearFloating: { paddingBottom: tokens.emergencyButtonHeight + tokens.space.xxxl * 2 },
   });
