@@ -11,6 +11,8 @@ func NewProvider(cfg config.AssistantConfig) Provider {
 	switch cfg.Provider {
 	case "fake":
 		return NewFakeProvider(nil)
+	case "anthropic":
+		return NewAnthropicProvider(cfg.APIKey, cfg.Model)
 	}
 	return nil
 }
