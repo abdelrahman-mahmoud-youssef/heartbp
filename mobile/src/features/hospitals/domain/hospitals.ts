@@ -1,3 +1,4 @@
+import { westernDigits } from '@/core/i18n/format';
 import type { Language } from '@/core/i18n/language';
 
 export type Hospital = {
@@ -28,7 +29,7 @@ export type ListedHospital = { hospital: Hospital; name: string; distanceKm: num
 export function hospitalName(hospital: Hospital, language: Language): string {
   const [own, other] =
     language === 'ar' ? [hospital.nameAr, hospital.nameEn] : [hospital.nameEn, hospital.nameAr];
-  return (own ?? other ?? hospital.name) as string;
+  return westernDigits((own ?? other ?? hospital.name) as string);
 }
 
 // Only an explicit emergency=yes counts: a missing tag says nothing about the hospital.

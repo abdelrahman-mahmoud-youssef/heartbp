@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
-import { formatList, formatNumber } from '@/core/i18n/format';
+import { formatList, formatNumber, westernDigits } from '@/core/i18n/format';
 import { isolateLtr } from '@/core/i18n/isolate';
 import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
@@ -58,9 +58,11 @@ export function HospitalDetails({ hospital }: { hospital: Hospital }) {
   const address =
     hospital.address == null
       ? null
-      : formatList(
-          ADDRESS_ORDER.flatMap((part) => hospital.address?.[part] ?? []),
-          language,
+      : westernDigits(
+          formatList(
+            ADDRESS_ORDER.flatMap((part) => hospital.address?.[part] ?? []),
+            language,
+          ),
         );
   const os = Platform.OS === 'ios' ? 'ios' : 'android';
   const directions = os === 'ios' ? t('hospitals.directionsIos') : t('hospitals.directionsAndroid');

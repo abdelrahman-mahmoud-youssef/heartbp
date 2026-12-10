@@ -10,8 +10,8 @@ import { Icon } from './icon';
 import type { Interaction } from './interaction';
 import { destinations, isActive } from './destinations';
 
-// Each tab is as wide as its label, so five whole labels at 16 fit a 360-wide phone; Settings
-// opens from each tab's header instead.
+// Each tab is as wide as its label, so five whole labels at 16 fit a 360-wide phone and larger text
+// wraps to a second row; Settings opens from each tab's header instead.
 export function BottomNav() {
   const { t } = useTranslation();
   const tokens = useTokens();
@@ -58,6 +58,7 @@ const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     bar: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       paddingTop: tokens.space.sm,
       paddingHorizontal: tokens.space.xs,
       backgroundColor: tokens.color.surface,

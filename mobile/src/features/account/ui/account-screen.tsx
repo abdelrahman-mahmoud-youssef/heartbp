@@ -101,6 +101,20 @@ export function AccountScreen() {
           />
         )}
       </Card>
+      <Card style={styles.group}>
+        <ListRow
+          title={t('about.open')}
+          icon="information-circle-outline"
+          onPress={() => router.push('/about')}
+          testID="open-about"
+        />
+        <ListRow
+          title={t('about.privacy')}
+          icon="shield-checkmark-outline"
+          onPress={() => router.push('/privacy')}
+          testID="open-privacy"
+        />
+      </Card>
       <Card>
         <Text style={styles.label}>{t('language.label')}</Text>
         <LanguageSwitch />

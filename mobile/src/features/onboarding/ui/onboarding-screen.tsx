@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -48,6 +49,9 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
       <Text style={styles.body}>{t('onboarding.welcomeBody')}</Text>
       <PrimaryButton label={t('onboarding.start')} onPress={onStart} testID="onboarding-start" />
       <SecondaryButton label={t('onboarding.skipAll')} onPress={onSkip} testID="onboarding-skip" />
+      <Link href="/privacy" style={styles.link} testID="onboarding-privacy">
+        {t('about.privacy')}
+      </Link>
     </Screen>
   );
 }
@@ -56,4 +60,12 @@ const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     title: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'auto' },
     body: { ...tokens.type.bodyLarge, color: tokens.color.ink, textAlign: 'auto' },
+    link: {
+      ...tokens.type.label,
+      color: tokens.color.ink,
+      textDecorationLine: 'underline',
+      textAlign: 'center',
+      paddingVertical: tokens.space.sm,
+      minHeight: tokens.touchTarget,
+    },
   });

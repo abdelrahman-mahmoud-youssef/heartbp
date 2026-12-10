@@ -115,8 +115,8 @@ test('with targets the report lists each limit, who set them and the result of e
   });
 
   expect(page).not.toContain(en.clinical.report.noTarget);
-  expect(page).toContain('<p>Top number no higher than 135 mmHg</p>');
-  expect(page).toContain('<p>Bottom number no higher than 85 mmHg</p>');
+  expect(page).toContain('<p>Top number no higher than 135\u00a0mmHg</p>');
+  expect(page).toContain('<p>Bottom number no higher than 85\u00a0mmHg</p>');
   expect(page).toContain('<p>Pulse no lower than 50 bpm</p>');
   expect(page).not.toContain('Top number no lower than');
   expect(page).toContain(`<p>${en.clinical.report.targetByDoctor}</p>`);

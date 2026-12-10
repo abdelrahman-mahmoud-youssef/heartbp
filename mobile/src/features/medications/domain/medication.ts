@@ -22,12 +22,3 @@ export type Schedule = {
 
 // Pending doses become missed this long after their time. Pending clinical review.
 export const MISSED_DOSE_WINDOW_MINUTES = 120;
-
-export function effectiveStatus(
-  dose: { status: DoseStatus; scheduledAt: Date },
-  now: Date,
-): DoseStatus {
-  if (dose.status !== 'pending') return dose.status;
-  const missedAt = dose.scheduledAt.getTime() + MISSED_DOSE_WINDOW_MINUTES * 60_000;
-  return now.getTime() >= missedAt ? 'missed' : 'pending';
-}

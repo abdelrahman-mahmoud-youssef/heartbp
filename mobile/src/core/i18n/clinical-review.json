@@ -384,6 +384,12 @@
     },
     "clinical.insights.trend.up": {
       "status": "pending"
+    },
+    "clinical.about.disclaimer": {
+      "status": "pending"
+    },
+    "clinical.about.guidelines": {
+      "status": "pending"
     }
   }
 }

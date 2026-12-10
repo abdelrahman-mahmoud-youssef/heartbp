@@ -61,6 +61,8 @@ one light token set (heartbp-ui-design).
 | @formatjs/intl-pluralrules | 7.2.1 (exact) | MIT | Arabic plural forms where Hermes lacks `Intl.PluralRules` |
 | @formatjs/intl-locale | 5.5.3 (exact) | MIT | required by the PluralRules polyfill |
 | @formatjs/intl-getcanonicallocales | 4.0.0 (exact) | MIT | required by the Locale polyfill |
+| expo-application | 58.1.2 (exact) | MIT | version and build number on the About screen |
+| expo-updates | 58.0.23 (exact) | MIT | EAS Update; `runtimeVersion` policy `fingerprint`, channels preview, testflight and production |
 | serve | 14.2.8 (exact) | MIT | serves the web export with its headers (dev dependency, used by the web service) |
 | @playwright/test, @types/react-dom | 1.65.2, 19.3.0 (exact) | Apache-2.0, MIT | the web smoke test and the web picker test (dev) |
 

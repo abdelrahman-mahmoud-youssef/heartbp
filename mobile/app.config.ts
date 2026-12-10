@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 
+import pkg from './package.json';
 import ar from './src/core/i18n/ar.json';
 import en from './src/core/i18n/en.json';
 
@@ -39,7 +40,9 @@ const config: ExpoConfig = {
   slug: 'heartbp',
   owner: 'bedonassef02',
   scheme: 'heartbp',
-  version: '1.0.0',
+  version: pkg.version,
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: { url: 'https://u.expo.dev/9d9932c6-2365-4b56-872f-e3d10bf74b3f' },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'light',

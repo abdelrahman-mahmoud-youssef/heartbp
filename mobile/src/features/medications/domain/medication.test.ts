@@ -1,33 +1,5 @@
-import { effectiveStatus, MISSED_DOSE_WINDOW_MINUTES } from './medication';
 import { validateMedication, type MedicationDraft } from './medication-input';
 import { EVERY_DAY } from './weekdays';
-
-const at = new Date(2026, 3, 20, 8, 0);
-const minutes = (n: number) => new Date(at.getTime() + n * 60_000);
-
-describe('effectiveStatus', () => {
-  test('a pending dose stays pending until its window has passed', () => {
-    expect(
-      effectiveStatus(
-        { status: 'pending', scheduledAt: at },
-        minutes(MISSED_DOSE_WINDOW_MINUTES - 1),
-      ),
-    ).toBe('pending');
-  });
-
-  test('a pending dose becomes missed at the end of its window', () => {
-    expect(
-      effectiveStatus({ status: 'pending', scheduledAt: at }, minutes(MISSED_DOSE_WINDOW_MINUTES)),
-    ).toBe('missed');
-  });
-
-  test('taken and skipped never change', () => {
-    expect(effectiveStatus({ status: 'taken', scheduledAt: at }, minutes(10_000))).toBe('taken');
-    expect(effectiveStatus({ status: 'skipped', scheduledAt: at }, minutes(10_000))).toBe(
-      'skipped',
-    );
-  });
-});
 
 describe('validateMedication', () => {
   const draft: MedicationDraft = {

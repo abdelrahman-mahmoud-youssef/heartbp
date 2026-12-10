@@ -60,7 +60,7 @@ test.each([
 test('a reading inside an Arabic sentence stays one left-to-right run', () => {
   const value = isolateLtr('142/91');
   const text = i18n.getFixedT('ar')('readings.averageValue', { systolic: 142, diastolic: 91 });
-  expect(text).toBe('142/91 مم زئبق');
+  expect(text).toBe('142/91\u00a0مم\u00a0زئبق');
   expect(value).toBe('\u2066142/91\u2069');
   expect(`${value} مم زئبق`).toMatch(/^\u2066[\d/]+\u2069 مم زئبق$/);
 });

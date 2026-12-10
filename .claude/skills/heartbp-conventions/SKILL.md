@@ -70,6 +70,9 @@ keeps no patient data at rest (heartbp-mobile-architecture, Web).
 (`mobile/scripts/generate-hospitals.mjs`, Overpass API) bundled as `mobile/assets/data/hospitals.json`
 under the ODbL. The map is MapLibre React Native with OpenFreeMap tiles: no API key, no paid tiles.
 
+**Over-the-air updates (decided 2026-12-10):** expo-updates with EAS Update, `runtimeVersion:
+{ policy: 'fingerprint' }`, one channel per build profile (preview, testflight, production).
+
 **Mobile decisions (decided 2026-11-25).**
 - **UUIDv7 on the device:** `uuid` 14.x (MIT, `v7()`). React Native has no global
   `crypto.getRandomValues`, which `uuid` needs, so IDs are generated as
@@ -100,8 +103,6 @@ under the ODbL. The map is MapLibre React Native with OpenFreeMap tiles: no API 
   heartbp-mobile-architecture (state-and-data reference).
 
 **Deferred, with a set decision point.**
-- Over-the-air updates (expo-updates; if adopted, `runtimeVersion: { policy: 'fingerprint' }`): at
-  release.
 - The end-to-end test tool for the mobile flows: at release. Until then those flows are tested by hand
   on a development build.
 

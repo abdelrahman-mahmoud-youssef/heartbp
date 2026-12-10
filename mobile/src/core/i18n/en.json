@@ -181,7 +181,7 @@
     "readingCount": "Readings: {{count}}",
     "chartLabel": "Chart of daily blood pressure averages for {{period}}. Each day is listed below the chart.",
     "chartLegend": "Each bar runs from the day's average lower number to its average upper number.",
-    "targetLegend": "The dashed line is your upper systolic target, {{value}} mmHg.",
+    "targetLegend": "The dashed line is your upper systolic target, {{value}} mmHg.",
     "dayLabel": "{{date}}: {{systolic}} over {{diastolic}} millimetres of mercury. Readings: {{count}}",
     "dosesTitle": "Medications",
     "adherence": "Taken: {{taken}}. Skipped: {{skipped}}. Missed: {{missed}}."
@@ -275,7 +275,7 @@
     "empty": "No readings yet. Add your first reading.",
     "average7": "7-day average",
     "average30": "30-day average",
-    "averageValue": "{{systolic}}/{{diastolic}} mmHg",
+    "averageValue": "{{systolic}}/{{diastolic}} mmHg",
     "averageCount": "Readings: {{count}}",
     "averageLabel": "{{period}}: {{systolic}} over {{diastolic}} millimetres of mercury. Readings: {{count}}",
     "noAverage": "No readings in this period",
@@ -454,10 +454,10 @@
       "targetByPatient": "Entered by the patient.",
       "targetByDoctor": "Set by the doctor.",
       "limit": {
-        "systolicUpper": "Top number no higher than {{value}} mmHg",
-        "systolicLower": "Top number no lower than {{value}} mmHg",
-        "diastolicUpper": "Bottom number no higher than {{value}} mmHg",
-        "diastolicLower": "Bottom number no lower than {{value}} mmHg",
+        "systolicUpper": "Top number no higher than {{value}} mmHg",
+        "systolicLower": "Top number no lower than {{value}} mmHg",
+        "diastolicUpper": "Bottom number no higher than {{value}} mmHg",
+        "diastolicLower": "Bottom number no lower than {{value}} mmHg",
         "pulseUpper": "Pulse no higher than {{value}} bpm",
         "pulseLower": "Pulse no lower than {{value}} bpm"
       },
@@ -501,6 +501,10 @@
         "down": "Your readings went down over the last 30 days: on average {{earlier}} at first and {{later}} in recent days (mmHg).",
         "up": "Your readings went up over the last 30 days: on average {{earlier}} at first and {{later}} in recent days (mmHg)."
       }
+    },
+    "about": {
+      "disclaimer": "HeartBP helps you record and follow your blood pressure and medications. It does not diagnose and does not replace your doctor. If you have serious symptoms, call an ambulance right away.",
+      "guidelines": "The general blood pressure ranges, the measuring guide and the emergency steps follow American Heart Association guidance."
     }
   },
   "emergencyBar": {
@@ -580,5 +584,43 @@
     "remaining": "Time left: {{time}}",
     "done": "Exercise finished",
     "measureNow": "Measure your blood pressure now"
+  },
+  "about": {
+    "open": "About HeartBP",
+    "title": "About HeartBP",
+    "version": "Version {{version}} (build {{build}})",
+    "versionOnly": "Version {{version}}",
+    "update": "Update: {{id}}",
+    "dataTitle": "Data sources",
+    "hospitalsData": "Hospital data from OpenStreetMap, © OpenStreetMap contributors, available under the Open Database License (ODbL).",
+    "mapData": "Map tiles from OpenFreeMap and OpenMapTiles, © OpenStreetMap contributors.",
+    "licensesTitle": "Open-source software",
+    "licensesIntro": "HeartBP is built with this software, each used under its license. Tap a package to read its license.",
+    "license": "{{license}} license",
+    "privacy": "Privacy policy"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "draft": "This is a draft that still needs legal review before the app is released to the public.",
+    "updated": "Last updated: {{date}}",
+    "intro": "HeartBP helps you record your blood pressure and medications. This policy explains what the app keeps, where it keeps it, and how to delete it.",
+    "collectTitle": "What the app keeps",
+    "collectBody": "Your blood pressure readings and the notes you write, your medications and their schedules, the doses you took or skipped, your blood pressure targets, your emergency number, and the names and numbers you add as emergency contacts. The app does not ask for your name, email or phone number.",
+    "deviceTitle": "On your phone",
+    "deviceBody": "The app keeps a copy of your data on your phone in an encrypted database, so it works without the internet. On a computer, your health data is not saved; it is read from your account only while the page is open.",
+    "serverTitle": "In your account",
+    "serverBody": "Your data is saved to your account on our server so you can use it on more than one device. The server runs at Railway in the Netherlands (Europe). Each device linked to your account is recorded with its type (iPhone, Android or web) and when it was last used.",
+    "locationTitle": "Location",
+    "locationBody": "If you allow it, the app uses your location on your phone to sort hospitals by distance and to add a map link to an emergency message you choose to send. Your location is not sent to our server.",
+    "contactsTitle": "Contacts",
+    "contactsBody": "When you pick an emergency contact from your address book, the app reads only the contact you pick.",
+    "notificationsTitle": "Reminders",
+    "notificationsBody": "Medication and measuring reminders are set on your phone. They never show the name of a medication or any reading.",
+    "sharingTitle": "Who else sees your data",
+    "sharingBody": "We do not sell your data, show ads, or use analytics or tracking tools. Your data goes to someone else only when you choose, such as the doctor report or the emergency message you send. The hospital map loads its images from OpenFreeMap, which sees your internet address and the map area, like any website. To stop repeated linking attempts, the server keeps a scrambled form of your internet address for a short time.",
+    "deleteTitle": "Deleting your data",
+    "deleteBody": "In Settings, choose \"Delete my data\". This deletes your account and all of your data from our server and from this phone, and it cannot be undone.",
+    "changesTitle": "Changes to this policy",
+    "changesBody": "If this policy changes, the new version will appear here with its date."
   }
 }

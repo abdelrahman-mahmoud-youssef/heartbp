@@ -24,7 +24,15 @@ const sections: Record<Destination['key'], readonly string[]> = {
   medications: ['/medications', '/medication', '/reminders'],
   history: ['/history', '/report'],
   hospitals: ['/hospitals'],
-  settings: ['/settings', '/devices', '/link-device', '/emergency-contacts', '/emergency-number'],
+  settings: [
+    '/settings',
+    '/devices',
+    '/link-device',
+    '/emergency-contacts',
+    '/emergency-number',
+    '/about',
+    '/privacy',
+  ],
 };
 
 export function isActive(key: Destination['key'], pathname: string): boolean {

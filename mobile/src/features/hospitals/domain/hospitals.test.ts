@@ -54,6 +54,12 @@ test('the name follows the app language, then the other language, then the defau
   expect(hospitalName(dokki, 'ar')).toBe('Dar El Oyun Hospitals');
 });
 
+test('names from the map data show Western digits', () => {
+  expect(hospitalName(hospital('node/8', { nameAr: 'مستشفى ١٥ مايو' }), 'ar')).toBe(
+    'مستشفى 15 مايو',
+  );
+});
+
 test('distance is the great-circle distance in kilometres', () => {
   expect(distanceKm(tahrir, tahrir)).toBe(0);
   expect(distanceKm(tahrir, kasrAlAiny)).toBeCloseTo(1.64, 2);
