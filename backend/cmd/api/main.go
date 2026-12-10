@@ -15,8 +15,10 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/assistant"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/auth"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/health"
+	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/mcpserver"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/db"
 	"github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/httpx"
@@ -72,6 +74,15 @@ func run(logger *slog.Logger) error {
 	authHandler := auth.NewHandler(authService, httpx.ClientIP(cfg.ClientIPHeader), logger)
 	authHandler.Register(mux)
 	medsync.NewHandler(medsync.NewService(pool, cfg.Sync, time.Now), authHandler, logger).Register(mux)
+	if cfg.MCPEnabled() {
+		clinical, err := assistant.LoadClinical()
+		if err != nil {
+			return err
+		}
+		oauth := auth.NewOAuthServer(authService, cfg.PublicAPIURL, cfg.PublicWebURL, auth.NewMetadataFetcher(time.Now))
+		auth.NewOAuthHandler(oauth, httpx.ClientIP(cfg.ClientIPHeader), logger).Register(mux)
+		mcpserver.NewHandler(oauth, assistant.NewService(assistant.NewRepository(pool), clinical, time.Now), logger).Register(mux)
+	}
 	server := httpx.NewServer(":"+cfg.Port, httpx.CORS(cfg.CORSOrigins, httpx.NewHandler(mux, logger)), logger)
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", server.Addr)

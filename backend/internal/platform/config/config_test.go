@@ -12,7 +12,7 @@ const secret = "s3cr3t-value"
 var keys = []string{
 	"PORT", "DATABASE_URL", "AUTH_HMAC_KEY", "RAILWAY_ENVIRONMENT_ID",
 	"AUTH_REGISTER_IP_MAX_REQUESTS", "AUTH_SESSION_IP_MAX_REQUESTS", "AUTH_LINK_IP_MAX_REQUESTS",
-	"CORS_ALLOWED_ORIGINS",
+	"CORS_ALLOWED_ORIGINS", "AUTH_OAUTH_IP_MAX_REQUESTS", "MCP_ACCOUNT_MAX_REQUESTS", "PUBLIC_API_URL", "PUBLIC_WEB_URL",
 }
 
 func validEnv() map[string]string {
@@ -229,5 +229,43 @@ func TestCORSOrigins(t *testing.T) {
 				t.Errorf("CORSOrigins = %v, want %v", cfg.CORSOrigins, tc.want)
 			}
 		})
+	}
+}
+
+func TestPublicURLs(t *testing.T) {
+	tests := []struct {
+		name        string
+		env         map[string]string
+		wantErr     bool
+		wantEnabled bool
+	}{
+		{name: "unset keeps MCP off", env: validEnv()},
+		{name: "one alone keeps MCP off", env: with(map[string]string{"PUBLIC_API_URL": "https://api.example.com"})},
+		{name: "both turn MCP on", env: with(map[string]string{"PUBLIC_API_URL": "https://api.example.com", "PUBLIC_WEB_URL": "https://app.example.com"}), wantEnabled: true},
+		{name: "a path is refused", env: with(map[string]string{"PUBLIC_API_URL": "https://api.example.com/v1"}), wantErr: true},
+		{name: "a bare host is refused", env: with(map[string]string{"PUBLIC_WEB_URL": "app.example.com"}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			setEnv(t, tc.env)
+			cfg, err := Load()
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Load() error = %v, want error %v", err, tc.wantErr)
+			}
+			if err == nil && cfg.MCPEnabled() != tc.wantEnabled {
+				t.Fatalf("MCPEnabled() = %v, want %v", cfg.MCPEnabled(), tc.wantEnabled)
+			}
+		})
+	}
+}
+
+func TestOAuthAndMCPLimits(t *testing.T) {
+	setEnv(t, with(map[string]string{"AUTH_OAUTH_IP_MAX_REQUESTS": "7", "MCP_ACCOUNT_MAX_REQUESTS": "9"}))
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Auth.OAuthIPMaxRequests != 7 || cfg.Auth.MCPAccountMaxRequests != 9 {
+		t.Fatalf("limits = %d, %d", cfg.Auth.OAuthIPMaxRequests, cfg.Auth.MCPAccountMaxRequests)
 	}
 }

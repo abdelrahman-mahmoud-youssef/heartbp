@@ -23,6 +23,13 @@ type Config struct {
 	AuthKey     []byte
 	Auth        AuthLimits
 	Sync        SyncLimits
+	// The API's and the web app's public origins. The OAuth server and /mcp are served only when both are set.
+	PublicAPIURL string
+	PublicWebURL string
+}
+
+func (c Config) MCPEnabled() bool {
+	return c.PublicAPIURL != "" && c.PublicWebURL != ""
 }
 
 // Every sign-in limit, in one place. The per-IP limits can be overridden through the environment.
@@ -31,6 +38,10 @@ type AuthLimits struct {
 	RegisterIPMaxRequests int
 	SessionIPMaxRequests  int
 	LinkIPMaxRequests     int
+	OAuthIPMaxRequests    int
+	MCPAccountMaxRequests int
+	OAuthRequestLifetime  time.Duration
+	OAuthCodeLifetime     time.Duration
 	LinkCodeLifetime      time.Duration
 	LinkCodeMaxAttempts   int
 	AccessTokenLifetime   time.Duration
@@ -45,6 +56,10 @@ func DefaultAuthLimits() AuthLimits {
 		RegisterIPMaxRequests: 200,
 		SessionIPMaxRequests:  200,
 		LinkIPMaxRequests:     200,
+		OAuthIPMaxRequests:    200,
+		MCPAccountMaxRequests: 600,
+		OAuthRequestLifetime:  10 * time.Minute,
+		OAuthCodeLifetime:     2 * time.Minute,
 		LinkCodeLifetime:      10 * time.Minute,
 		LinkCodeMaxAttempts:   5,
 		AccessTokenLifetime:   15 * time.Minute,
@@ -105,6 +120,8 @@ func Load() (Config, error) {
 		"AUTH_REGISTER_IP_MAX_REQUESTS": &cfg.Auth.RegisterIPMaxRequests,
 		"AUTH_SESSION_IP_MAX_REQUESTS":  &cfg.Auth.SessionIPMaxRequests,
 		"AUTH_LINK_IP_MAX_REQUESTS":     &cfg.Auth.LinkIPMaxRequests,
+		"AUTH_OAUTH_IP_MAX_REQUESTS":    &cfg.Auth.OAuthIPMaxRequests,
+		"MCP_ACCOUNT_MAX_REQUESTS":      &cfg.Auth.MCPAccountMaxRequests,
 	} {
 		if raw, ok := os.LookupEnv(name); ok {
 			if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > maxIPRequests {
@@ -123,6 +140,16 @@ func Load() (Config, error) {
 				break
 			}
 			cfg.CORSOrigins = append(cfg.CORSOrigins, origin)
+		}
+	}
+
+	for name, dst := range map[string]*string{"PUBLIC_API_URL": &cfg.PublicAPIURL, "PUBLIC_WEB_URL": &cfg.PublicWebURL} {
+		if raw := os.Getenv(name); raw != "" {
+			if !isOrigin(raw) {
+				add(fmt.Errorf("%s must be an origin like https://api.example.com, with no path", name))
+			} else {
+				*dst = raw
+			}
 		}
 	}
 

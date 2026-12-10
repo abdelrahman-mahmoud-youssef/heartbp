@@ -39,12 +39,20 @@ type Session struct {
 	AccessExpiresAt  time.Time
 	RefreshToken     string
 	RefreshExpiresAt time.Time
+	familyID         uuid.UUID
 }
+
+// Audiences keep the app's tokens and the tokens issued to MCP clients apart: neither works on the other's routes.
+const (
+	AudienceApp = "app"
+	AudienceMCP = "mcp"
+)
 
 type Principal struct {
 	PatientID uuid.UUID
 	FamilyID  uuid.UUID
 	DeviceID  *uuid.UUID
+	Audience  string
 }
 
 type Service struct {
@@ -121,15 +129,15 @@ func (s *Service) signIn(ctx context.Context, find func(*dbgen.Queries, time.Tim
 		if err != nil {
 			return err
 		}
-		session, err = s.startFamily(ctx, q, d, now)
+		session, err = s.startFamily(ctx, q, d, AudienceApp, now)
 		return err
 	})
 	return session, err
 }
 
-func (s *Service) startFamily(ctx context.Context, q *dbgen.Queries, d device, now time.Time) (Session, error) {
+func (s *Service) startFamily(ctx context.Context, q *dbgen.Queries, d device, audience string, now time.Time) (Session, error) {
 	familyID := uuid.NewV7()
-	if err := q.InsertTokenFamily(ctx, dbgen.InsertTokenFamilyParams{ID: familyID, PatientID: d.patientID, DeviceID: &d.id}); err != nil {
+	if err := q.InsertTokenFamily(ctx, dbgen.InsertTokenFamilyParams{ID: familyID, PatientID: d.patientID, DeviceID: &d.id, Audience: audience}); err != nil {
 		return Session{}, fmt.Errorf("insert token family: %w", err)
 	}
 	return s.issue(ctx, q, d.patientID, familyID, now)
@@ -168,6 +176,10 @@ func (s *Service) admit(ctx context.Context, kind attemptKind, limit int, ip str
 // A refresh token works once. Presenting a used one outside the grace window means it was copied, so
 // the whole family ends.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, error) {
+	return s.refresh(ctx, refreshToken, func(row dbgen.GetRefreshTokenForUpdateRow) bool { return row.Audience == AudienceApp })
+}
+
+func (s *Service) refresh(ctx context.Context, refreshToken string, accept func(dbgen.GetRefreshTokenForUpdateRow) bool) (Session, error) {
 	// Postgres keeps microseconds; a replayed pair must match the first response to the digit.
 	now := s.now().UTC().Truncate(time.Microsecond)
 	tx, err := s.pool.Begin(ctx)
@@ -184,6 +196,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (Session, er
 	}
 	if err != nil {
 		return Session{}, fmt.Errorf("load refresh token: %w", err)
+	}
+	if !accept(row) {
+		return Session{}, ErrRefreshInvalid
 	}
 	switch refreshOutcomeFor(row.UsedAt, row.RevokedAt, row.ExpiresAt, now, s.limits.RefreshReuseGrace) {
 	case refreshRejected:
@@ -276,7 +291,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (Princip
 	if err != nil {
 		return Principal{}, fmt.Errorf("authenticate: %w", err)
 	}
-	return Principal{PatientID: row.PatientID, FamilyID: row.FamilyID, DeviceID: row.DeviceID}, nil
+	return Principal{PatientID: row.PatientID, FamilyID: row.FamilyID, DeviceID: row.DeviceID, Audience: row.Audience}, nil
 }
 
 func (s *Service) issue(ctx context.Context, q *dbgen.Queries, patientID, familyID uuid.UUID, now time.Time) (Session, error) {
@@ -293,6 +308,7 @@ func (s *Service) store(ctx context.Context, q *dbgen.Queries, patientID, family
 		AccessExpiresAt:  now.Add(s.limits.AccessTokenLifetime),
 		RefreshToken:     refresh,
 		RefreshExpiresAt: now.Add(s.limits.RefreshTokenLifetime),
+		familyID:         familyID,
 	}
 	if err := q.InsertRefreshToken(ctx, dbgen.InsertRefreshTokenParams{TokenHash: refreshHash, FamilyID: familyID, ExpiresAt: session.RefreshExpiresAt}); err != nil {
 		return Session{}, fmt.Errorf("insert refresh token: %w", err)

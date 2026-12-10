@@ -272,6 +272,32 @@ There is no sign-in. The phone holds a random device secret and the server knows
   defaults.
 - Logs never contain device secrets, link codes or tokens. Only IDs.
 
+## Assistant tools and MCP (added 2026-12-10)
+
+- `internal/assistant`: read-only tools over the caller's synced data (latest reading, summary for 7, 30
+  or 90 days, classify a value, targets, medications with dose counts, insights). The patient comes only
+  from `auth.PatientID(ctx)`; every query filters `patient_id` and `deleted_at IS NULL`. Judgments come
+  from `alerts` rules. Insights and the summary are ports of the mobile TypeScript; both suites run
+  `testdata/parity_cases.json`. `default_categories.json` is embedded as a copy of the mobile file (Railway
+  builds `backend/` alone) and a test fails if they differ. Pending doses count as missed after the data
+  file's `doses.missed_after_minutes`, the same rule as the app.
+- OAuth 2.1 authorization server in `internal/auth` (`oauth.go`, `oauth_handler.go`, `cimd.go`), for MCP
+  clients: RFC 8414 metadata, client ID metadata documents (fetched https-only, public addresses only after
+  DNS, no redirects, 64 KB, cached an hour) and dynamic registration, PKCE S256 required, exact redirect
+  matching (loopback any port), `iss` on every redirect, `resource` checked. `/oauth/authorize` stores the
+  request and sends the browser to the web app's `/connect`, where the patient enters a link code; approval
+  adds a device of kind `mcp` named after the client (migration 00017) and issues a one-time code.
+  Token families carry an `audience` (`app` or `mcp`): `Require` and `/v1/auth/refresh` accept only `app`,
+  `/mcp` and `/oauth/token` only `mcp`. Reusing a code revokes what it issued. Removing the device revokes
+  its tokens. Limits: `AUTH_OAUTH_IP_MAX_REQUESTS` (the token endpoint counts per IP and client),
+  `MCP_ACCOUNT_MAX_REQUESTS` per account at `/mcp`.
+- `internal/mcpserver`: the official Go SDK (`github.com/modelcontextprotocol/go-sdk`), stateless
+  Streamable HTTP at `/mcp`, `auth.RequireBearerToken` (401 with `resource_metadata`), cross-origin
+  protection, protected resource metadata at `/.well-known/oauth-protected-resource[/mcp]`. Every tool is
+  read-only and returns the disclaimer text from `disclaimer.json`, a tested copy of the app's
+  `clinical.about.disclaimer`.
+- Served only when `PUBLIC_API_URL` and `PUBLIC_WEB_URL` are both set (origins, no path).
+
 ## Design patterns in this service
 
 | Pattern | Where | Problem it solves |

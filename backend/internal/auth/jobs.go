@@ -42,7 +42,20 @@ func (w *PurgeWorker) Work(ctx context.Context, _ *river.Job[PurgeSignInRecordsA
 	if err != nil {
 		return fmt.Errorf("clear successor seeds: %w", err)
 	}
-	w.logger.InfoContext(ctx, "purged sign-in records", "attempts", attempts, "link_codes", codes, "seeds", seeds)
+	requests, err := w.q.DeleteExpiredOAuthRequests(ctx, w.now())
+	if err != nil {
+		return fmt.Errorf("delete expired oauth requests: %w", err)
+	}
+	oauthCodes, err := w.q.DeleteExpiredOAuthCodes(ctx, w.now().Add(-w.limits.RefreshTokenLifetime))
+	if err != nil {
+		return fmt.Errorf("delete expired oauth codes: %w", err)
+	}
+	clients, err := w.q.DeleteUnusedOAuthClients(ctx, w.now().Add(-purgeInterval))
+	if err != nil {
+		return fmt.Errorf("delete unused oauth clients: %w", err)
+	}
+	w.logger.InfoContext(ctx, "purged sign-in records", "attempts", attempts, "link_codes", codes, "seeds", seeds,
+		"oauth_requests", requests, "oauth_codes", oauthCodes, "oauth_clients", clients)
 	return nil
 }
 

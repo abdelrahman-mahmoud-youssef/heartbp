@@ -61,6 +61,7 @@ type Harness struct {
 	Mux     *http.ServeMux
 	Handler http.Handler
 	Auth    *auth.Handler
+	Service *auth.Service
 	Clock   *Clock
 	Limits  config.AuthLimits
 	Key     []byte
@@ -83,9 +84,10 @@ func NewWithLimits(t *testing.T, limits config.AuthLimits) *Harness {
 	key := bytes.Repeat([]byte{7}, 32)
 
 	mux := http.NewServeMux()
-	handler := auth.NewHandler(auth.NewService(pool, limits, key, clock.Now), httpx.ClientIP(""), logger)
+	service := auth.NewService(pool, limits, key, clock.Now)
+	handler := auth.NewHandler(service, httpx.ClientIP(""), logger)
 	handler.Register(mux)
-	return &Harness{Pool: pool, Mux: mux, Handler: httpx.NewHandler(mux, logger), Auth: handler, Clock: clock, Limits: limits, Key: key, logs: logs}
+	return &Harness{Pool: pool, Mux: mux, Handler: httpx.NewHandler(mux, logger), Auth: handler, Service: service, Clock: clock, Limits: limits, Key: key, logs: logs}
 }
 
 type Response struct {

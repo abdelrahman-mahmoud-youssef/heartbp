@@ -21,7 +21,7 @@ RETURNING id;
 UPDATE devices SET last_used_at = $2 WHERE id = $1;
 
 -- name: ListDevices :many
-SELECT id, kind, created_at, last_used_at FROM devices WHERE patient_id = $1 ORDER BY created_at, id;
+SELECT id, kind, name, created_at, last_used_at FROM devices WHERE patient_id = $1 ORDER BY created_at, id;
 
 -- name: DeleteDevice :execrows
 DELETE FROM devices WHERE id = $1 AND patient_id = $2;
@@ -60,7 +60,7 @@ INSERT INTO auth_attempts (kind, ip_hash, created_at) VALUES ($1, $2, $3);
 DELETE FROM auth_attempts WHERE created_at < $1;
 
 -- name: InsertTokenFamily :exec
-INSERT INTO token_families (id, patient_id, device_id) VALUES ($1, $2, $3);
+INSERT INTO token_families (id, patient_id, device_id, audience) VALUES ($1, $2, $3, $4);
 
 -- name: InsertRefreshToken :exec
 INSERT INTO refresh_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $3);
@@ -69,9 +69,10 @@ INSERT INTO refresh_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $
 INSERT INTO access_tokens (token_hash, family_id, expires_at) VALUES ($1, $2, $3);
 
 -- name: GetRefreshTokenForUpdate :one
-SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.device_id, f.revoked_at
+SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.device_id, f.revoked_at, f.audience, d.oauth_client_id
 FROM refresh_tokens r
 JOIN token_families f ON f.id = r.family_id
+LEFT JOIN devices d ON d.id = f.device_id
 WHERE r.token_hash = $1
 FOR UPDATE OF r, f;
 
@@ -88,7 +89,7 @@ UPDATE token_families SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL;
 DELETE FROM access_tokens WHERE family_id = $1;
 
 -- name: AuthenticateAccessToken :one
-SELECT f.patient_id, f.id AS family_id, f.device_id
+SELECT f.patient_id, f.id AS family_id, f.device_id, f.audience
 FROM access_tokens a
 JOIN token_families f ON f.id = a.family_id
 WHERE a.token_hash = $1 AND a.expires_at > $2 AND f.revoked_at IS NULL;

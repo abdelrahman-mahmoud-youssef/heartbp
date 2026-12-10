@@ -90,6 +90,7 @@ type linkCodeResponse struct {
 type deviceResponse struct {
 	ID         uuid.UUID `json:"id"`
 	Kind       *string   `json:"kind"`
+	Name       *string   `json:"name,omitempty"`
 	CreatedAt  time.Time `json:"created_at"`
 	LastUsedAt time.Time `json:"last_used_at"`
 	Current    bool      `json:"current"`
@@ -130,7 +131,7 @@ func (h *Handler) listDevices(w http.ResponseWriter, r *http.Request) error {
 	}
 	out := devicesResponse{Devices: make([]deviceResponse, len(devices))}
 	for i, d := range devices {
-		out.Devices[i] = deviceResponse{ID: d.ID, Kind: d.Kind, CreatedAt: d.CreatedAt.UTC(), LastUsedAt: d.LastUsedAt.UTC(), Current: d.Current}
+		out.Devices[i] = deviceResponse{ID: d.ID, Kind: d.Kind, Name: d.Name, CreatedAt: d.CreatedAt.UTC(), LastUsedAt: d.LastUsedAt.UTC(), Current: d.Current}
 	}
 	return httpx.JSON(w, http.StatusOK, out)
 }
@@ -271,6 +272,11 @@ func principalFrom(ctx context.Context) Principal {
 	return p
 }
 
+// WithPrincipal is for transports outside this package that authenticate the token themselves, such as /mcp.
+func WithPrincipal(ctx context.Context, p Principal) context.Context {
+	return context.WithValue(ctx, principalKey{}, p)
+}
+
 func PatientID(ctx context.Context) uuid.UUID {
 	return principalFrom(ctx).PatientID
 }
@@ -285,6 +291,9 @@ func (h *Handler) Require(next http.Handler) http.Handler {
 			return
 		}
 		p, err := h.service.Authenticate(r.Context(), token)
+		if err == nil && p.Audience != AudienceApp {
+			err = ErrUnauthorized
+		}
 		if err != nil {
 			if !errors.Is(err, ErrUnauthorized) {
 				httpx.WriteError(w, r, h.logger, err)

@@ -35,6 +35,7 @@ type LinkCode struct {
 type Device struct {
 	ID         uuid.UUID
 	Kind       *string
+	Name       *string
 	CreatedAt  time.Time
 	LastUsedAt time.Time
 	Current    bool
@@ -130,23 +131,11 @@ func (s *Service) Link(ctx context.Context, code string, secret []byte, kind *st
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 
-	row, err := q.GetLinkCodeForUpdate(ctx, linkSelectorHash(s.key, code))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Session{}, ErrLinkCodeInvalid
-	}
+	patientID, err := s.consumeLinkCode(ctx, tx, q, code, now)
 	if err != nil {
-		return Session{}, fmt.Errorf("load link code: %w", err)
+		return Session{}, err
 	}
-	if !now.Before(row.ExpiresAt) || !hmac.Equal(row.CodeHash, linkCodeHash(s.key, code)) {
-		if err := s.failLinkCode(ctx, tx, q, row, now); err != nil {
-			return Session{}, err
-		}
-		return Session{}, ErrLinkCodeInvalid
-	}
-	if err := q.DeleteLinkCode(ctx, row.PatientID); err != nil {
-		return Session{}, fmt.Errorf("consume link code: %w", err)
-	}
-	d := device{patientID: row.PatientID, id: uuid.NewV7()}
+	d := device{patientID: patientID, id: uuid.NewV7()}
 	added, err := q.InsertDevice(ctx, dbgen.InsertDeviceParams{ID: d.id, PatientID: d.patientID, SecretHash: deviceSecretHash(s.key, secret), Kind: kind, CreatedAt: now})
 	if err != nil {
 		return Session{}, fmt.Errorf("insert device: %w", err)
@@ -154,7 +143,7 @@ func (s *Service) Link(ctx context.Context, code string, secret []byte, kind *st
 	if added == 0 {
 		return Session{}, ErrLinkCodeInvalid
 	}
-	session, err := s.startFamily(ctx, q, d, now)
+	session, err := s.startFamily(ctx, q, d, AudienceApp, now)
 	if err != nil {
 		return Session{}, err
 	}
@@ -162,6 +151,27 @@ func (s *Service) Link(ctx context.Context, code string, secret []byte, kind *st
 		return Session{}, fmt.Errorf("commit link: %w", err)
 	}
 	return session, nil
+}
+
+// consumeLinkCode checks a code and deletes it inside tx. A wrong guess commits its count before answering.
+func (s *Service) consumeLinkCode(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, code string, now time.Time) (uuid.UUID, error) {
+	row, err := q.GetLinkCodeForUpdate(ctx, linkSelectorHash(s.key, code))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.UUID{}, ErrLinkCodeInvalid
+	}
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("load link code: %w", err)
+	}
+	if !now.Before(row.ExpiresAt) || !hmac.Equal(row.CodeHash, linkCodeHash(s.key, code)) {
+		if err := s.failLinkCode(ctx, tx, q, row, now); err != nil {
+			return uuid.UUID{}, err
+		}
+		return uuid.UUID{}, ErrLinkCodeInvalid
+	}
+	if err := q.DeleteLinkCode(ctx, row.PatientID); err != nil {
+		return uuid.UUID{}, fmt.Errorf("consume link code: %w", err)
+	}
+	return row.PatientID, nil
 }
 
 func (s *Service) failLinkCode(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, row dbgen.GetLinkCodeForUpdateRow, now time.Time) error {
@@ -188,7 +198,7 @@ func (s *Service) ListDevices(ctx context.Context, p Principal) ([]Device, error
 	}
 	devices := make([]Device, len(rows))
 	for i, r := range rows {
-		devices[i] = Device{ID: r.ID, Kind: r.Kind, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt, Current: p.DeviceID != nil && *p.DeviceID == r.ID}
+		devices[i] = Device{ID: r.ID, Kind: r.Kind, Name: r.Name, CreatedAt: r.CreatedAt, LastUsedAt: r.LastUsedAt, Current: p.DeviceID != nil && *p.DeviceID == r.ID}
 	}
 	return devices, nil
 }

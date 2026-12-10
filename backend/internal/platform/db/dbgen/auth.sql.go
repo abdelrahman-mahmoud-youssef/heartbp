@@ -13,7 +13,7 @@ import (
 )
 
 const authenticateAccessToken = `-- name: AuthenticateAccessToken :one
-SELECT f.patient_id, f.id AS family_id, f.device_id
+SELECT f.patient_id, f.id AS family_id, f.device_id, f.audience
 FROM access_tokens a
 JOIN token_families f ON f.id = a.family_id
 WHERE a.token_hash = $1 AND a.expires_at > $2 AND f.revoked_at IS NULL
@@ -28,12 +28,18 @@ type AuthenticateAccessTokenRow struct {
 	PatientID uuid.UUID
 	FamilyID  uuid.UUID
 	DeviceID  *uuid.UUID
+	Audience  string
 }
 
 func (q *Queries) AuthenticateAccessToken(ctx context.Context, arg AuthenticateAccessTokenParams) (AuthenticateAccessTokenRow, error) {
 	row := q.db.QueryRow(ctx, authenticateAccessToken, arg.TokenHash, arg.ExpiresAt)
 	var i AuthenticateAccessTokenRow
-	err := row.Scan(&i.PatientID, &i.FamilyID, &i.DeviceID)
+	err := row.Scan(
+		&i.PatientID,
+		&i.FamilyID,
+		&i.DeviceID,
+		&i.Audience,
+	)
 	return i, err
 }
 
@@ -192,9 +198,10 @@ func (q *Queries) GetLinkCodeForUpdate(ctx context.Context, selectorHash []byte)
 }
 
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
-SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.device_id, f.revoked_at
+SELECT r.family_id, r.expires_at, r.used_at, r.successor_seed, f.patient_id, f.device_id, f.revoked_at, f.audience, d.oauth_client_id
 FROM refresh_tokens r
 JOIN token_families f ON f.id = r.family_id
+LEFT JOIN devices d ON d.id = f.device_id
 WHERE r.token_hash = $1
 FOR UPDATE OF r, f
 `
@@ -207,6 +214,8 @@ type GetRefreshTokenForUpdateRow struct {
 	PatientID     uuid.UUID
 	DeviceID      *uuid.UUID
 	RevokedAt     *time.Time
+	Audience      string
+	OauthClientID *string
 }
 
 func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetRefreshTokenForUpdateRow, error) {
@@ -220,6 +229,8 @@ func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte
 		&i.PatientID,
 		&i.DeviceID,
 		&i.RevokedAt,
+		&i.Audience,
+		&i.OauthClientID,
 	)
 	return i, err
 }
@@ -346,27 +357,34 @@ func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshToken
 }
 
 const insertTokenFamily = `-- name: InsertTokenFamily :exec
-INSERT INTO token_families (id, patient_id, device_id) VALUES ($1, $2, $3)
+INSERT INTO token_families (id, patient_id, device_id, audience) VALUES ($1, $2, $3, $4)
 `
 
 type InsertTokenFamilyParams struct {
 	ID        uuid.UUID
 	PatientID uuid.UUID
 	DeviceID  *uuid.UUID
+	Audience  string
 }
 
 func (q *Queries) InsertTokenFamily(ctx context.Context, arg InsertTokenFamilyParams) error {
-	_, err := q.db.Exec(ctx, insertTokenFamily, arg.ID, arg.PatientID, arg.DeviceID)
+	_, err := q.db.Exec(ctx, insertTokenFamily,
+		arg.ID,
+		arg.PatientID,
+		arg.DeviceID,
+		arg.Audience,
+	)
 	return err
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT id, kind, created_at, last_used_at FROM devices WHERE patient_id = $1 ORDER BY created_at, id
+SELECT id, kind, name, created_at, last_used_at FROM devices WHERE patient_id = $1 ORDER BY created_at, id
 `
 
 type ListDevicesRow struct {
 	ID         uuid.UUID
 	Kind       *string
+	Name       *string
 	CreatedAt  time.Time
 	LastUsedAt time.Time
 }
@@ -383,6 +401,7 @@ func (q *Queries) ListDevices(ctx context.Context, patientID uuid.UUID) ([]ListD
 		if err := rows.Scan(
 			&i.ID,
 			&i.Kind,
+			&i.Name,
 			&i.CreatedAt,
 			&i.LastUsedAt,
 		); err != nil {

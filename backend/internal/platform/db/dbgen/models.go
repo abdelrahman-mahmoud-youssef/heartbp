@@ -122,12 +122,14 @@ type BpTarget struct {
 }
 
 type Device struct {
-	ID         uuid.UUID
-	PatientID  uuid.UUID
-	SecretHash []byte
-	Kind       *string
-	CreatedAt  time.Time
-	LastUsedAt time.Time
+	ID            uuid.UUID
+	PatientID     uuid.UUID
+	SecretHash    []byte
+	Kind          *string
+	CreatedAt     time.Time
+	LastUsedAt    time.Time
+	Name          *string
+	OauthClientID *string
 }
 
 type DoseEvent struct {
@@ -196,6 +198,37 @@ type MedicationSchedule struct {
 	ChangeSeq    int64
 }
 
+type OauthClient struct {
+	ClientID     string
+	ClientName   string
+	RedirectUris []string
+	CreatedAt    time.Time
+}
+
+type OauthCode struct {
+	CodeHash      []byte
+	PatientID     uuid.UUID
+	DeviceID      uuid.UUID
+	ClientID      string
+	RedirectUri   string
+	CodeChallenge string
+	Scope         string
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+	FamilyID      *uuid.UUID
+}
+
+type OauthRequest struct {
+	HandleHash    []byte
+	ClientID      string
+	ClientName    string
+	RedirectUri   string
+	CodeChallenge string
+	State         *string
+	Scope         string
+	ExpiresAt     time.Time
+}
+
 type Patient struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
@@ -259,4 +292,5 @@ type TokenFamily struct {
 	CreatedAt time.Time
 	RevokedAt *time.Time
 	DeviceID  *uuid.UUID
+	Audience  string
 }
