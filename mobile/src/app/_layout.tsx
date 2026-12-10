@@ -55,6 +55,7 @@ function RootStack() {
         {/* Outside (main), so no gate can block the emergency route (heartbp-clinical-safety §4). */}
         <Stack.Screen name="emergency" />
         <Stack.Screen name="privacy" />
+        <Stack.Screen name="connect" />
       </Stack>
     </SideNavShell>
   );

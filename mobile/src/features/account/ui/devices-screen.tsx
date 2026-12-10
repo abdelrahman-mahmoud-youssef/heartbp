@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatDate } from '@/core/i18n/format';
+import { isolateLtr } from '@/core/i18n/isolate';
 import { toLanguage } from '@/core/i18n/language';
 import { errorMessage } from '@/core/network/error-messages';
 import { useServices } from '@/core/providers';
@@ -57,9 +58,11 @@ function DeviceRow({ device }: { device: LinkedDevice }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: DEVICES }),
   });
   const name =
-    device.kind != null && device.kind in kindKey
-      ? t(kindKey[device.kind as keyof typeof kindKey])
-      : t('link.kindUnknown');
+    device.kind === 'mcp' && device.name != null
+      ? t('link.kindMcp', { name: isolateLtr(device.name) })
+      : device.kind != null && device.kind in kindKey
+        ? t(kindKey[device.kind as keyof typeof kindKey])
+        : t('link.kindUnknown');
 
   return (
     <View style={styles.row} testID={`device-${device.id}`}>

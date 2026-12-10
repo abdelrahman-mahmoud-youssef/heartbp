@@ -57,6 +57,7 @@ test.each([
       'contacts',
       'notifications',
       'sharing',
+      'mcp',
       'delete',
       'changes',
     ] as const) {

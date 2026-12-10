@@ -5,6 +5,7 @@ const byCode = {
   rate_limited: 'apiErrors.rateLimited',
   device_unknown: 'apiErrors.accountUnreachable',
   link_code_invalid: 'apiErrors.linkCodeInvalid',
+  authorization_request_invalid: 'apiErrors.connectExpired',
   current_device: 'apiErrors.currentDevice',
   refresh_invalid: 'apiErrors.sessionEnded',
   unauthorized: 'apiErrors.sessionEnded',

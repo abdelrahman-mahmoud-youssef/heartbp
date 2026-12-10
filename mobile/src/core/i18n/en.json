@@ -69,7 +69,8 @@
     "tab": {
       "new": "New account",
       "link": "I have a code"
-    }
+    },
+    "kindMcp": "{{name}} (AI assistant)"
   },
   "apiErrors": {
     "network": "No internet connection. Check your connection and try again.",
@@ -81,7 +82,8 @@
     "unknown": "Something went wrong. Try again.",
     "reference": "Reference: {{requestId}}",
     "linkCodeInvalid": "That code does not work. It may be wrong, expired or already used. Make a new code on your other device and try again.",
-    "currentDevice": "You cannot remove the device you are using."
+    "currentDevice": "You cannot remove the device you are using.",
+    "connectExpired": "This request expired or was already answered. Go back to the assistant and connect again."
   },
   "tabs": {
     "today": "Today",
@@ -615,6 +617,27 @@
     "deleteTitle": "Deleting your data",
     "deleteBody": "In Settings, choose \"Delete my data\". This deletes your account and all of your data from our server and from this phone, and it cannot be undone.",
     "changesTitle": "Changes to this policy",
-    "changesBody": "If this policy changes, the new version will appear here with its date."
+    "changesBody": "If this policy changes, the new version will appear here with its date.",
+    "mcpTitle": "Connecting an AI assistant",
+    "mcpBody": "If you choose to connect your account to an assistant such as Claude or ChatGPT, you approve it with a code from the app. The assistant can then read your readings, targets, medications and the patterns in your readings, and it can't change anything. What it reads goes to the company that runs the assistant, under that company's privacy policy. You can end the connection any time from Settings, Linked devices."
+  },
+  "connect": {
+    "title": "Connect an AI assistant to your account",
+    "loading": "Loading the request…",
+    "asks": "{{client}} wants to read your HeartBP data.",
+    "sharedTitle": "It will be able to see:",
+    "shared": {
+      "readings": "Your readings and the result of each one",
+      "targets": "Your blood pressure targets",
+      "medications": "Your medications, their times, and the doses you took or missed",
+      "insights": "The patterns in your readings"
+    },
+    "readOnly": "It can only read. It can't change or delete anything.",
+    "provider": "What {{client}} reads goes to the company that runs it, under that company's privacy policy.",
+    "remove": "You can remove it any time from Settings, Linked devices.",
+    "returnsTo": "After you allow it, you'll go back to {{host}}",
+    "codeHint": "On your phone, open HeartBP, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
+    "allow": "Allow {{client}}",
+    "deny": "Don't allow"
   }
 }

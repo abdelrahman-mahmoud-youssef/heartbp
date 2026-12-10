@@ -10,6 +10,7 @@ export type LinkCode = { code: string; expiresInSeconds: number };
 export type LinkedDevice = {
   id: string;
   kind: string | null;
+  name: string | null;
   createdAt: Date;
   lastUsedAt: Date;
   current: boolean;
@@ -40,6 +41,7 @@ export function listDevices(session: SessionManager): Promise<LinkedDevice[]> {
       return {
         id: string(o, 'id', DEVICES_PATH),
         kind: nullableString(o, 'kind', DEVICES_PATH),
+        name: 'name' in o ? nullableString(o, 'name', DEVICES_PATH) : null,
         createdAt: instant(o, 'created_at', DEVICES_PATH),
         lastUsedAt: instant(o, 'last_used_at', DEVICES_PATH),
         current: boolean(o, 'current', DEVICES_PATH),

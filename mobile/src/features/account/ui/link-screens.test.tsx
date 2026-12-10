@@ -155,6 +155,32 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     ]);
   });
 
+  test('an AI assistant connection is listed by its name and can be removed', async () => {
+    const { calls } = await setup(<DevicesScreen />, language, (call) =>
+      call.method === 'DELETE'
+        ? noContent()
+        : json(200, {
+            devices: [device('d1', 'ios', true), { ...device('d3', 'mcp', false), name: 'Claude' }],
+          }),
+    );
+
+    const label = text(language, 'link.kindMcp').replace('{{name}}', '\u2066Claude\u2069');
+    expect(await screen.findByText(label)).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: text(language, 'link.removeNamed').replace('{{name}}', label),
+      }),
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: text(language, 'link.removeConfirm') }),
+    );
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
+        '/v1/devices/d3',
+      ]),
+    );
+  });
+
   test('joining an account warns when this phone holds data, then links with the code', async () => {
     const db = await createMigratedDb();
     db.insert(bpReadings)
