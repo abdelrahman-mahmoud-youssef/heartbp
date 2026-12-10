@@ -243,7 +243,7 @@ function Composer({
   remaining: number;
   dictation: ReturnType<typeof useDictation>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tokens = useTokens();
   const styles = useThemedStyles(makeStyles);
   const [focused, setFocused] = useState(false);
@@ -307,7 +307,11 @@ function Composer({
             {...(Platform.OS === 'web' && { numberOfLines: 1 })}
             maxLength={2000}
             testID="assistant-input"
-            style={styles.input}
+            style={[
+              styles.input,
+              Platform.OS === 'web' &&
+                (i18n.dir() === 'rtl' ? styles.alignRight : styles.alignLeft),
+            ]}
           />
         </View>
         <Pressable
@@ -593,6 +597,9 @@ const makeStyles = (tokens: Tokens) =>
       backgroundColor: tokens.color.surface,
     },
     fieldFocused: { borderColor: tokens.color.focus },
+    // react-native-web gives inputs dir="auto", so an empty Arabic box would align its hint left.
+    alignRight: { textAlign: 'right' },
+    alignLeft: { textAlign: 'left' },
     input: {
       ...tokens.type.body,
       flex: 1,
