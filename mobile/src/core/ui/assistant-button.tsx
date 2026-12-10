@@ -5,8 +5,8 @@ import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
-import { Icon } from './icon';
 import type { Interaction } from './interaction';
+import { RobotIcon } from './robot-icon';
 import { usePulse } from './use-pulse';
 
 // Where the emergency bar was (decided 2026-12-10 by the product owner): the chat opens with the call to 123 first.
@@ -14,7 +14,7 @@ export function AssistantButton() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const pulse = usePulse();
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] });
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.15] });
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,8 +26,8 @@ export function AssistantButton() {
         (hovered || pressed) && styles.active,
       ]}
     >
-      <Animated.View style={{ transform: [{ scale }] }}>
-        <Icon name="sparkles" color={styles.label.color} />
+      <Animated.View style={[styles.badge, { transform: [{ scale }] }]}>
+        <RobotIcon color={styles.label.color} size={styles.badge.width * 0.62} />
       </Animated.View>
       <Text style={styles.label}>{t('assistant.buttonLabel')}</Text>
     </Pressable>
@@ -41,11 +41,23 @@ const makeStyles = (tokens: Tokens) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: tokens.space.sm,
+      gap: tokens.space.md,
       paddingHorizontal: tokens.space.md,
-      paddingVertical: tokens.space.sm,
+      paddingVertical: tokens.space.xs,
       backgroundColor: tokens.color.primary,
+      borderTopWidth: 3,
+      borderTopColor: tokens.color.accent,
     },
     active: { backgroundColor: tokens.color.primaryPressed },
+    badge: {
+      width: tokens.touchTarget,
+      height: tokens.touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+      backgroundColor: tokens.color.accentInk,
+      borderWidth: 2,
+      borderColor: tokens.color.accent,
+    },
     label: { ...tokens.type.button, color: tokens.color.onPrimary, textAlign: 'center' },
   });

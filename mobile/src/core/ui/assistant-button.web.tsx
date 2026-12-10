@@ -5,8 +5,8 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
-import { Icon } from './icon';
 import type { Interaction } from './interaction';
+import { RobotIcon } from './robot-icon';
 import { usePulse } from './use-pulse';
 
 // The emergency button's corner (decided 2026-12-10 by the product owner): bottom left in Arabic, bottom
@@ -38,7 +38,7 @@ export function AssistantButton() {
                 { transform: [{ scale }] },
               ]}
             >
-              <Icon name="sparkles" color={tokens.color.onPrimary} />
+              <RobotIcon color={tokens.color.onPrimary} size={tokens.emergencyButtonHeight * 0.5} />
             </Animated.View>
             <Text style={styles.label}>{t('assistant.buttonLabel')}</Text>
           </>
@@ -61,13 +61,18 @@ const makeStyles = (tokens: Tokens) =>
       justifyContent: 'center',
       borderRadius: tokens.radius.pill,
       backgroundColor: tokens.color.primary,
-      boxShadow: `0 0 0 6px ${tokens.color.accentSoft}`,
+      borderWidth: 4,
+      borderColor: tokens.color.accent,
+      boxShadow: `0 0 0 6px ${tokens.color.accentSoft}, 0 14px 28px -12px ${tokens.color.primary}`,
     },
     active: { backgroundColor: tokens.color.primaryPressed },
     label: {
       ...tokens.type.label,
       fontFamily: tokens.type.button.fontFamily,
-      color: tokens.color.ink,
+      color: tokens.color.onPrimary,
       textAlign: 'center',
+      paddingHorizontal: tokens.space.sm,
+      borderRadius: tokens.radius.pill,
+      backgroundColor: tokens.color.primary,
     },
   });
