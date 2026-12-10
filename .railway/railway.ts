@@ -1,12 +1,13 @@
 import { defineRailway, github, postgres, preserve, service } from 'railway/iac';
 
 const EUROPE_WEST = 'europe-west4-drams3a';
+// The names the apps, builds and MCP connectors already use, kept when staging was removed (decided 2026-12-10).
+const API_DOMAIN = 'api-staging-bf060240.up.railway.app';
 const WEB_DOMAIN = 'heartbp-web-staging.up.railway.app';
 
 export default defineRailway((ctx, project) => {
-  const staging = ctx.isEnvironment('staging');
-  if (!staging && !ctx.isEnvironment('production')) {
-    throw new Error('only the staging and production environments are defined here');
+  if (!ctx.isEnvironment('production')) {
+    throw new Error('only the production environment is defined here');
   }
 
   const db = postgres('Postgres', { region: EUROPE_WEST });
@@ -19,18 +20,17 @@ export default defineRailway((ctx, project) => {
     regions: { [EUROPE_WEST]: 1 },
     // Above the API's 25 s shutdown deadline; Railway's default of 0 sends SIGKILL right after SIGTERM.
     deploy: { drainingSeconds: 30 },
+    networking: { serviceDomains: { [API_DOMAIN]: {} } },
     env: {
       RAILPACK_GO_BIN: 'api',
       DATABASE_URL: db.env.DATABASE_URL,
       AUTH_HMAC_KEY: preserve(),
-      // The model key is set by hand with --stdin; the assistant is on only where a key is set.
+      // The model key is set by hand with --stdin and never kept in this file.
       ASSISTANT_API_KEY: preserve(),
-      ...(!staging && { ASSISTANT_PROVIDER: 'anthropic' }),
-      CORS_ALLOWED_ORIGINS: staging
-        ? `https://${WEB_DOMAIN}`
-        : 'https://${{web.RAILWAY_PUBLIC_DOMAIN}}',
-      PUBLIC_API_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
-      PUBLIC_WEB_URL: staging ? `https://${WEB_DOMAIN}` : 'https://${{web.RAILWAY_PUBLIC_DOMAIN}}',
+      ASSISTANT_PROVIDER: 'anthropic',
+      CORS_ALLOWED_ORIGINS: `https://${WEB_DOMAIN}`,
+      PUBLIC_API_URL: `https://${API_DOMAIN}`,
+      PUBLIC_WEB_URL: `https://${WEB_DOMAIN}`,
     },
   });
 
@@ -44,9 +44,9 @@ export default defineRailway((ctx, project) => {
     startCommand: 'npm run web:serve',
     healthcheck: '/',
     regions: { [EUROPE_WEST]: 1 },
-    networking: staging ? { serviceDomains: { [WEB_DOMAIN]: {} } } : undefined,
+    networking: { serviceDomains: { [WEB_DOMAIN]: {} } },
     env: {
-      HEARTBP_API_BASE_URL: 'https://${{api.RAILWAY_PUBLIC_DOMAIN}}',
+      HEARTBP_API_BASE_URL: `https://${API_DOMAIN}`,
     },
   });
 
