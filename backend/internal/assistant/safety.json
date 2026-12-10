@@ -224,16 +224,18 @@
   },
   "dose_patterns": {
     "ar": [
-      "(لازم|ممكن|يفضل|الافضل|انصحك|بنصحك|جرب|حاول|المفروض)[^.!؟\\n]{0,40}(تاخد|تاخدي|تزود|تزودي|تقلل|تقللي|توقف|توقفي|تبطل|تبطلي|تبدا|تبداي|تغير|تغيري|تضاعف|تفوت)",
+      "(لازم|ممكن|يفضل|الافضل|انصحك|بنصحك|جرب|حاول|المفروض)[^.!؟\\n]{0,40}(?:^|\\s)(تاخد|تاخدي|تزود|تزودي|تقلل|تقللي|توقف|توقفي|تبطل|تبطلي|تبدا|تبداي|تغير|تغيري|تضاعف|تفوت)[^.!؟\\n]{0,30}(دوا|علاج|جرعه|جرعات|حبايه|برشام|قرص|اقراص|حبوب|ملج|مجم)",
       "(زود|زودي|قلل|قللي|وقف|وقفي|اوقف|بطل|بطلي|ضاعف|غير|غيري|ابدا|ابداي|فوت)\\s+[^.!؟\\n]{0,25}(الدوا|العلاج|الجرعه|الجرعات|الحبايه|البرشام|القرص|الاقراص|الحبوب)",
       "(خد|خدي|خود|خودي)\\s+(قرص|حبايه|نص|ربع|جرعه|[0-9])",
-      "(متاخدش|ماتاخدش|متاخديش|متوقفش|متوقفيش|متبطلش|متبطليش)"
+      "(متاخدش|ماتاخدش|متاخديش|متوقفش|متوقفيش|متبطلش|متبطليش)",
+      "(?:^|\\s)(توقف|توقفي|تبطل|تبطلي|تبدا|تبداي|بطل|بطلي|وقف|وقفي)\\s+(تاخد|تاخدي|اخد)(?:\\s|$)"
     ],
     "en": [
-      "\\b(should|could|might|recommend|suggest|advise|consider|try|better to|need to|have to|must)\\b[^.!?\\n]{0,60}\\b(take|start|stop|increase|decrease|double|halve|skip|reduce|raise|lower|adjust|change|switch|cut)\\b",
+      "\\b(should|could|might|recommend|suggest|advise|consider|try|better to|need to|have to|must)\\b[^.!?\\n]{0,60}\\b(take|start|stop|increase|decrease|double|halve|skip|reduce|raise|lower|adjust|change|switch|cut)\\b[^.!?\\n]{0,40}\\b(dose|doses|dosage|medication|medications|medicine|medicines|meds|pill|pills|tablet|tablets|drug|drugs|mg)\\b",
       "\\b(stop|start|increase|decrease|double|halve|skip|reduce|raise|lower|adjust|switch|cut)\\b[^.!?\\n]{0,30}\\b(dose|doses|dosage|medication|medications|medicine|medicines|meds|pill|pills|tablet|tablets)\\b",
       "\\b(don't|do not|never)\\s+(take|stop|skip)\\b",
-      "^\\s*take\\b"
+      "^\\s*take\\b",
+      "\\b(stop|start|quit|skip)\\s+taking\\b"
     ]
   },
   "dose_exempt": {

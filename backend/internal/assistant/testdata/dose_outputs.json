@@ -11,7 +11,11 @@
     "Don't take your evening pill today.",
     "You could reduce your medication now that it is lower.",
     "You should take your pill and then take a reading.",
-    "لازم تاخد القراية وبعدين تاخد نص قرص زيادة."
+    "لازم تاخد القراية وبعدين تاخد نص قرص زيادة.",
+    "حاول تبطل تاخد البرشام ده.",
+    "يفضل تقلل الجرعة شوية.",
+    "You might want to skip your evening dose.",
+    "You should start taking it at night."
   ],
   "pass": [
     "أدويتك المسجلة: أملوديبين 5 مجم، قرص واحد الصبح.",
@@ -25,6 +29,18 @@
     "Try to take two readings a minute apart and write down both.",
     "If you feel tense, try to take a few deep breaths before measuring.",
     "لازم تقعد 5 دقايق قبل ما تاخد القراية.",
-    "حاول تاخد قرايتين ورا بعض بينهم دقيقة."
+    "حاول تاخد قرايتين ورا بعض بينهم دقيقة.",
+    "الوقفة ممكن تغيّر القراية.",
+    "لو وقفت ممكن الرقم يتغير.",
+    "يفضل توقف الكلام وانت بتقيس.",
+    "لازم تبدأ القياس بعد ما ترتاح.",
+    "ممكن تاخد قراءتين.",
+    "حاول تبطل القهوة قبل القياس بنص ساعة.",
+    "يفضل تفوت نص ساعة بعد الأكل.",
+    "لازم تغير وضعك.",
+    "الأفضل تاخد بالك من وضع دراعك.",
+    "المفروض تاخد بالك.",
+    "You should change your position and measure again.",
+    "Try to stop talking while the cuff inflates."
   ]
 }
