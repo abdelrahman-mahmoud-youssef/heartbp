@@ -43,7 +43,7 @@ function iosPermissionText(text: {
 }
 
 const config: ExpoConfig = {
-  name: 'HeartBP',
+  name: 'Cardiology',
   slug: 'heartbp',
   owner: 'bedonassef02',
   scheme: 'heartbp',

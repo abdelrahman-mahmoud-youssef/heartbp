@@ -27,7 +27,7 @@
   "link": {
     "open": "Link a computer or another phone",
     "codeTitle": "Link a computer or another phone",
-    "codeHint": "On the other device, open HeartBP and choose \"Use my existing account\", or open the web version. Then type this code there. It works once.",
+    "codeHint": "On the other device, open Cardiology and choose \"Use my existing account\", or open the web version. Then type this code there. It works once.",
     "codeLoading": "Making a code…",
     "codeSpoken": "Code: {{code}}",
     "expiresIn": "This code works for {{time}} more.",
@@ -57,8 +57,8 @@
     "codeFieldHint": "8 letters and numbers, for example ABCD EFGH",
     "join": "Link this phone",
     "joinReplace": "Delete this phone's data and link",
-    "browserTitle": "Use HeartBP on this computer",
-    "browserHint": "On your phone, open HeartBP, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
+    "browserTitle": "Use Cardiology on this computer",
+    "browserHint": "On your phone, open Cardiology, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
     "keepLinked": "Keep this computer linked",
     "keepLinkedHint": "Only on your own computer. Without it, this computer forgets the link when you close the tab. Your health data is never stored on this computer either way.",
     "browserLink": "Link this computer",
@@ -105,7 +105,7 @@
     "active": "Taking",
     "times": "Times: {{times}}",
     "edit": "Edit {{name}}",
-    "remindersFromPhone": "Reminders come from the HeartBP app on your phone."
+    "remindersFromPhone": "Reminders come from the Cardiology app on your phone."
   },
   "form": {
     "newTitle": "Add a medication",
@@ -227,7 +227,7 @@
     "locating": "Finding where you are. Sorted by name until then.",
     "sortedByName": "Sorted by name.",
     "allowLocation": "Sort by distance from me",
-    "locationBlocked": "Sorted by name. To sort by distance, allow location for HeartBP in your phone settings.",
+    "locationBlocked": "Sorted by name. To sort by distance, allow location for Cardiology in your phone settings.",
     "count_one": "{{count}} hospital",
     "count_other": "{{count}} hospitals",
     "noMatch": "No hospital matches your search. Check the spelling or clear the search.",
@@ -293,7 +293,7 @@
     "measuringReminderTime": "Reminder time",
     "measuringReminderOn": "Turn on the reminder",
     "measuringReminderOff": "Turn off the reminder",
-    "reminderTitle": "HeartBP reminder",
+    "reminderTitle": "Cardiology reminder",
     "reminderBody": "Open the app for today's check.",
     "form": {
       "title": "New reading",
@@ -419,7 +419,7 @@
       "smsHelp": "I need urgent help. Please call me or come to me.",
       "smsLocation": "My location:\n{{link}}",
       "smsLastKnown": "My last known location, from {{date}} at {{time}}:\n{{link}}",
-      "phoneAppOnly": "Texting your contacts, picking them from your address book and sharing your location work in the HeartBP app on your phone.",
+      "phoneAppOnly": "Texting your contacts, picking them from your address book and sharing your location work in the Cardiology app on your phone.",
       "contactsTitle": "Your emergency contacts",
       "callContact": "Call {{name}}, {{number}}"
     },
@@ -505,7 +505,7 @@
       }
     },
     "about": {
-      "disclaimer": "HeartBP helps you record and follow your blood pressure and medications. It does not diagnose and does not replace your doctor. If you have serious symptoms, call an ambulance right away.",
+      "disclaimer": "Cardiology helps you record and follow your blood pressure and medications. It does not diagnose and does not replace your doctor. If you have serious symptoms, call an ambulance right away.",
       "guidelines": "The general blood pressure ranges, the measuring guide and the emergency steps follow American Heart Association guidance."
     },
     "assistant": {
@@ -544,10 +544,10 @@
     "openSettings": "Open settings"
   },
   "permissions": {
-    "location": "HeartBP uses your location to sort hospitals by distance and to add it to the emergency message you choose to send to your contacts.",
-    "contacts": "HeartBP lets you choose your emergency contacts from your address book.",
-    "microphone": "HeartBP uses the microphone when you choose to speak to the assistant instead of typing.",
-    "speech": "HeartBP turns your speech into text to send to the assistant."
+    "location": "Cardiology uses your location to sort hospitals by distance and to add it to the emergency message you choose to send to your contacts.",
+    "contacts": "Cardiology lets you choose your emergency contacts from your address book.",
+    "microphone": "Cardiology uses the microphone when you choose to speak to the assistant instead of typing.",
+    "speech": "Cardiology turns your speech into text to send to the assistant."
   },
   "language": {
     "label": "Language",
@@ -555,7 +555,7 @@
     "en": "English"
   },
   "onboarding": {
-    "welcomeTitle": "Set up HeartBP",
+    "welcomeTitle": "Set up Cardiology",
     "welcomeBody": "Three short steps: check your emergency number, add the people to text in an emergency, and turn on reminders. You can skip any step and do it later from the Settings tab.",
     "start": "Start",
     "skipAll": "Skip setup",
@@ -569,7 +569,7 @@
   },
   "nav": {
     "label": "Main navigation",
-    "brand": "HeartBP"
+    "brand": "Cardiology"
   },
   "pagination": {
     "label": "List pages",
@@ -594,8 +594,8 @@
     "measureNow": "Measure your blood pressure now"
   },
   "about": {
-    "open": "About HeartBP",
-    "title": "About HeartBP",
+    "open": "About Cardiology",
+    "title": "About Cardiology",
     "version": "Version {{version}} (build {{build}})",
     "versionOnly": "Version {{version}}",
     "update": "Update: {{id}}",
@@ -605,7 +605,7 @@
     "title": "Privacy policy",
     "draft": "This is a draft that still needs legal review before the app is released to the public.",
     "updated": "Last updated: {{date}}",
-    "intro": "HeartBP helps you record your blood pressure and medications. This policy explains what the app keeps, where it keeps it, and how to delete it.",
+    "intro": "Cardiology helps you record your blood pressure and medications. This policy explains what the app keeps, where it keeps it, and how to delete it.",
     "collectTitle": "What the app keeps",
     "collectBody": "Your blood pressure readings and the notes you write, your medications and their schedules, the doses you took or skipped, your blood pressure targets, your emergency number, and the names and numbers you add as emergency contacts. The app does not ask for your name, email or phone number.",
     "deviceTitle": "On your phone",
@@ -632,7 +632,7 @@
   "connect": {
     "title": "Connect an AI assistant to your account",
     "loading": "Loading the request…",
-    "asks": "{{client}} wants to read your HeartBP data.",
+    "asks": "{{client}} wants to read your Cardiology data.",
     "sharedTitle": "It will be able to see:",
     "shared": {
       "readings": "Your readings and the result of each one",
@@ -644,11 +644,11 @@
     "provider": "What {{client}} reads goes to the company that runs it, under that company's privacy policy.",
     "remove": "You can remove it any time from Settings, Linked devices.",
     "returnsTo": "After you allow it, you'll go back to {{host}}",
-    "codeHint": "On your phone, open HeartBP, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
+    "codeHint": "On your phone, open Cardiology, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
     "allow": "Allow {{client}}",
     "deny": "Don't allow",
-    "openAppHint": "If HeartBP is on this phone, open it to allow without a code. Or type a code from Settings in the app.",
-    "openApp": "Open the HeartBP app"
+    "openAppHint": "If Cardiology is on this phone, open it to allow without a code. Or type a code from Settings in the app.",
+    "openApp": "Open the Cardiology app"
   },
   "assistant": {
     "title": "Assistant",

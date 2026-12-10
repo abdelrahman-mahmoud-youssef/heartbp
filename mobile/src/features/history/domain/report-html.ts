@@ -56,7 +56,7 @@ export function reportHtml(summary: ReportSummary, context: Context): string {
 </head>
 <body>
 <header class="band">
-<div class="brand">${MARK}<span>HeartBP</span></div>
+<div class="brand">${MARK}<span>Cardiology</span></div>
 <h1>${escapeHtml(t('report.pdfTitle'))}</h1>
 <div class="meta">${p(t('report.period', { from: formatDate(summary.from, language), to: formatDate(summary.to, language) }))}${p(t('report.created', { date: date(createdAt) }))}</div>
 </header>
