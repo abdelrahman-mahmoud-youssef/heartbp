@@ -142,5 +142,10 @@
       5,
       6
     ]
+  },
+  "doses": {
+    "source": "No published source. When a pending dose counts as missed is a product choice for clinical review.",
+    "clinical_review_status": "pending",
+    "missed_after_minutes": 120
   }
 }

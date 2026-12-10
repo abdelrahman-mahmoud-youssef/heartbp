@@ -1,3 +1,5 @@
+import { clinicalDefaults } from '@/features/readings/domain/clinical-data';
+
 import type { LocalDate, TimeOfDay } from './local-time';
 
 export const doseStatuses = ['pending', 'taken', 'skipped', 'missed'] as const;
@@ -20,5 +22,4 @@ export type Schedule = {
   createdAt: Date;
 };
 
-// Pending doses become missed this long after their time. Pending clinical review.
-export const MISSED_DOSE_WINDOW_MINUTES = 120;
+export const MISSED_DOSE_WINDOW_MINUTES = clinicalDefaults.doses.missedAfterMinutes;

@@ -36,6 +36,7 @@ export type ClinicalDefaults = {
     eveningHours: readonly [number, number];
     weekendDays: readonly number[];
   };
+  doses: { missedAfterMinutes: number };
 };
 
 const limits = (tier: typeof data.plausibility.reject) => ({
@@ -74,4 +75,5 @@ export const clinicalDefaults: ClinicalDefaults = {
     eveningHours: [data.insights.evening_hours[0], data.insights.evening_hours[1]],
     weekendDays: data.insights.weekend_days,
   },
+  doses: { missedAfterMinutes: data.doses.missed_after_minutes },
 };

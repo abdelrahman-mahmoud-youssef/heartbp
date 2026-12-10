@@ -1,0 +1,2494 @@
+{
+  "insights": [
+    {
+      "name": "no readings",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [],
+      "doses": [],
+      "expected": []
+    },
+    {
+      "name": "span shorter than the minimum",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-28T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-27T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-25T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-29T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-27T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-26T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-25T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-17T18:30:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": []
+    },
+    {
+      "name": "span exactly the minimum",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-28T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-27T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-25T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-29T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-27T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-26T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-25T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-15T06:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "morning",
+          "morning": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 90,
+            "count": 6
+          },
+          "evening": {
+            "systolic_mmhg": 130,
+            "diastolic_mmhg": 80,
+            "count": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "morning higher",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-23T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-20T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-17T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-14T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-29T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-26T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-23T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-20T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-17T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-14T18:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "morning",
+          "morning": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 92,
+            "count": 6
+          },
+          "evening": {
+            "systolic_mmhg": 135,
+            "diastolic_mmhg": 84,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "evening higher",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-29T05:30:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-26T05:30:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-23T05:30:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-20T05:30:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-17T05:30:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-14T05:30:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-29T19:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-26T19:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-23T19:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-20T19:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-17T19:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-14T19:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "evening",
+          "morning": {
+            "systolic_mmhg": 128,
+            "diastolic_mmhg": 80,
+            "count": 6
+          },
+          "evening": {
+            "systolic_mmhg": 146,
+            "diastolic_mmhg": 90,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "difference exactly the minimum is shown",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-23T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-20T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-17T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-14T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-29T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-26T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-23T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-20T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-17T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-14T18:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "morning",
+          "morning": {
+            "systolic_mmhg": 140,
+            "diastolic_mmhg": 88,
+            "count": 6
+          },
+          "evening": {
+            "systolic_mmhg": 135,
+            "diastolic_mmhg": 85,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "difference just under the minimum is hidden",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-23T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-20T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-17T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-14T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-29T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-26T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-23T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-20T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-17T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-14T18:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": []
+    },
+    {
+      "name": "a group one short of the minimum is hidden",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-23T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-20T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-29T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-26T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-23T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-20T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-17T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-14T18:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": []
+    },
+    {
+      "name": "hour boundaries",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-29T02:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-26T02:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-23T02:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-20T02:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-17T02:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-28T09:59:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-25T09:59:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-22T09:59:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-19T09:59:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-16T09:59:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 70,
+          "measured_at": "2026-11-27T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 70,
+          "measured_at": "2026-11-24T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 70,
+          "measured_at": "2026-11-21T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 70,
+          "measured_at": "2026-11-18T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 70,
+          "measured_at": "2026-11-15T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-29T14:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-26T14:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-23T14:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-20T14:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-17T14:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T21:59:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-25T21:59:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-22T21:59:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-19T21:59:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-16T21:59:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-27T01:59:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-24T01:59:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-21T01:59:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-18T01:59:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-15T01:59:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "morning",
+          "morning": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 90,
+            "count": 10
+          },
+          "evening": {
+            "systolic_mmhg": 130,
+            "diastolic_mmhg": 80,
+            "count": 10
+          }
+        },
+        {
+          "kind": "weekend",
+          "higher": "weekend",
+          "weekend": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 85,
+            "count": 8
+          },
+          "weekdays": {
+            "systolic_mmhg": 145,
+            "diastolic_mmhg": 85,
+            "count": 22
+          }
+        }
+      ]
+    },
+    {
+      "name": "weekend higher",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-28T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-27T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-21T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-20T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-14T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-13T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-07T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 152,
+          "diastolic_mmhg": 94,
+          "measured_at": "2026-11-06T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-29T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-26T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-25T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-24T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-23T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-22T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-19T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-18T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-17T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-16T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-15T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-12T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-11T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-10T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-09T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-08T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-05T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-04T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-03T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-02T08:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "weekend",
+          "higher": "weekend",
+          "weekend": {
+            "systolic_mmhg": 152,
+            "diastolic_mmhg": 94,
+            "count": 8
+          },
+          "weekdays": {
+            "systolic_mmhg": 136,
+            "diastolic_mmhg": 85,
+            "count": 20
+          }
+        }
+      ]
+    },
+    {
+      "name": "weekdays higher",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-28T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-27T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-21T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-20T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-14T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-13T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-07T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-06T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-29T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-26T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-25T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-24T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-23T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-22T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-19T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-18T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-17T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-16T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-15T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-12T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-11T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-10T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-09T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-08T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-05T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-04T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-03T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-02T08:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "weekend",
+          "higher": "weekdays",
+          "weekend": {
+            "systolic_mmhg": 130,
+            "diastolic_mmhg": 82,
+            "count": 8
+          },
+          "weekdays": {
+            "systolic_mmhg": 141,
+            "diastolic_mmhg": 88,
+            "count": 20
+          }
+        }
+      ]
+    },
+    {
+      "name": "higher after a missed dose",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-28T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-25T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-22T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-19T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-16T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-13T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-27T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-24T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-21T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-18T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-15T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-12T17:00:00Z"
+        }
+      ],
+      "doses": [
+        {
+          "scheduled_local": "2026-11-27T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-24T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-21T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-18T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-15T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-12T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-26T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-23T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-20T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-17T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-14T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-11T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-26T21:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-23T21:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-20T21:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-17T21:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-14T21:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-11T21:00",
+          "status": "taken"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "afterMissedDose",
+          "after_missed": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 92,
+            "count": 6
+          },
+          "after_taken": {
+            "systolic_mmhg": 136,
+            "diastolic_mmhg": 85,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "lower after a missed dose is never shown",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-25T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-22T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-19T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-16T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-13T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-27T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-24T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-21T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-18T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-15T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-12T17:00:00Z"
+        }
+      ],
+      "doses": [
+        {
+          "scheduled_local": "2026-11-27T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-24T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-21T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-18T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-15T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-12T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-26T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-23T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-20T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-17T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-14T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-11T09:00",
+          "status": "taken"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a day with a skipped dose is in neither group",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-28T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-25T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-22T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-19T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-16T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-13T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-27T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-24T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-21T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-18T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-15T17:00:00Z"
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-12T17:00:00Z"
+        }
+      ],
+      "doses": [
+        {
+          "scheduled_local": "2026-11-27T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-24T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-21T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-18T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-15T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-12T09:00",
+          "status": "missed"
+        },
+        {
+          "scheduled_local": "2026-11-26T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-23T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-20T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-17T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-14T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-11T09:00",
+          "status": "taken"
+        },
+        {
+          "scheduled_local": "2026-11-26T21:00",
+          "status": "skipped"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "afterMissedDose",
+          "after_missed": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 92,
+            "count": 6
+          },
+          "after_taken": {
+            "systolic_mmhg": 136,
+            "diastolic_mmhg": 85,
+            "count": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "trend down",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-14T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-12T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-10T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-08T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-06T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-04T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-29T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-27T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-25T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-23T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-21T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-19T08:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "trend",
+          "direction": "down",
+          "earlier": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 92,
+            "count": 6
+          },
+          "later": {
+            "systolic_mmhg": 135,
+            "diastolic_mmhg": 84,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "trend up",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-14T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-12T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-10T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-08T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-06T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-04T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-29T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-27T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-25T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-23T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-21T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-19T08:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "trend",
+          "direction": "up",
+          "earlier": {
+            "systolic_mmhg": 128,
+            "diastolic_mmhg": 80,
+            "count": 6
+          },
+          "later": {
+            "systolic_mmhg": 142,
+            "diastolic_mmhg": 88,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "window edges and the trend midpoint",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-10-31T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-15T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-30T10:00:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 120,
+          "measured_at": "2026-11-30T10:01:00Z"
+        },
+        {
+          "systolic_mmhg": 200,
+          "diastolic_mmhg": 120,
+          "measured_at": "2026-10-31T09:59:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-13T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-10T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-07T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-04T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-28T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-25T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-22T08:00:00Z"
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-19T08:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "trend",
+          "direction": "down",
+          "earlier": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 92,
+            "count": 5
+          },
+          "later": {
+            "systolic_mmhg": 135,
+            "diastolic_mmhg": 84,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "averages that land on a half round up",
+      "now": "2026-11-30T10:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 151,
+          "diastolic_mmhg": 91,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 151,
+          "diastolic_mmhg": 91,
+          "measured_at": "2026-11-23T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-20T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 151,
+          "diastolic_mmhg": 91,
+          "measured_at": "2026-11-17T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-14T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-28T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-25T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-22T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-19T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-16T18:00:00Z"
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-13T18:00:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "morning",
+          "morning": {
+            "systolic_mmhg": 151,
+            "diastolic_mmhg": 91,
+            "count": 6
+          },
+          "evening": {
+            "systolic_mmhg": 140,
+            "diastolic_mmhg": 85,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "summer time in Cairo",
+      "now": "2026-07-20T09:00:00Z",
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-07-19T08:30:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-07-16T08:30:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-07-13T08:30:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-07-10T08:30:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-07-07T08:30:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-07-04T08:30:00Z"
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-07-18T13:15:00Z"
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-07-15T13:15:00Z"
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-07-12T13:15:00Z"
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-07-09T13:15:00Z"
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-07-06T13:15:00Z"
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-07-03T13:15:00Z"
+        }
+      ],
+      "doses": [],
+      "expected": [
+        {
+          "kind": "timeOfDay",
+          "higher": "morning",
+          "morning": {
+            "systolic_mmhg": 150,
+            "diastolic_mmhg": 92,
+            "count": 6
+          },
+          "evening": {
+            "systolic_mmhg": 134,
+            "diastolic_mmhg": 84,
+            "count": 6
+          }
+        }
+      ]
+    }
+  ],
+  "summaries": [
+    {
+      "name": "no readings",
+      "today": "2026-11-30",
+      "days": 7,
+      "targets": null,
+      "readings": [],
+      "expected": {
+        "from": "2026-11-24",
+        "to": "2026-11-30",
+        "count": 0,
+        "average": null,
+        "average_pulse_bpm": null,
+        "highest": null,
+        "lowest": null,
+        "results": []
+      }
+    },
+    {
+      "name": "with targets, every result group",
+      "today": "2026-11-30",
+      "days": 7,
+      "targets": {
+        "systolic_upper_mmhg": 135,
+        "diastolic_upper_mmhg": 85,
+        "pulse_lower_bpm": 55,
+        "pulse_upper_bpm": 95
+      },
+      "readings": [
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 91,
+          "measured_at": "2026-11-30T06:00:00Z",
+          "pulse_bpm": 72
+        },
+        {
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-29T06:00:00Z",
+          "pulse_bpm": 70
+        },
+        {
+          "systolic_mmhg": 185,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-28T06:00:00Z",
+          "pulse_bpm": 88
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 88,
+          "measured_at": "2026-11-27T06:00:00Z",
+          "pulse_bpm": 101
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 78,
+          "measured_at": "2026-11-26T06:00:00Z",
+          "pulse_bpm": 50
+        },
+        {
+          "systolic_mmhg": 133,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-25T06:00:00Z"
+        }
+      ],
+      "expected": {
+        "from": "2026-11-24",
+        "to": "2026-11-30",
+        "count": 6,
+        "average": {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 87,
+          "count": 6
+        },
+        "average_pulse_bpm": 76,
+        "highest": {
+          "systolic_mmhg": 185,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-28T06:00:00Z"
+        },
+        "lowest": {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 78,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        "results": [
+          {
+            "group": "severe",
+            "count": 1
+          },
+          {
+            "group": "above",
+            "count": 2
+          },
+          {
+            "group": "below",
+            "count": 1
+          },
+          {
+            "group": "within",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "without targets, guideline categories",
+      "today": "2026-11-30",
+      "days": 30,
+      "targets": null,
+      "readings": [
+        {
+          "systolic_mmhg": 118,
+          "diastolic_mmhg": 76,
+          "measured_at": "2026-11-30T06:00:00Z",
+          "pulse_bpm": 66
+        },
+        {
+          "systolic_mmhg": 125,
+          "diastolic_mmhg": 78,
+          "measured_at": "2026-11-29T19:00:00Z",
+          "pulse_bpm": 71
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-28T06:00:00Z",
+          "pulse_bpm": 75
+        },
+        {
+          "systolic_mmhg": 146,
+          "diastolic_mmhg": 92,
+          "measured_at": "2026-11-27T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 182,
+          "diastolic_mmhg": 95,
+          "measured_at": "2026-11-26T06:00:00Z",
+          "pulse_bpm": 90
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 95,
+          "measured_at": "2026-11-02T06:00:00Z"
+        }
+      ],
+      "expected": {
+        "from": "2026-11-01",
+        "to": "2026-11-30",
+        "count": 6,
+        "average": {
+          "systolic_mmhg": 143,
+          "diastolic_mmhg": 86,
+          "count": 6
+        },
+        "average_pulse_bpm": 76,
+        "highest": {
+          "systolic_mmhg": 182,
+          "diastolic_mmhg": 95,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        "lowest": {
+          "systolic_mmhg": 118,
+          "diastolic_mmhg": 76,
+          "measured_at": "2026-11-30T06:00:00Z"
+        },
+        "results": [
+          {
+            "group": "severe",
+            "count": 1
+          },
+          {
+            "group": "category:stage2",
+            "count": 2
+          },
+          {
+            "group": "category:stage1",
+            "count": 1
+          },
+          {
+            "group": "category:elevated",
+            "count": 1
+          },
+          {
+            "group": "category:normal",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "daily averages are rounded before the period average",
+      "today": "2026-11-30",
+      "days": 7,
+      "targets": null,
+      "readings": [
+        {
+          "systolic_mmhg": 141,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-30T06:00:00Z",
+          "pulse_bpm": 71
+        },
+        {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 91,
+          "measured_at": "2026-11-30T18:00:00Z",
+          "pulse_bpm": 72
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 81,
+          "measured_at": "2026-11-29T06:00:00Z",
+          "pulse_bpm": 70
+        },
+        {
+          "systolic_mmhg": 131,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 81,
+          "measured_at": "2026-11-28T07:00:00Z"
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T08:00:00Z"
+        }
+      ],
+      "expected": {
+        "from": "2026-11-24",
+        "to": "2026-11-30",
+        "count": 6,
+        "average": {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "count": 6
+        },
+        "average_pulse_bpm": 71,
+        "highest": {
+          "systolic_mmhg": 142,
+          "diastolic_mmhg": 91,
+          "measured_at": "2026-11-30T18:00:00Z"
+        },
+        "lowest": {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-28T08:00:00Z"
+        },
+        "results": [
+          {
+            "group": "category:stage2",
+            "count": 2
+          },
+          {
+            "group": "category:stage1",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "the period follows Cairo dates at midnight",
+      "today": "2026-11-30",
+      "days": 7,
+      "targets": null,
+      "readings": [
+        {
+          "systolic_mmhg": 160,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-23T22:30:00Z"
+        },
+        {
+          "systolic_mmhg": 170,
+          "diastolic_mmhg": 105,
+          "measured_at": "2026-11-23T21:30:00Z"
+        },
+        {
+          "systolic_mmhg": 125,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-30T21:59:00Z"
+        },
+        {
+          "systolic_mmhg": 190,
+          "diastolic_mmhg": 110,
+          "measured_at": "2026-11-30T22:01:00Z"
+        }
+      ],
+      "expected": {
+        "from": "2026-11-24",
+        "to": "2026-11-30",
+        "count": 2,
+        "average": {
+          "systolic_mmhg": 143,
+          "diastolic_mmhg": 90,
+          "count": 2
+        },
+        "average_pulse_bpm": null,
+        "highest": {
+          "systolic_mmhg": 160,
+          "diastolic_mmhg": 100,
+          "measured_at": "2026-11-23T22:30:00Z"
+        },
+        "lowest": {
+          "systolic_mmhg": 125,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-30T21:59:00Z"
+        },
+        "results": [
+          {
+            "group": "category:stage2",
+            "count": 1
+          },
+          {
+            "group": "category:stage1",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "ties keep the most recent reading",
+      "today": "2026-11-30",
+      "days": 7,
+      "targets": {
+        "systolic_upper_mmhg": 135,
+        "diastolic_upper_mmhg": 85,
+        "pulse_lower_bpm": 55,
+        "pulse_upper_bpm": 95
+      },
+      "readings": [
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-30T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 90,
+          "measured_at": "2026-11-29T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 95,
+          "measured_at": "2026-11-28T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-27T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-26T06:00:00Z"
+        },
+        {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 75,
+          "measured_at": "2026-11-25T06:00:00Z"
+        }
+      ],
+      "expected": {
+        "from": "2026-11-24",
+        "to": "2026-11-30",
+        "count": 6,
+        "average": {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 85,
+          "count": 6
+        },
+        "average_pulse_bpm": null,
+        "highest": {
+          "systolic_mmhg": 150,
+          "diastolic_mmhg": 95,
+          "measured_at": "2026-11-28T06:00:00Z"
+        },
+        "lowest": {
+          "systolic_mmhg": 120,
+          "diastolic_mmhg": 75,
+          "measured_at": "2026-11-25T06:00:00Z"
+        },
+        "results": [
+          {
+            "group": "above",
+            "count": 3
+          },
+          {
+            "group": "within",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "ninety days",
+      "today": "2026-11-30",
+      "days": 90,
+      "targets": null,
+      "readings": [
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-30T07:00:00Z",
+          "pulse_bpm": 60
+        },
+        {
+          "systolic_mmhg": 133,
+          "diastolic_mmhg": 83,
+          "measured_at": "2026-11-27T07:00:00Z",
+          "pulse_bpm": 63
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 86,
+          "measured_at": "2026-11-24T07:00:00Z",
+          "pulse_bpm": 66
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-11-21T07:00:00Z",
+          "pulse_bpm": 69
+        },
+        {
+          "systolic_mmhg": 131,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-11-18T07:00:00Z",
+          "pulse_bpm": 72
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 81,
+          "measured_at": "2026-11-15T07:00:00Z",
+          "pulse_bpm": 62
+        },
+        {
+          "systolic_mmhg": 137,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-11-12T07:00:00Z",
+          "pulse_bpm": 65
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-09T07:00:00Z",
+          "pulse_bpm": 68
+        },
+        {
+          "systolic_mmhg": 132,
+          "diastolic_mmhg": 83,
+          "measured_at": "2026-11-06T07:00:00Z",
+          "pulse_bpm": 71
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 86,
+          "measured_at": "2026-11-03T07:00:00Z",
+          "pulse_bpm": 61
+        },
+        {
+          "systolic_mmhg": 138,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-10-31T07:00:00Z",
+          "pulse_bpm": 64
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-10-28T07:00:00Z",
+          "pulse_bpm": 67
+        },
+        {
+          "systolic_mmhg": 133,
+          "diastolic_mmhg": 81,
+          "measured_at": "2026-10-25T07:00:00Z",
+          "pulse_bpm": 70
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-10-22T07:00:00Z",
+          "pulse_bpm": 60
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-10-19T07:00:00Z",
+          "pulse_bpm": 63
+        },
+        {
+          "systolic_mmhg": 131,
+          "diastolic_mmhg": 83,
+          "measured_at": "2026-10-16T07:00:00Z",
+          "pulse_bpm": 66
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 86,
+          "measured_at": "2026-10-13T07:00:00Z",
+          "pulse_bpm": 69
+        },
+        {
+          "systolic_mmhg": 137,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-10-10T07:00:00Z",
+          "pulse_bpm": 72
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-10-07T07:00:00Z",
+          "pulse_bpm": 62
+        },
+        {
+          "systolic_mmhg": 132,
+          "diastolic_mmhg": 81,
+          "measured_at": "2026-10-04T07:00:00Z",
+          "pulse_bpm": 65
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-10-01T07:00:00Z",
+          "pulse_bpm": 68
+        },
+        {
+          "systolic_mmhg": 138,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-09-28T07:00:00Z",
+          "pulse_bpm": 71
+        },
+        {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 83,
+          "measured_at": "2026-09-25T07:00:00Z",
+          "pulse_bpm": 61
+        },
+        {
+          "systolic_mmhg": 133,
+          "diastolic_mmhg": 86,
+          "measured_at": "2026-09-22T07:00:00Z",
+          "pulse_bpm": 64
+        },
+        {
+          "systolic_mmhg": 136,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-09-19T07:00:00Z",
+          "pulse_bpm": 67
+        },
+        {
+          "systolic_mmhg": 139,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-09-16T07:00:00Z",
+          "pulse_bpm": 70
+        },
+        {
+          "systolic_mmhg": 131,
+          "diastolic_mmhg": 81,
+          "measured_at": "2026-09-13T07:00:00Z",
+          "pulse_bpm": 60
+        },
+        {
+          "systolic_mmhg": 134,
+          "diastolic_mmhg": 84,
+          "measured_at": "2026-09-10T07:00:00Z",
+          "pulse_bpm": 63
+        },
+        {
+          "systolic_mmhg": 137,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-09-07T07:00:00Z",
+          "pulse_bpm": 66
+        },
+        {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 83,
+          "measured_at": "2026-09-04T07:00:00Z",
+          "pulse_bpm": 69
+        },
+        {
+          "systolic_mmhg": 132,
+          "diastolic_mmhg": 86,
+          "measured_at": "2026-09-01T07:00:00Z",
+          "pulse_bpm": 72
+        },
+        {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 82,
+          "measured_at": "2026-08-29T07:00:00Z",
+          "pulse_bpm": 62
+        }
+      ],
+      "expected": {
+        "from": "2026-09-02",
+        "to": "2026-11-30",
+        "count": 30,
+        "average": {
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 83,
+          "count": 30
+        },
+        "average_pulse_bpm": 66,
+        "highest": {
+          "systolic_mmhg": 140,
+          "diastolic_mmhg": 85,
+          "measured_at": "2026-10-07T07:00:00Z"
+        },
+        "lowest": {
+          "systolic_mmhg": 130,
+          "diastolic_mmhg": 80,
+          "measured_at": "2026-11-30T07:00:00Z"
+        },
+        "results": [
+          {
+            "group": "category:stage2",
+            "count": 3
+          },
+          {
+            "group": "category:stage1",
+            "count": 27
+          }
+        ]
+      }
+    }
+  ]
+}
