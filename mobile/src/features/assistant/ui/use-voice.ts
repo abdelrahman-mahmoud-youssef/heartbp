@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 
 import type { Language } from '@/core/i18n/language';
 
+const PROBLEM_SHOWN_MS = 6000;
+
 const locale = (language: Language) => (language === 'ar' ? 'ar-EG' : 'en-US');
 
 export type VoiceProblem = 'unavailable' | 'denied' | 'notHeard';
@@ -13,6 +15,12 @@ export type VoiceProblem = 'unavailable' | 'denied' | 'notHeard';
 export function useDictation(language: Language, onText: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<VoiceProblem>();
+
+  useEffect(() => {
+    if (problem == null) return;
+    const id = setTimeout(() => setProblem(undefined), PROBLEM_SHOWN_MS);
+    return () => clearTimeout(id);
+  }, [problem]);
 
   useSpeechRecognitionEvent('result', (event) => {
     const text = event.results[0]?.transcript;

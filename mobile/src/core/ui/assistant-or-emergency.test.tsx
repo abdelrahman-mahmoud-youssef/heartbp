@@ -22,10 +22,10 @@ test('patient screens show the assistant where the emergency button was', async 
   expect(screen.queryByTestId('emergency-bar')).toBeNull();
 });
 
-test('the chat screen keeps the emergency button', async () => {
+test('the chat screen shows neither floating button, since it pins its own call button', async () => {
   jest.mocked(usePathname).mockReturnValue('/assistant');
   await renderApp(page(true), { language: 'en' });
-  expect(screen.getByTestId('emergency-bar')).toBeOnTheScreen();
+  expect(screen.queryByTestId('emergency-bar')).toBeNull();
   expect(screen.queryByTestId('assistant-button')).toBeNull();
 });
 

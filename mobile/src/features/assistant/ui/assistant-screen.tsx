@@ -158,6 +158,7 @@ function Chat({ remaining, disclaimer }: { remaining: number; disclaimer: string
   return (
     <Screen
       testID="assistant-screen"
+      header={<CallFirst />}
       footer={
         <Composer
           draft={draft}
@@ -169,7 +170,6 @@ function Chat({ remaining, disclaimer }: { remaining: number; disclaimer: string
         />
       }
     >
-      <CallFirst />
       <PageHeader title={t('assistant.title')}>
         {messages.length > 0 && (
           <Pressable
@@ -263,7 +263,9 @@ function Composer({
           tone="warning"
           text={t(
             dictation.problem === 'denied'
-              ? 'assistant.micDenied'
+              ? Platform.OS === 'web'
+                ? 'assistant.micDeniedWeb'
+                : 'assistant.micDenied'
               : dictation.problem === 'notHeard'
                 ? 'assistant.notHeard'
                 : 'assistant.voiceUnavailable',

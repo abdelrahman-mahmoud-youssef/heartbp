@@ -24,6 +24,7 @@ export function Screen({
   emergencyAction,
   size = 'regular',
   sheet = false,
+  header,
   footer,
 }: {
   children: ReactNode;
@@ -31,6 +32,7 @@ export function Screen({
   emergencyAction?: () => void;
   size?: 'regular' | 'full';
   sheet?: boolean;
+  header?: ReactNode;
   footer?: ReactNode;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -48,6 +50,11 @@ export function Screen({
         style={styles.fill}
         behavior={footer != null && Platform.OS !== 'web' ? 'padding' : undefined}
       >
+        {header != null && (
+          <View style={styles.header}>
+            <View style={[styles.footerColumn, medium && styles.columnCapped]}>{header}</View>
+          </View>
+        )}
         <ScrollView
           ref={scroll}
           onContentSizeChange={footer != null ? followEnd : undefined}
@@ -125,4 +132,5 @@ const makeStyles = (tokens: Tokens) =>
     footerBesideFloatingRight: { paddingRight: tokens.emergencyButtonHeight + tokens.space.lg },
     footerClearOfFloating: { paddingHorizontal: tokens.emergencyButtonHeight + tokens.space.lg },
     footerColumn: { gap: tokens.space.xs },
+    header: { paddingHorizontal: tokens.space.md, paddingTop: tokens.space.md },
   });
