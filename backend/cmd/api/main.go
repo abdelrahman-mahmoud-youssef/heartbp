@@ -74,14 +74,24 @@ func run(logger *slog.Logger) error {
 	authHandler := auth.NewHandler(authService, httpx.ClientIP(cfg.ClientIPHeader), logger)
 	authHandler.Register(mux)
 	medsync.NewHandler(medsync.NewService(pool, cfg.Sync, time.Now), authHandler, logger).Register(mux)
+	clinical, err := assistant.LoadClinical()
+	if err != nil {
+		return err
+	}
+	tools := assistant.NewService(assistant.NewRepository(pool), clinical, time.Now)
+	safety, err := assistant.LoadSafety(clinical.Defaults.Severe)
+	if err != nil {
+		return err
+	}
+	var agent *assistant.Agent
+	if provider := assistant.NewProvider(cfg.Assistant); provider != nil {
+		agent = assistant.NewAgent(provider, tools, safety, clinical.Reject, assistant.AgentLimitsFrom(cfg.Assistant))
+	}
+	assistant.NewHandler(assistant.NewChat(pool, agent, safety, cfg.Assistant, time.Now, logger), authHandler, logger).Register(mux)
 	if cfg.MCPEnabled() {
-		clinical, err := assistant.LoadClinical()
-		if err != nil {
-			return err
-		}
 		oauth := auth.NewOAuthServer(authService, cfg.PublicAPIURL, cfg.PublicWebURL, auth.NewMetadataFetcher(time.Now))
 		auth.NewOAuthHandler(oauth, httpx.ClientIP(cfg.ClientIPHeader), logger).Register(mux)
-		mcpserver.NewHandler(oauth, assistant.NewService(assistant.NewRepository(pool), clinical, time.Now), logger).Register(mux)
+		mcpserver.NewHandler(oauth, tools, logger).Register(mux)
 	}
 	server := httpx.NewServer(":"+cfg.Port, httpx.CORS(cfg.CORSOrigins, httpx.NewHandler(mux, logger)), logger)
 

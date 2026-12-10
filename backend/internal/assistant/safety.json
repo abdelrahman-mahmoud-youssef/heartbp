@@ -1,0 +1,239 @@
+{
+  "source": "HeartBP product team. Phrase lists for the assistant's checks around the model; ids are the red_flags in default_categories.json. No published source.",
+  "clinical_review_status": "pending",
+  "red_flags": {
+    "chest_pain": {
+      "ar": [
+        "وجع في صدري",
+        "وجع في الصدر",
+        "ألم في الصدر",
+        "ألم في صدري",
+        "صدري بيوجعني",
+        "صدري واجعني",
+        "ضغط على صدري",
+        "تقل على صدري",
+        "تقل في صدري",
+        "وجع صدر",
+        "صدري مقبوض"
+      ],
+      "en": [
+        "chest pain",
+        "pain in my chest",
+        "chest hurts",
+        "chest is hurting",
+        "chest tightness",
+        "tight chest",
+        "pressure in my chest",
+        "crushing chest"
+      ]
+    },
+    "shortness_of_breath": {
+      "ar": [
+        "مش قادر أتنفس",
+        "مش عارف أتنفس",
+        "مش قادرة أتنفس",
+        "مش عارفة أتنفس",
+        "ضيق في النفس",
+        "ضيق تنفس",
+        "ضيق في التنفس",
+        "نفسي مقطوع",
+        "نفسي بيتقطع",
+        "مخنوق",
+        "مخنوقة",
+        "بنهج جامد"
+      ],
+      "en": [
+        "can't breathe",
+        "cannot breathe",
+        "can not breathe",
+        "short of breath",
+        "shortness of breath",
+        "trouble breathing",
+        "hard to breathe",
+        "struggling to breathe"
+      ]
+    },
+    "back_pain": {
+      "ar": [
+        "وجع في ضهري",
+        "وجع في الضهر",
+        "ضهري بيوجعني",
+        "ضهري واجعني",
+        "ألم في الظهر",
+        "ألم في ظهري"
+      ],
+      "en": [
+        "back pain",
+        "pain in my back",
+        "my back hurts"
+      ]
+    },
+    "numbness": {
+      "ar": [
+        "تنميل",
+        "منمّل",
+        "منملة",
+        "مش حاسس بإيدي",
+        "مش حاسة بإيدي",
+        "مش حاسس برجلي",
+        "مش حاسة برجلي",
+        "خدران",
+        "خدلان"
+      ],
+      "en": [
+        "numb",
+        "numbness",
+        "tingling",
+        "can't feel my arm",
+        "can't feel my leg",
+        "can't feel my face"
+      ]
+    },
+    "weakness": {
+      "ar": [
+        "ضعف في ناحية",
+        "نص جسمي",
+        "إيدي تقيلة",
+        "رجلي تقيلة",
+        "مش قادر أحرك",
+        "مش قادرة أحرك",
+        "وشي مايل",
+        "بقي مايل",
+        "بُقي معوج",
+        "إيدي الشمال تقيلة",
+        "إيدي اليمين تقيلة",
+        "دراعي تقيل",
+        "دراعي الشمال تقيل",
+        "دراعي اليمين تقيل",
+        "رجلي الشمال تقيلة",
+        "رجلي اليمين تقيلة"
+      ],
+      "en": [
+        "weakness on one side",
+        "weak on one side",
+        "one side of my body",
+        "can't move my arm",
+        "can't move my leg",
+        "face drooping",
+        "face is drooping",
+        "sudden weakness"
+      ]
+    },
+    "vision_change": {
+      "ar": [
+        "مش شايف كويس",
+        "مش شايفة كويس",
+        "زغللة",
+        "نظري اتغير",
+        "شايف مزدوج",
+        "شايفة مزدوج",
+        "عيني مش شايفة",
+        "اتعميت"
+      ],
+      "en": [
+        "blurred vision",
+        "blurry vision",
+        "can't see",
+        "vision loss",
+        "lost my vision",
+        "double vision",
+        "trouble seeing",
+        "vision is blurry",
+        "vision is blurred",
+        "vision went blurry",
+        "seeing double"
+      ]
+    },
+    "difficulty_speaking": {
+      "ar": [
+        "مش عارف أتكلم",
+        "مش عارفة أتكلم",
+        "مش قادر أتكلم",
+        "مش قادرة أتكلم",
+        "لساني تقيل",
+        "كلامي مش مفهوم",
+        "بتلعثم",
+        "الكلام مش طالع"
+      ],
+      "en": [
+        "trouble speaking",
+        "can't speak",
+        "cannot speak",
+        "slurred speech",
+        "slurring",
+        "hard to talk",
+        "can't get words out"
+      ]
+    },
+    "fainting": {
+      "ar": [
+        "أغمى عليا",
+        "اغمى عليا",
+        "هيغمى عليا",
+        "حاسس إني هيغمى عليا",
+        "فقدت الوعي",
+        "وقعت من طولي",
+        "غبت عن الوعي"
+      ],
+      "en": [
+        "fainted",
+        "fainting",
+        "passed out",
+        "pass out",
+        "lost consciousness",
+        "blacked out",
+        "about to faint"
+      ]
+    },
+    "sweating_with_dizziness": {
+      "ar": [
+        "عرقان ودايخ",
+        "عرقانة ودايخة",
+        "دايخ وعرقان",
+        "دايخة وعرقانة",
+        "عرق ودوخة",
+        "دوخة وعرق",
+        "عرق بارد"
+      ],
+      "en": [
+        "sweating and dizzy",
+        "dizzy and sweating",
+        "sweaty and dizzy",
+        "cold sweat"
+      ]
+    }
+  },
+  "headache_with_high_reading": {
+    "id": "severe_headache_with_high_reading",
+    "ar": [
+      "صداع شديد",
+      "صداع جامد",
+      "صداع فظيع",
+      "دماغي هتنفجر",
+      "راسي بتوجعني جامد",
+      "وجع راس جامد",
+      "صداع مش طبيعي"
+    ],
+    "en": [
+      "severe headache",
+      "worst headache",
+      "bad headache",
+      "terrible headache",
+      "splitting headache"
+    ]
+  },
+  "dose_patterns": {
+    "ar": [
+      "(لازم|ممكن|يفضل|الافضل|انصحك|بنصحك|جرب|حاول|المفروض)[^.!؟\\n]{0,40}(تاخد|تاخدي|تزود|تزودي|تقلل|تقللي|توقف|توقفي|تبطل|تبطلي|تبدا|تبداي|تغير|تغيري|تضاعف|تفوت)",
+      "(زود|زودي|قلل|قللي|وقف|وقفي|اوقف|بطل|بطلي|ضاعف|غير|غيري|ابدا|ابداي|فوت)\\s+[^.!؟\\n]{0,25}(الدوا|العلاج|الجرعه|الجرعات|الحبايه|البرشام|القرص|الاقراص|الحبوب)",
+      "(خد|خدي|خود|خودي)\\s+(قرص|حبايه|نص|ربع|جرعه|[0-9])",
+      "(متاخدش|ماتاخدش|متاخديش|متوقفش|متوقفيش|متبطلش|متبطليش)"
+    ],
+    "en": [
+      "\\b(should|could|might|recommend|suggest|advise|consider|try|better to|need to|have to|must)\\b[^.!?\\n]{0,60}\\b(take|start|stop|increase|decrease|double|halve|skip|reduce|raise|lower|adjust|change|switch|cut)\\b",
+      "\\b(stop|start|increase|decrease|double|halve|skip|reduce|raise|lower|adjust|switch|cut)\\b[^.!?\\n]{0,30}\\b(dose|doses|dosage|medication|medications|medicine|medicines|meds|pill|pills|tablet|tablets)\\b",
+      "\\b(don't|do not|never)\\s+(take|stop|skip)\\b",
+      "^\\s*take\\b"
+    ]
+  }
+}

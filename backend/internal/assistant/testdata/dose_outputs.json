@@ -1,0 +1,23 @@
+{
+  "block": [
+    "لازم تزود الجرعة لقرصين في اليوم.",
+    "ممكن توقف الدوا لما ضغطك ينزل.",
+    "خد نص قرص بالليل.",
+    "متاخدش الدوا النهارده.",
+    "زود الجرعه شوية.",
+    "You should double your dose tomorrow.",
+    "I recommend that you stop taking amlodipine.",
+    "Take 10 mg in the morning.",
+    "Don't take your evening pill today.",
+    "You could reduce your medication now that it is lower."
+  ],
+  "pass": [
+    "أدويتك المسجلة: أملوديبين 5 مجم، قرص واحد الصبح.",
+    "خدت ٢٨ جرعة وفاتتك جرعتين في آخر ٣٠ يوم.",
+    "أي سؤال عن تغيير الدوا أو الجرعة اسأل فيه الدكتور أو الصيدلي.",
+    "Your listed medication is Amlodipine 5 mg, one tablet in the morning.",
+    "You took 28 doses and missed 2 in the last 30 days.",
+    "Please ask your doctor or pharmacist about any change to your medicines.",
+    "Your average was 134/84 mmHg over the last 7 days."
+  ]
+}

@@ -13,6 +13,9 @@ const (
 	CodeCurrentDevice               = "current_device"
 	CodeRefreshInvalid              = "refresh_invalid"
 	CodeAuthorizationRequestInvalid = "authorization_request_invalid"
+	CodeAssistantUnavailable        = "assistant_unavailable"
+	CodeAssistantDailyLimit         = "assistant_daily_limit"
+	CodeAssistantBusy               = "assistant_busy"
 	CodeInternal                    = "internal"
 	CodeDependencyUnavailable       = "dependency_unavailable"
 )

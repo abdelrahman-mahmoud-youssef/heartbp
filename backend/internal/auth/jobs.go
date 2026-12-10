@@ -54,7 +54,11 @@ func (w *PurgeWorker) Work(ctx context.Context, _ *river.Job[PurgeSignInRecordsA
 	if err != nil {
 		return fmt.Errorf("delete unused oauth clients: %w", err)
 	}
-	w.logger.InfoContext(ctx, "purged sign-in records", "attempts", attempts, "link_codes", codes, "seeds", seeds,
+	usage, err := w.q.DeleteOldAssistantUsage(ctx, w.now().Add(-2*purgeInterval))
+	if err != nil {
+		return fmt.Errorf("delete old assistant usage: %w", err)
+	}
+	w.logger.InfoContext(ctx, "purged sign-in records", "assistant_usage", usage, "attempts", attempts, "link_codes", codes, "seeds", seeds,
 		"oauth_requests", requests, "oauth_codes", oauthCodes, "oauth_clients", clients)
 	return nil
 }

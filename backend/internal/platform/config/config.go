@@ -26,6 +26,40 @@ type Config struct {
 	// The API's and the web app's public origins. The OAuth server and /mcp are served only when both are set.
 	PublicAPIURL string
 	PublicWebURL string
+	Assistant    AssistantConfig
+}
+
+// The in-app assistant. Provider empty means off: the API starts and the app shows the assistant as unavailable.
+type AssistantConfig struct {
+	Provider         string
+	APIKey           string
+	Model            string
+	DailyMessages    int
+	DailyCostCapUSD  float64
+	InputUSDPerMTok  float64
+	OutputUSDPerMTok float64
+	MaxToolSteps     int
+	RequestTimeout   time.Duration
+	TotalTimeout     time.Duration
+	MaxTokens        int
+	MaxHistoryTurns  int
+	MaxMessageChars  int
+}
+
+func DefaultAssistantConfig() AssistantConfig {
+	return AssistantConfig{
+		Model:            "claude-sonnet-5-5",
+		DailyMessages:    20,
+		DailyCostCapUSD:  10,
+		InputUSDPerMTok:  2,
+		OutputUSDPerMTok: 10,
+		MaxToolSteps:     4,
+		RequestTimeout:   30 * time.Second,
+		TotalTimeout:     90 * time.Second,
+		MaxTokens:        800,
+		MaxHistoryTurns:  12,
+		MaxMessageChars:  2000,
+	}
 }
 
 func (c Config) MCPEnabled() bool {
@@ -85,7 +119,7 @@ const (
 
 // Error messages name the variable only: values can hold credentials.
 func Load() (Config, error) {
-	cfg := Config{Auth: DefaultAuthLimits(), Sync: DefaultSyncLimits()}
+	cfg := Config{Auth: DefaultAuthLimits(), Sync: DefaultSyncLimits(), Assistant: DefaultAssistantConfig()}
 	var errs []error
 	add := func(err error) {
 		if err != nil {
@@ -153,6 +187,8 @@ func Load() (Config, error) {
 		}
 	}
 
+	add(loadAssistant(&cfg.Assistant))
+
 	key, err := required("AUTH_HMAC_KEY")
 	add(err)
 	if err == nil {
@@ -180,4 +216,63 @@ func required(key string) (string, error) {
 		return "", fmt.Errorf("missing required environment variable %s", key)
 	}
 	return v, nil
+}
+
+func loadAssistant(a *AssistantConfig) error {
+	var errs []error
+	a.Provider = os.Getenv("ASSISTANT_PROVIDER")
+	switch a.Provider {
+	case "":
+	case "fake":
+	case "anthropic":
+		if a.APIKey = os.Getenv("ASSISTANT_API_KEY"); a.APIKey == "" {
+			errs = append(errs, errors.New("ASSISTANT_API_KEY is required when ASSISTANT_PROVIDER is anthropic"))
+		}
+	default:
+		errs = append(errs, errors.New("ASSISTANT_PROVIDER must be empty, anthropic or fake"))
+	}
+	if v := os.Getenv("ASSISTANT_MODEL"); v != "" {
+		a.Model = v
+	}
+	for name, dst := range map[string]*int{
+		"ASSISTANT_DAILY_MESSAGES":    &a.DailyMessages,
+		"ASSISTANT_MAX_TOOL_STEPS":    &a.MaxToolSteps,
+		"ASSISTANT_MAX_TOKENS":        &a.MaxTokens,
+		"ASSISTANT_MAX_HISTORY_TURNS": &a.MaxHistoryTurns,
+		"ASSISTANT_MAX_MESSAGE_CHARS": &a.MaxMessageChars,
+	} {
+		if raw, ok := os.LookupEnv(name); ok {
+			if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > 100000 {
+				errs = append(errs, fmt.Errorf("%s must be a whole number from 1 to 100000", name))
+			} else {
+				*dst = n
+			}
+		}
+	}
+	for name, dst := range map[string]*float64{
+		"ASSISTANT_DAILY_COST_CAP_USD":  &a.DailyCostCapUSD,
+		"ASSISTANT_INPUT_USD_PER_MTOK":  &a.InputUSDPerMTok,
+		"ASSISTANT_OUTPUT_USD_PER_MTOK": &a.OutputUSDPerMTok,
+	} {
+		if raw, ok := os.LookupEnv(name); ok {
+			if f, err := strconv.ParseFloat(raw, 64); err != nil || f <= 0 || f > 100000 {
+				errs = append(errs, fmt.Errorf("%s must be a positive number", name))
+			} else {
+				*dst = f
+			}
+		}
+	}
+	for name, dst := range map[string]*time.Duration{
+		"ASSISTANT_REQUEST_TIMEOUT_SECONDS": &a.RequestTimeout,
+		"ASSISTANT_TOTAL_TIMEOUT_SECONDS":   &a.TotalTimeout,
+	} {
+		if raw, ok := os.LookupEnv(name); ok {
+			if n, err := strconv.Atoi(raw); err != nil || n < 1 || n > 600 {
+				errs = append(errs, fmt.Errorf("%s must be a whole number of seconds from 1 to 600", name))
+			} else {
+				*dst = time.Duration(n) * time.Second
+			}
+		}
+	}
+	return errors.Join(errs...)
 }

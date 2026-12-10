@@ -1,0 +1,16 @@
+package assistant
+
+import "github.com/abdelrahman-mahmoud-youssef/heartbp/backend/internal/platform/config"
+
+func AgentLimitsFrom(cfg config.AssistantConfig) AgentLimits {
+	return AgentLimits{MaxToolSteps: cfg.MaxToolSteps, RequestTimeout: cfg.RequestTimeout, TotalTimeout: cfg.TotalTimeout, MaxTokens: cfg.MaxTokens}
+}
+
+// NewProvider returns nil when no provider is configured, which keeps the assistant unavailable.
+func NewProvider(cfg config.AssistantConfig) Provider {
+	switch cfg.Provider {
+	case "fake":
+		return NewFakeProvider(nil)
+	}
+	return nil
+}

@@ -13,6 +13,8 @@ var keys = []string{
 	"PORT", "DATABASE_URL", "AUTH_HMAC_KEY", "RAILWAY_ENVIRONMENT_ID",
 	"AUTH_REGISTER_IP_MAX_REQUESTS", "AUTH_SESSION_IP_MAX_REQUESTS", "AUTH_LINK_IP_MAX_REQUESTS",
 	"CORS_ALLOWED_ORIGINS", "AUTH_OAUTH_IP_MAX_REQUESTS", "MCP_ACCOUNT_MAX_REQUESTS", "PUBLIC_API_URL", "PUBLIC_WEB_URL",
+	"ASSISTANT_PROVIDER", "ASSISTANT_API_KEY", "ASSISTANT_MODEL", "ASSISTANT_DAILY_MESSAGES", "ASSISTANT_DAILY_COST_CAP_USD",
+	"ASSISTANT_MAX_TOOL_STEPS", "ASSISTANT_REQUEST_TIMEOUT_SECONDS",
 }
 
 func validEnv() map[string]string {
@@ -267,5 +269,42 @@ func TestOAuthAndMCPLimits(t *testing.T) {
 	}
 	if cfg.Auth.OAuthIPMaxRequests != 7 || cfg.Auth.MCPAccountMaxRequests != 9 {
 		t.Fatalf("limits = %d, %d", cfg.Auth.OAuthIPMaxRequests, cfg.Auth.MCPAccountMaxRequests)
+	}
+}
+
+func TestAssistant(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		wantErr bool
+		check   func(AssistantConfig) bool
+	}{
+		{name: "unset is off with the defaults", env: validEnv(), check: func(a AssistantConfig) bool {
+			return a.Provider == "" && a.DailyMessages == 20 && a.MaxToolSteps == 4
+		}},
+		{name: "anthropic needs a key", env: with(map[string]string{"ASSISTANT_PROVIDER": "anthropic"}), wantErr: true},
+		{name: "anthropic with a key", env: with(map[string]string{"ASSISTANT_PROVIDER": "anthropic", "ASSISTANT_API_KEY": secret}), check: func(a AssistantConfig) bool {
+			return a.APIKey == secret
+		}},
+		{name: "an unknown provider is refused", env: with(map[string]string{"ASSISTANT_PROVIDER": "other"}), wantErr: true},
+		{name: "limits can be changed", env: with(map[string]string{"ASSISTANT_PROVIDER": "fake", "ASSISTANT_DAILY_MESSAGES": "5", "ASSISTANT_DAILY_COST_CAP_USD": "2.5", "ASSISTANT_MAX_TOOL_STEPS": "2", "ASSISTANT_REQUEST_TIMEOUT_SECONDS": "12"}), check: func(a AssistantConfig) bool {
+			return a.DailyMessages == 5 && a.DailyCostCapUSD == 2.5 && a.MaxToolSteps == 2 && a.RequestTimeout.Seconds() == 12
+		}},
+		{name: "a bad limit is refused", env: with(map[string]string{"ASSISTANT_DAILY_COST_CAP_USD": "-1"}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			setEnv(t, tc.env)
+			cfg, err := Load()
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if err != nil && strings.Contains(err.Error(), secret) {
+				t.Fatal("an error message contains the key")
+			}
+			if err == nil && !tc.check(cfg.Assistant) {
+				t.Fatalf("assistant config = %+v", cfg.Assistant)
+			}
+		})
 	}
 }

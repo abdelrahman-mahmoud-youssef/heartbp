@@ -67,6 +67,17 @@ type AccessToken struct {
 	ExpiresAt time.Time
 }
 
+type AssistantSpend struct {
+	Day      time.Time
+	MicroUsd int64
+}
+
+type AssistantUsage struct {
+	PatientID uuid.UUID
+	Day       time.Time
+	Messages  int32
+}
+
 type AuditEvent struct {
 	ID         uuid.UUID
 	PatientID  uuid.UUID
@@ -230,8 +241,9 @@ type OauthRequest struct {
 }
 
 type Patient struct {
-	ID        uuid.UUID
-	CreatedAt time.Time
+	ID                 uuid.UUID
+	CreatedAt          time.Time
+	AssistantConsentAt *time.Time
 }
 
 type RefreshToken struct {
