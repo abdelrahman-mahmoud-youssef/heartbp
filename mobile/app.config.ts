@@ -60,10 +60,17 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Backups would copy the encrypted database but not its Keystore key, so a restore cannot open it.
+    allowBackup: false,
     // Medication reminders need exact alarms. USE_EXACT_ALARM is reserved by Play for alarm-clock apps.
     permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
-    // expo-contacts declares write access; the app only reads the one contact the patient picks.
-    blockedPermissions: ['android.permission.WRITE_CONTACTS'],
+    // expo-contacts declares write access and expo-file-system legacy storage; the app reads only the
+    // one contact the patient picks and writes the report to its own cache.
+    blockedPermissions: [
+      'android.permission.WRITE_CONTACTS',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
   },
   locales: {
     ar: { ios: iosPermissionText(ar.permissions) },

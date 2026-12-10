@@ -85,3 +85,14 @@ test.each([
 ])('English counts %d with the right plural form', (count, expected) => {
   expect(i18n.getFixedT('en')('sync.pending', { count })).toBe(expected);
 });
+
+test('no Arabic text starts with a Latin letter, which would lay the paragraph out left to right', () => {
+  const flat = (value: object, prefix = ''): [string, string][] =>
+    Object.entries(value).flatMap(([k, v]) =>
+      typeof v === 'object' ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v as string]],
+    );
+  const latinFirst = flat(ar)
+    .filter(([key, text]) => /^[A-Za-z]/.test(text) && key !== 'nav.brand' && key !== 'language.en')
+    .map(([key]) => key);
+  expect(latinFirst).toEqual([]);
+});
