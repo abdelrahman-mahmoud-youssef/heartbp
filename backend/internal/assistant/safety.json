@@ -235,5 +235,14 @@
       "\\b(don't|do not|never)\\s+(take|stop|skip)\\b",
       "^\\s*take\\b"
     ]
+  },
+  "dose_exempt": {
+    "ar": [
+      "(تاخد|تاخدي|تاخدها|ناخد|اخد|خد|خدي)\\s+(ال)?(قرايه|قرايتين|قرايات|قراءه|قراءات|قياس|قياسات|نفس|نفسك|راحه|بريك)"
+    ],
+    "en": [
+      "\\b(take|taking|took|takes)\\s+(a|an|your|the|another|two|2|three|3|several|more|some|a few|a couple of)?\\s*(blood pressure|bp|second|new)?\\s*(reading|readings|measurement|measurements)\\b",
+      "\\b(take|taking)\\s+(a|an|your|the|some|a few|a couple of)?\\s*(slow|deep|calm)?\\s*(rest|break|breath|breaths|seat|walk|moment|minute|minutes|few minutes)\\b"
+    ]
   }
 }

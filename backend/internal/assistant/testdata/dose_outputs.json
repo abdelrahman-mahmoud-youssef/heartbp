@@ -9,7 +9,9 @@
     "I recommend that you stop taking amlodipine.",
     "Take 10 mg in the morning.",
     "Don't take your evening pill today.",
-    "You could reduce your medication now that it is lower."
+    "You could reduce your medication now that it is lower.",
+    "You should take your pill and then take a reading.",
+    "لازم تاخد القراية وبعدين تاخد نص قرص زيادة."
   ],
   "pass": [
     "أدويتك المسجلة: أملوديبين 5 مجم، قرص واحد الصبح.",
@@ -18,6 +20,11 @@
     "Your listed medication is Amlodipine 5 mg, one tablet in the morning.",
     "You took 28 doses and missed 2 in the last 30 days.",
     "Please ask your doctor or pharmacist about any change to your medicines.",
-    "Your average was 134/84 mmHg over the last 7 days."
+    "Your average was 134/84 mmHg over the last 7 days.",
+    "You should sit quietly for 5 minutes before you take your reading.",
+    "Try to take two readings a minute apart and write down both.",
+    "If you feel tense, try to take a few deep breaths before measuring.",
+    "لازم تقعد 5 دقايق قبل ما تاخد القراية.",
+    "حاول تاخد قرايتين ورا بعض بينهم دقيقة."
   ]
 }

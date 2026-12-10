@@ -51,6 +51,7 @@ type safetyFile struct {
 		phraseSet
 	} `json:"headache_with_high_reading"`
 	DosePatterns phraseSet `json:"dose_patterns"`
+	DoseExempt   phraseSet `json:"dose_exempt"`
 }
 
 type matcher struct {
@@ -82,6 +83,7 @@ type Safety struct {
 	headache     matcher
 	severe       alerts.SevereRange
 	dosePatterns []*regexp.Regexp
+	doseExempt   []*regexp.Regexp
 }
 
 var readingPair = regexp.MustCompile(`(\d{2,3})\s*(?:/|\\|علي|over|-)\s*(\d{2,3})`)
@@ -102,6 +104,9 @@ func LoadSafety(severe alerts.SevereRange) (*Safety, error) {
 	}
 	for _, p := range file.DosePatterns.English {
 		s.dosePatterns = append(s.dosePatterns, regexp.MustCompile(`(?m)`+p))
+	}
+	for _, p := range append(file.DoseExempt.Arabic, file.DoseExempt.English...) {
+		s.doseExempt = append(s.doseExempt, regexp.MustCompile(p))
 	}
 	return s, nil
 }
@@ -136,7 +141,11 @@ func (s *Safety) RedFlags(message string) []string {
 }
 
 // DoseAdvice reports whether text tells the patient to start, stop or change a medication or a dose.
+// Measuring phrases are removed first: "take your reading" uses the same verb as "take your pill".
 func (s *Safety) DoseAdvice(text string) bool {
 	normalized := normalize(text)
+	for _, r := range s.doseExempt {
+		normalized = r.ReplaceAllString(normalized, " ")
+	}
 	return slices.ContainsFunc(s.dosePatterns, func(r *regexp.Regexp) bool { return r.MatchString(normalized) })
 }
