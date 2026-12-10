@@ -29,7 +29,7 @@ const always = [
   { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'no-referrer' },
-  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=()' },
+  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=(self)' },
 ];
 const hashed = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
 

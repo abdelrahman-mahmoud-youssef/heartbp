@@ -1,23 +1,34 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputKeyPressEvent,
+} from 'react-native';
 
 import { isolateLtr, ltrLayout } from '@/core/i18n/isolate';
-import { toLanguage } from '@/core/i18n/language';
+import { formatTime } from '@/core/i18n/format';
+import { toLanguage, type Language } from '@/core/i18n/language';
 import { errorMessage } from '@/core/network/error-messages';
 import { readSetting, settingsStorage } from '@/core/settings';
-import { useThemedStyles } from '@/core/theme/theme-provider';
+import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { Card } from '@/core/ui/card';
 import { EmergencyCallButton } from '@/core/ui/emergency-call-button';
 import { ErrorNotice } from '@/core/ui/error-notice';
+import { Icon } from '@/core/ui/icon';
+import type { Interaction } from '@/core/ui/interaction';
 import { Notice } from '@/core/ui/notice';
 import { PageHeader } from '@/core/ui/page-header';
 import { PrimaryButton } from '@/core/ui/primary-button';
+import { RobotIcon } from '@/core/ui/robot-icon';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
-import { TextField } from '@/core/ui/text-field';
 import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
 
 import type {
@@ -25,6 +36,7 @@ import type {
   AssistantScreen as Destination,
   ChatMessage,
 } from '../domain/conversation';
+import { Appear, ListeningPulse, TypingDots, useTypewriter } from './motion';
 import { useAssistantConsent, useAssistantStatus, useConversation } from './use-assistant';
 import { useDictation, useReadAloud } from './use-voice';
 
@@ -132,103 +144,241 @@ function Chat({ remaining, disclaimer }: { remaining: number; disclaimer: string
   const language = toLanguage(i18n.language);
   const { messages, send, sending, failure, clear } = useConversation();
   const [draft, setDraft] = useState('');
+  const [openedAt] = useState(() => Date.now());
   const dictation = useDictation(language, setDraft);
   const readAloud = useReadAloud(language);
+  const lastId = messages.at(-1)?.id;
 
   const submit = (text: string) => {
-    if (text.trim() === '') return;
+    if (text.trim() === '' || sending) return;
     setDraft('');
     void send(text);
   };
 
   return (
-    <Screen testID="assistant-screen">
+    <Screen
+      testID="assistant-screen"
+      footer={
+        <Composer
+          draft={draft}
+          onDraft={setDraft}
+          onSubmit={() => submit(draft)}
+          sending={sending}
+          remaining={remaining}
+          dictation={dictation}
+        />
+      }
+    >
       <CallFirst />
-      <PageHeader title={t('assistant.title')} />
-      <Notice text={disclaimer} />
-      {messages.length === 0 && (
-        <View accessibilityLabel={t('assistant.suggestionsLabel')} style={styles.suggestions}>
-          {suggestions.map((s) => (
-            <SecondaryButton
-              key={s}
-              label={t(`assistant.suggestions.${s}`)}
-              onPress={() => submit(t(`assistant.suggestions.${s}`))}
-              testID={`suggestion-${s}`}
-            />
-          ))}
-        </View>
-      )}
-      {messages.map((m) => (
-        <MessageView
-          key={m.id}
-          message={m}
-          speaking={readAloud.speakingId === m.id}
-          onReadAloud={() => readAloud.toggle(m.id, m.text)}
-        />
-      ))}
-      {sending && <Text style={styles.muted}>{t('assistant.writing')}</Text>}
-      {failure != null && <ErrorNotice message={failure} />}
-      <Card>
-        <TextField
-          label={t('assistant.inputLabel')}
-          value={draft}
-          onChangeText={setDraft}
-          multiline
-          onSubmitEditing={() => submit(draft)}
-          testID="assistant-input"
-        />
-        {dictation.problem != null && (
-          <Notice
-            tone="warning"
-            text={t(
-              dictation.problem === 'denied' ? 'assistant.micDenied' : 'assistant.voiceUnavailable',
-            )}
-          />
+      <PageHeader title={t('assistant.title')}>
+        {messages.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={clear}
+            testID="assistant-clear"
+            style={({ pressed, hovered }: Interaction) => [
+              styles.chip,
+              styles.clear,
+              (hovered || pressed) && styles.chipActive,
+            ]}
+          >
+            <Icon name="trash-outline" color={styles.chipText.color} size={styles.small.fontSize} />
+            <Text style={styles.chipText}>{t('assistant.clear')}</Text>
+          </Pressable>
         )}
-        <SecondaryButton
-          label={t(dictation.listening ? 'assistant.listening' : 'assistant.speak')}
-          icon={dictation.listening ? 'stop-circle-outline' : 'mic-outline'}
-          onPress={() => void dictation.toggle()}
-          testID="assistant-speak"
-        />
-        <PrimaryButton
-          label={t('assistant.send')}
-          icon="send"
-          onPress={() => submit(draft)}
-          testID="assistant-send"
-        />
-        <Text style={styles.muted}>{t('assistant.remaining', { count: remaining })}</Text>
-      </Card>
-      {messages.length > 0 && (
-        <SecondaryButton
-          label={t('assistant.clear')}
-          icon="trash-outline"
-          onPress={clear}
-          testID="assistant-clear"
-        />
-      )}
+      </PageHeader>
+      <Notice text={disclaimer} />
+      <View style={styles.thread}>
+        <AssistantRow>
+          <View style={[styles.bubble, styles.theirs]}>
+            <Text style={styles.body}>{t('assistant.cardBody')}</Text>
+          </View>
+        </AssistantRow>
+        {messages.length === 0 && (
+          <View accessibilityLabel={t('assistant.suggestionsLabel')} style={styles.suggestions}>
+            {suggestions.map((s) => (
+              <Pressable
+                key={s}
+                accessibilityRole="button"
+                onPress={() => submit(t(`assistant.suggestions.${s}`))}
+                testID={`suggestion-${s}`}
+                style={({ pressed, hovered }: Interaction) => [
+                  styles.chip,
+                  (hovered || pressed) && styles.chipActive,
+                ]}
+              >
+                <Text style={styles.chipText}>{t(`assistant.suggestions.${s}`)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {messages.map((m) => (
+          <Appear key={m.id} animate={m.createdAt.getTime() >= openedAt}>
+            <MessageView
+              message={m}
+              streaming={sending && m.id === lastId}
+              speaking={readAloud.speakingId === m.id}
+              onReadAloud={() => readAloud.toggle(m.id, m.text)}
+            />
+          </Appear>
+        ))}
+      </View>
+      {failure != null && <ErrorNotice message={failure} />}
     </Screen>
   );
 }
 
+function Composer({
+  draft,
+  onDraft,
+  onSubmit,
+  sending,
+  remaining,
+  dictation,
+}: {
+  draft: string;
+  onDraft: (text: string) => void;
+  onSubmit: () => void;
+  sending: boolean;
+  remaining: number;
+  dictation: ReturnType<typeof useDictation>;
+}) {
+  const { t } = useTranslation();
+  const tokens = useTokens();
+  const styles = useThemedStyles(makeStyles);
+  const [focused, setFocused] = useState(false);
+  const canSend = draft.trim() !== '' && !sending;
+
+  const enterSends = (event: TextInputKeyPressEvent) => {
+    const key = event.nativeEvent as TextInputKeyPressEvent['nativeEvent'] & { shiftKey?: boolean };
+    if (Platform.OS !== 'web' || key.key !== 'Enter' || key.shiftKey === true) return;
+    event.preventDefault();
+    onSubmit();
+  };
+
+  return (
+    <>
+      {dictation.problem != null && (
+        <Notice
+          tone="warning"
+          text={t(
+            dictation.problem === 'denied'
+              ? 'assistant.micDenied'
+              : dictation.problem === 'notHeard'
+                ? 'assistant.notHeard'
+                : 'assistant.voiceUnavailable',
+          )}
+        />
+      )}
+      <View style={styles.composer}>
+        <ListeningWrap listening={dictation.listening}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(dictation.listening ? 'assistant.listening' : 'assistant.speak')}
+            accessibilityState={{ selected: dictation.listening }}
+            onPress={() => void dictation.toggle()}
+            testID="assistant-speak"
+            style={({ pressed, hovered }: Interaction) => [
+              styles.round,
+              styles.mic,
+              (hovered || pressed) && styles.micActive,
+              dictation.listening && styles.recording,
+            ]}
+          >
+            <Icon
+              name={dictation.listening ? 'stop' : 'mic'}
+              color={dictation.listening ? tokens.color.onPrimary : tokens.color.primary}
+            />
+          </Pressable>
+        </ListeningWrap>
+        <TextInput
+          accessibilityLabel={t('assistant.inputLabel')}
+          placeholder={t(dictation.listening ? 'assistant.listening' : 'assistant.inputLabel')}
+          placeholderTextColor={tokens.color.inkMuted}
+          value={draft}
+          onChangeText={onDraft}
+          onKeyPress={enterSends}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          multiline
+          maxLength={2000}
+          testID="assistant-input"
+          style={[styles.input, focused && styles.inputFocused]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('assistant.send')}
+          accessibilityState={{ disabled: !canSend }}
+          onPress={onSubmit}
+          testID="assistant-send"
+          style={({ pressed, hovered }: Interaction) => [
+            styles.round,
+            styles.send,
+            (hovered || pressed) && styles.sendActive,
+            !canSend && styles.sendIdle,
+          ]}
+        >
+          <Icon name="send" color={tokens.color.onPrimary} directional />
+        </Pressable>
+      </View>
+      <Text style={styles.small}>{t('assistant.remaining', { count: remaining })}</Text>
+    </>
+  );
+}
+
+function ListeningWrap({ listening, children }: { listening: boolean; children: ReactNode }) {
+  return listening ? <ListeningPulse>{children}</ListeningPulse> : <>{children}</>;
+}
+
+function AssistantRow({ children }: { children: ReactNode }) {
+  const tokens = useTokens();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.row}>
+      <View style={styles.avatar}>
+        <RobotIcon color={tokens.color.onPrimary} size={tokens.iconSizeSmall} />
+      </View>
+      <View style={styles.theirsColumn}>{children}</View>
+    </View>
+  );
+}
+
+function clock(at: Date, language: Language) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return formatTime(`${pad(at.getHours())}:${pad(at.getMinutes())}`, language);
+}
+
 function MessageView({
   message,
+  streaming,
   speaking,
   onReadAloud,
 }: {
   message: ChatMessage;
+  streaming: boolean;
   speaking: boolean;
   onReadAloud: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { emergency, call } = useEmergencyCall();
+  const language = toLanguage(i18n.language);
+  const text =
+    message.kind === 'deferral'
+      ? t('clinical.assistant.doseDeferral')
+      : message.kind === 'error'
+        ? t('assistant.failed')
+        : message.text;
+  const typed = useTypewriter(text, streaming);
+  const time = clock(message.createdAt, language);
 
   if (message.role === 'user') {
     return (
-      <View style={styles.user} testID="message-user">
-        <Text style={styles.who}>{t('assistant.you')}</Text>
-        <Text style={styles.body}>{message.text}</Text>
+      <View style={styles.mineColumn} testID="message-user">
+        <View style={[styles.bubble, styles.mine]}>
+          <Text style={styles.mineText}>{message.text}</Text>
+        </View>
+        <Text style={styles.time}>{time}</Text>
       </View>
     );
   }
@@ -250,27 +400,47 @@ function MessageView({
       </Card>
     );
   }
-  const text =
-    message.kind === 'deferral'
-      ? t('clinical.assistant.doseDeferral')
-      : message.kind === 'error'
-        ? t('assistant.failed')
-        : message.text;
+  const waiting = streaming && text === '' && message.actions.length === 0;
   return (
-    <Card testID={`message-${message.kind}`}>
-      <Text style={styles.who}>{t('assistant.title')}</Text>
-      {text !== '' && <Text style={styles.body}>{text}</Text>}
-      {message.actions.map((action, i) => (
-        <ActionView key={i} action={action} />
-      ))}
-      {message.kind === 'text' && text !== '' && (
-        <SecondaryButton
-          label={t(speaking ? 'assistant.stopReading' : 'assistant.readAloud')}
-          icon={speaking ? 'stop-circle-outline' : 'volume-high-outline'}
-          onPress={onReadAloud}
-        />
+    <AssistantRow>
+      <View
+        style={[styles.bubble, styles.theirs, message.kind === 'error' && styles.failed]}
+        testID={`message-${message.kind}`}
+      >
+        {waiting ? (
+          <TypingDots label={t('assistant.writing')} />
+        ) : (
+          typed !== '' && <Text style={styles.body}>{typed}</Text>
+        )}
+        {message.actions.map((action, i) => (
+          <ActionView key={i} action={action} />
+        ))}
+      </View>
+      {!waiting && (
+        <View style={styles.meta}>
+          <Text style={styles.time}>{time}</Text>
+          {message.kind === 'text' && text !== '' && !streaming && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onReadAloud}
+              style={({ pressed, hovered }: Interaction) => [
+                styles.listen,
+                (hovered || pressed) && styles.chipActive,
+              ]}
+            >
+              <Icon
+                name={speaking ? 'stop-circle-outline' : 'volume-high-outline'}
+                color={styles.listenText.color}
+                size={styles.small.fontSize}
+              />
+              <Text style={styles.listenText}>
+                {t(speaking ? 'assistant.stopReading' : 'assistant.readAloud')}
+              </Text>
+            </Pressable>
+          )}
+        </View>
       )}
-    </Card>
+    </AssistantRow>
   );
 }
 
@@ -321,18 +491,108 @@ function ActionView({ action }: { action: AssistantAction }) {
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     body: { ...tokens.type.body, color: tokens.color.ink, textAlign: 'auto' },
-    muted: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
-    who: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
+    small: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
+    time: { ...tokens.type.label, color: tokens.color.inkMuted, textAlign: 'auto' },
     heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
     reading: { ...tokens.type.title, color: tokens.color.ink, textAlign: 'left' },
-    suggestions: { gap: tokens.space.sm },
-    user: {
-      gap: tokens.space.xs,
-      padding: tokens.space.md,
-      borderRadius: tokens.radius.card,
-      backgroundColor: tokens.color.accentSoft,
-      marginStart: tokens.space.xl,
+    thread: { gap: tokens.space.md },
+    row: { flexDirection: 'row', alignItems: 'flex-end', gap: tokens.space.sm },
+    avatar: {
+      width: tokens.space.xl,
+      height: tokens.space.xl,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+      backgroundColor: tokens.color.primary,
+      marginBottom: tokens.space.lg,
     },
+    theirsColumn: {
+      flexShrink: 1,
+      maxWidth: '88%',
+      gap: tokens.space.xs,
+      alignItems: 'flex-start',
+    },
+    mineColumn: {
+      alignSelf: 'flex-end',
+      maxWidth: '85%',
+      gap: tokens.space.xs,
+      alignItems: 'flex-end',
+    },
+    bubble: {
+      gap: tokens.space.sm,
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.sm + tokens.space.xs,
+      borderRadius: tokens.radius.card,
+    },
+    theirs: {
+      borderBottomStartRadius: tokens.space.xs,
+      backgroundColor: tokens.color.surface,
+      ...tokens.elevation.raised,
+    },
+    failed: { backgroundColor: tokens.color.statusSevereSoft },
+    mine: { borderBottomEndRadius: tokens.space.xs, backgroundColor: tokens.color.primary },
+    mineText: { ...tokens.type.body, color: tokens.color.onPrimary, textAlign: 'auto' },
+    meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.sm },
+    listen: {
+      minHeight: tokens.touchTarget,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.xs,
+      paddingHorizontal: tokens.space.sm,
+      borderRadius: tokens.radius.pill,
+    },
+    listenText: { ...tokens.type.label, color: tokens.color.primary },
+    suggestions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: tokens.space.sm,
+      paddingStart: tokens.space.xl + tokens.space.sm,
+    },
+    chip: {
+      minHeight: tokens.touchTarget,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.xs,
+      paddingHorizontal: tokens.space.md,
+      borderRadius: tokens.radius.pill,
+      borderWidth: 1,
+      borderColor: tokens.color.outline,
+      backgroundColor: tokens.color.surface,
+    },
+    clear: { alignSelf: 'flex-start' },
+    chipActive: { backgroundColor: tokens.color.accentSoft },
+    chipText: { ...tokens.type.label, color: tokens.color.ink, textAlign: 'auto' },
+    composer: { flexDirection: 'row', alignItems: 'flex-end', gap: tokens.space.sm },
+    round: {
+      width: tokens.touchTarget,
+      height: tokens.touchTarget,
+      minWidth: tokens.touchTarget,
+      minHeight: tokens.touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+    },
+    mic: { backgroundColor: tokens.color.accentSoft },
+    micActive: { backgroundColor: tokens.color.sunken },
+    recording: { backgroundColor: tokens.color.emergency },
+    send: { backgroundColor: tokens.color.primary },
+    sendActive: { backgroundColor: tokens.color.primaryPressed },
+    sendIdle: { backgroundColor: tokens.color.inkMuted },
+    input: {
+      ...tokens.type.body,
+      flex: 1,
+      minHeight: tokens.touchTarget,
+      maxHeight: tokens.touchTarget * 3,
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.sm + tokens.space.xs / 2,
+      borderRadius: tokens.radius.card,
+      borderWidth: 1,
+      borderColor: tokens.color.outline,
+      backgroundColor: tokens.color.surface,
+      color: tokens.color.ink,
+      textAlign: 'auto',
+    },
+    inputFocused: { borderColor: tokens.color.focus, borderWidth: 2 },
     proposal: {
       gap: tokens.space.sm,
       padding: tokens.space.md,

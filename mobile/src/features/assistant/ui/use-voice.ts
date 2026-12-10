@@ -1,12 +1,13 @@
 import * as Speech from 'expo-speech';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import type { Language } from '@/core/i18n/language';
 
 const locale = (language: Language) => (language === 'ar' ? 'ar-EG' : 'en-US');
 
-export type VoiceProblem = 'unavailable' | 'denied';
+export type VoiceProblem = 'unavailable' | 'denied' | 'notHeard';
 
 // Dictation fills the text box only; what was heard never leaves the device except as the sent message.
 export function useDictation(language: Language, onText: (text: string) => void) {
@@ -18,7 +19,17 @@ export function useDictation(language: Language, onText: (text: string) => void)
     if (text != null) onText(text);
   });
   useSpeechRecognitionEvent('end', () => setListening(false));
-  useSpeechRecognitionEvent('error', () => setListening(false));
+  useSpeechRecognitionEvent('error', (event) => {
+    setListening(false);
+    if (event.error === 'aborted') return;
+    setProblem(
+      event.error === 'not-allowed'
+        ? 'denied'
+        : event.error === 'no-speech' || event.error === 'speech-timeout'
+          ? 'notHeard'
+          : 'unavailable',
+    );
+  });
 
   const toggle = useCallback(async () => {
     if (listening) {
@@ -39,7 +50,9 @@ export function useDictation(language: Language, onText: (text: string) => void)
       lang: locale(language),
       interimResults: true,
       addsPunctuation: true,
-      requiresOnDeviceRecognition: ExpoSpeechRecognitionModule.supportsOnDeviceRecognition(),
+      // Browsers without the language pack downloaded fail on-device requests outright.
+      requiresOnDeviceRecognition:
+        Platform.OS !== 'web' && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition(),
     });
     setListening(true);
   }, [language, listening]);

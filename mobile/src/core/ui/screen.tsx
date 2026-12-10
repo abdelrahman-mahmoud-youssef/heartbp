@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useThemedStyles } from '@/core/theme/theme-provider';
@@ -16,40 +23,56 @@ export function Screen({
   emergencyAction,
   size = 'regular',
   sheet = false,
+  footer,
 }: {
   children: ReactNode;
   testID?: string;
   emergencyAction?: () => void;
   size?: 'regular' | 'full';
   sheet?: boolean;
+  footer?: ReactNode;
 }) {
   const styles = useThemedStyles(makeStyles);
   const { medium, wide } = useLayout();
   const inSideNav = useInSideNav();
   const floating = Platform.OS === 'web';
   const assistant = useAssistantShortcut();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const followEnd = () => scroll.current?.scrollToEnd({ animated: true });
 
   return (
     <SafeAreaView style={styles.safeArea} testID={testID}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          wide && styles.scrollWide,
-          floating && styles.clearFloating,
-        ]}
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={footer != null && Platform.OS !== 'web' ? 'padding' : undefined}
       >
-        <View
-          style={[
-            styles.column,
-            medium && styles.columnCapped,
-            wide && size === 'full' && styles.columnFull,
-            wide && styles.columnWide,
-            medium && sheet && styles.sheet,
+        <ScrollView
+          ref={scroll}
+          onContentSizeChange={footer != null ? followEnd : undefined}
+          contentContainerStyle={[
+            styles.scroll,
+            wide && styles.scrollWide,
+            floating && (footer != null ? styles.clearFooter : styles.clearFloating),
           ]}
         >
-          {children}
-        </View>
-      </ScrollView>
+          <View
+            style={[
+              styles.column,
+              medium && styles.columnCapped,
+              wide && size === 'full' && styles.columnFull,
+              wide && styles.columnWide,
+              medium && sheet && styles.sheet,
+            ]}
+          >
+            {children}
+          </View>
+        </ScrollView>
+        {footer != null && (
+          <View style={[styles.footer, floating && styles.footerBesideFloating]}>
+            <View style={[styles.footerColumn, medium && styles.columnCapped]}>{footer}</View>
+          </View>
+        )}
+      </KeyboardAvoidingView>
       {(floating || !inSideNav) &&
         (assistant ? <AssistantOrEmergency /> : <EmergencyBar onPress={emergencyAction} />)}
     </SafeAreaView>
@@ -59,6 +82,7 @@ export function Screen({
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: tokens.color.paper },
+    fill: { flex: 1 },
     scroll: { flexGrow: 1, paddingHorizontal: tokens.space.md, paddingVertical: tokens.space.lg },
     scrollWide: { paddingHorizontal: tokens.space.xxl, paddingVertical: tokens.space.xxl },
     column: { gap: tokens.space.lg },
@@ -76,4 +100,14 @@ const makeStyles = (tokens: Tokens) =>
       ...tokens.elevation.raised,
     },
     clearFloating: { paddingBottom: tokens.emergencyButtonHeight + tokens.space.xxxl * 2 },
+    clearFooter: { paddingBottom: tokens.space.xxl },
+    footer: {
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.sm,
+      borderTopWidth: 1,
+      borderTopColor: tokens.color.divider,
+      backgroundColor: tokens.color.paper,
+    },
+    footerBesideFloating: { paddingEnd: tokens.emergencyButtonHeight + tokens.space.xxl },
+    footerColumn: { gap: tokens.space.xs },
   });
