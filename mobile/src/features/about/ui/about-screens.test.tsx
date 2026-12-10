@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import ar from '@/core/i18n/ar.json';
@@ -6,7 +6,6 @@ import en from '@/core/i18n/en.json';
 
 import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
-import licenses from '../data/licenses.json';
 import { AboutScreen } from './about-screen';
 import { PrivacyScreen } from './privacy-screen';
 
@@ -29,7 +28,6 @@ test.each([
 
     expect(screen.getByText(version)).toBeOnTheScreen();
     expect(screen.getByText(text.clinical.about.disclaimer)).toBeOnTheScreen();
-    expect(screen.getByText(text.about.hospitalsData)).toBeOnTheScreen();
     expectAccessible('about-screen');
   },
 );
@@ -40,16 +38,6 @@ test('About opens the privacy policy', async () => {
   fireEvent.press(screen.getByTestId('open-privacy'));
 
   expect(router.push).toHaveBeenCalledWith('/privacy');
-});
-
-test('a package shows its license text when pressed', async () => {
-  const item = licenses.find((l) => l.text?.includes('Permission is hereby granted'))!;
-  await renderApp(<AboutScreen />, { language: 'en' });
-
-  expect(screen.queryByText(/Permission is hereby granted/)).toBeNull();
-  fireEvent.press(screen.getByTestId(`license-${item.name}`));
-
-  await waitFor(() => expect(screen.getByText(/Permission is hereby granted/)).toBeOnTheScreen());
 });
 
 test.each([

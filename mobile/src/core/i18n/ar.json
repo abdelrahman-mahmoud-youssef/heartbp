@@ -611,12 +611,6 @@
     "version": "النسخة {{version}} (بيلد {{build}})",
     "versionOnly": "النسخة {{version}}",
     "update": "التحديث: {{id}}",
-    "dataTitle": "مصادر البيانات",
-    "hospitalsData": "بيانات المستشفيات من OpenStreetMap، © مساهمو OpenStreetMap، ومتاحة برخصة قاعدة البيانات المفتوحة (ODbL).",
-    "mapData": "الخريطة من OpenFreeMap وOpenMapTiles، © مساهمو OpenStreetMap.",
-    "licensesTitle": "برامج مفتوحة المصدر",
-    "licensesIntro": "تطبيق HeartBP معمول بالبرامج دي، وكل برنامج مستخدم حسب رخصته. دوس على أي برنامج عشان تشوف نص رخصته.",
-    "license": "رخصة {{license}}",
     "privacy": "سياسة الخصوصية"
   },
   "privacy": {

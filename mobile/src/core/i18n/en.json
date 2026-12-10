@@ -591,12 +591,6 @@
     "version": "Version {{version}} (build {{build}})",
     "versionOnly": "Version {{version}}",
     "update": "Update: {{id}}",
-    "dataTitle": "Data sources",
-    "hospitalsData": "Hospital data from OpenStreetMap, © OpenStreetMap contributors, available under the Open Database License (ODbL).",
-    "mapData": "Map tiles from OpenFreeMap and OpenMapTiles, © OpenStreetMap contributors.",
-    "licensesTitle": "Open-source software",
-    "licensesIntro": "HeartBP is built with this software, each used under its license. Tap a package to read its license.",
-    "license": "{{license}} license",
     "privacy": "Privacy policy"
   },
   "privacy": {
