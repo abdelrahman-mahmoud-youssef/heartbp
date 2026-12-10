@@ -14,6 +14,8 @@ import { PageHeader } from '@/core/ui/page-header';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 
+import { AssistantSettingsCard } from '@/features/assistant/ui/assistant-settings-card';
+
 import { LanguageSwitch } from './language-switch';
 import { useDeleteData } from './use-account';
 
@@ -115,6 +117,7 @@ export function AccountScreen() {
           testID="open-privacy"
         />
       </Card>
+      <AssistantSettingsCard />
       <Card>
         <Text style={styles.label}>{t('language.label')}</Text>
         <LanguageSwitch />

@@ -7,6 +7,7 @@ import { startReminderRefresh } from '@/core/background/reminder-refresh-task';
 import type { Db } from '@/core/db/db';
 import { newId } from '@/core/db/ids';
 import { SyncEngine } from '@/core/network/sync-engine';
+import { ConversationRepository } from '@/features/assistant/data/conversation-repository';
 import { ContactsRepository } from '@/features/emergency/data/contacts-repository';
 import { emergencySyncEntities } from '@/features/emergency/data/sync-entities';
 import { useServices } from '@/core/providers';
@@ -33,6 +34,7 @@ export type DataServices = {
   targets: TargetsRepository;
   audit: AuditLog;
   contacts: ContactsRepository;
+  conversation: ConversationRepository;
   scheduler: ReminderScheduler;
   syncEngine: SyncEngine;
   notifications: ReminderNotifications;
@@ -79,6 +81,7 @@ export function createDataServices(
     targets,
     audit,
     contacts,
+    conversation: new ConversationRepository(db),
     scheduler,
     syncEngine,
     notifications,

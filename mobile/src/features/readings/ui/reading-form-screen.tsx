@@ -31,16 +31,25 @@ import { useRecordReading } from './use-readings';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+// A reading the assistant proposed arrives prefilled; it is checked and saved like a typed one.
+const digitsOnly = (value: string | undefined) =>
+  value != null && /^\d{1,3}$/.test(value) ? value : '';
+
 export function ReadingFormScreen() {
   const { t, i18n } = useTranslation();
   const language = toLanguage(i18n.language);
   const styles = useThemedStyles(makeStyles);
-  const { recheckOf } = useLocalSearchParams<{ recheckOf?: string }>();
+  const { recheckOf, ...prefill } = useLocalSearchParams<{
+    recheckOf?: string;
+    systolic?: string;
+    diastolic?: string;
+    pulse?: string;
+  }>();
   const record = useRecordReading();
   const [draft, setDraft] = useState<ReadingDraft>(() => ({
-    systolic: '',
-    diastolic: '',
-    pulse: '',
+    systolic: digitsOnly(prefill.systolic),
+    diastolic: digitsOnly(prefill.diastolic),
+    pulse: digitsOnly(prefill.pulse),
     measuredAt: new Date(),
     arm: null,
     position: null,

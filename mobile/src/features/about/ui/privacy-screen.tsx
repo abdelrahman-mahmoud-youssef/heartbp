@@ -23,6 +23,7 @@ function useSections() {
     [t('privacy.notificationsTitle'), t('privacy.notificationsBody')],
     [t('privacy.sharingTitle'), t('privacy.sharingBody')],
     [t('privacy.mcpTitle'), t('privacy.mcpBody')],
+    [t('privacy.assistantTitle'), t('privacy.assistantBody')],
     [t('privacy.deleteTitle'), t('privacy.deleteBody')],
     [t('privacy.changesTitle'), t('privacy.changesBody')],
   ] as const;

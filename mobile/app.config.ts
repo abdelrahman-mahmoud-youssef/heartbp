@@ -28,10 +28,17 @@ const primary = '#1D2B4C';
 const ink = '#1D2B4C';
 const surface = '#FFFFFF';
 
-function iosPermissionText(text: { location: string; contacts: string }) {
+function iosPermissionText(text: {
+  location: string;
+  contacts: string;
+  microphone: string;
+  speech: string;
+}) {
   return {
     NSLocationWhenInUseUsageDescription: text.location,
     NSContactsUsageDescription: text.contacts,
+    NSMicrophoneUsageDescription: text.microphone,
+    NSSpeechRecognitionUsageDescription: text.speech,
   };
 }
 
@@ -98,6 +105,13 @@ const config: ExpoConfig = {
       },
     ],
     ['expo-contacts', { contactsPermission: en.permissions.contacts }],
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: en.permissions.microphone,
+        speechRecognitionPermission: en.permissions.speech,
+      },
+    ],
     '@maplibre/maplibre-react-native',
     [
       '@react-native-community/datetimepicker',

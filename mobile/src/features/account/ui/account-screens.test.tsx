@@ -20,6 +20,9 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
 }));
 jest.mock('@/core/i18n/choose-language', () => ({ chooseLanguage: jest.fn() }));
+jest.mock('@/features/assistant/ui/assistant-settings-card', () => ({
+  AssistantSettingsCard: () => null,
+}));
 
 const tokens: SessionTokens = {
   patientId: 'patient-1',

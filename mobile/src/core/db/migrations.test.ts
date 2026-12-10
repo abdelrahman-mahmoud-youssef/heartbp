@@ -14,6 +14,7 @@ test('the app migration bundle runs through the expo-sqlite migrator', async () 
     .all() as { name: string }[];
   expect(tables.map((t) => t.name)).toEqual([
     '__drizzle_migrations',
+    'assistant_messages',
     'audit_events',
     'bp_readings',
     'bp_targets',

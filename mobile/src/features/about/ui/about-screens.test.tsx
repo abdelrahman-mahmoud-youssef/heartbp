@@ -58,6 +58,7 @@ test.each([
       'notifications',
       'sharing',
       'mcp',
+      'assistant',
       'delete',
       'changes',
     ] as const) {

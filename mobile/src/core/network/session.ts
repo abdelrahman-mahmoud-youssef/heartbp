@@ -161,13 +161,20 @@ export class SessionManager {
     decode: (body: unknown) => T,
     options: { body?: unknown; signal?: AbortSignal } = {},
   ): Promise<T> {
+    return this.withAccessToken((token) =>
+      this.api.request(method, path, decode, { ...options, token }),
+    );
+  }
+
+  // For calls the ApiClient cannot make, such as a streamed response: a 401 renews the token once.
+  async withAccessToken<T>(run: (token: string) => Promise<T>): Promise<T> {
     const used = await this.tokens();
     try {
-      return await this.api.request(method, path, decode, { ...options, token: used.accessToken });
+      return await run(used.accessToken);
     } catch (error) {
       if (!(error instanceof ApiFailure && error.status === 401)) throw error;
       const fresh = await this.renew(used);
-      return this.api.request(method, path, decode, { ...options, token: fresh.accessToken });
+      return run(fresh.accessToken);
     }
   }
 

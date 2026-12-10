@@ -57,6 +57,10 @@ export class ApiClient {
     private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
+  url(path: string): string {
+    return `${this.baseUrl}${path}`;
+  }
+
   async request<T>(
     method: Method,
     path: string,
