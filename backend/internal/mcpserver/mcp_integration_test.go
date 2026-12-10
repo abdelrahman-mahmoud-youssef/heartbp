@@ -52,7 +52,7 @@ func newEnv(t *testing.T, limits config.AuthLimits) env {
 		t.Fatal(err)
 	}
 	oauth := auth.NewOAuthServer(h.Service, srv.URL, webURL, auth.NewMetadataFetcher(time.Now))
-	auth.NewOAuthHandler(oauth, func(*http.Request) string { return "203.0.113.9" }, logger).Register(h.Mux)
+	auth.NewOAuthHandler(oauth, h.Auth.Require, func(*http.Request) string { return "203.0.113.9" }, logger).Register(h.Mux)
 	mcpserver.NewHandler(oauth, assistant.NewService(assistant.NewRepository(h.Pool), clinical, time.Now), logger).Register(h.Mux)
 	return env{h, t, srv}
 }
@@ -438,4 +438,38 @@ func must[T any](v T, err error) T {
 		panic(err)
 	}
 	return v
+}
+
+func TestTheAppsOwnSessionApprovesWithoutACode(t *testing.T) {
+	e := newEnv(t, config.DefaultAuthLimits())
+	patient := e.NewPatient(t)
+	clientID := e.registerClient("Claude")
+	_, other := e.connect(e.NewPatient(t).AccessToken, "Claude")
+
+	verifier, challenge := pkce()
+	handle := e.authorize(clientID, challenge, "s5")
+	for _, token := range []string{"", other.AccessToken} {
+		if code, _, _ := e.send(http.MethodPost, "/oauth/requests/"+handle+"/approve-session", token, "application/json", ""); code != http.StatusUnauthorized {
+			t.Fatalf("approving without an app token = %d", code)
+		}
+	}
+	code, _, body := e.send(http.MethodPost, "/oauth/requests/"+handle+"/approve-session", patient.AccessToken, "application/json", "")
+	if code != http.StatusOK {
+		t.Fatalf("approve with the app session = %d", code)
+	}
+	to, _ := url.Parse(decode[struct {
+		RedirectTo string `json:"redirect_to"`
+	}](t, body).RedirectTo)
+	status, tok := e.exchange(clientID, to.Query().Get("code"), verifier)
+	if status != http.StatusOK || to.Query().Get("state") != "s5" {
+		t.Fatalf("exchange = %d", status)
+	}
+	res, err := e.session(tok.AccessToken).CallTool(context.Background(), &mcp.CallToolParams{Name: "get_readings_summary", Arguments: map[string]any{"period_days": 7}})
+	if err != nil || res.IsError {
+		t.Fatal("the approved client cannot read")
+	}
+	_, _, devices := e.send(http.MethodGet, "/v1/devices", patient.AccessToken, "", "")
+	if !strings.Contains(devices, `"kind":"mcp"`) {
+		t.Fatal("the approving patient does not list the client")
+	}
 }

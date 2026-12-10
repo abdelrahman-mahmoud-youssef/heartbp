@@ -14,12 +14,14 @@ import (
 
 type OAuthHandler struct {
 	server   *OAuthServer
+	require  func(http.Handler) http.Handler
 	clientIP func(*http.Request) string
 	logger   *slog.Logger
 }
 
-func NewOAuthHandler(server *OAuthServer, clientIP func(*http.Request) string, logger *slog.Logger) *OAuthHandler {
-	return &OAuthHandler{server: server, clientIP: clientIP, logger: logger}
+// require is the app's own token check (Handler.Require), so only the patient's app or linked browser approves.
+func NewOAuthHandler(server *OAuthServer, require func(http.Handler) http.Handler, clientIP func(*http.Request) string, logger *slog.Logger) *OAuthHandler {
+	return &OAuthHandler{server: server, require: require, clientIP: clientIP, logger: logger}
 }
 
 func (h *OAuthHandler) Register(mux *http.ServeMux) {
@@ -30,6 +32,7 @@ func (h *OAuthHandler) Register(mux *http.ServeMux) {
 	mux.Handle("GET /oauth/requests/{handle}", httpx.Handle(h.logger, h.pending))
 	mux.Handle("POST /oauth/requests/{handle}/approve", httpx.Handle(h.logger, h.approve))
 	mux.Handle("POST /oauth/requests/{handle}/deny", httpx.Handle(h.logger, h.deny))
+	mux.Handle("POST /oauth/requests/{handle}/approve-session", h.require(httpx.Handle(h.logger, h.approveSession)))
 }
 
 func noStore(w http.ResponseWriter) {
@@ -205,6 +208,17 @@ func (h *OAuthHandler) approve(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err != nil {
 		return mapError(w, err)
+	}
+	return httpx.JSON(w, http.StatusOK, redirectResponse{RedirectTo: target})
+}
+
+func (h *OAuthHandler) approveSession(w http.ResponseWriter, r *http.Request) error {
+	target, err := h.server.ApproveAs(r.Context(), r.PathValue("handle"), principalFrom(r.Context()))
+	if errors.Is(err, ErrAuthorizationNotFound) {
+		return errAuthorizationNotFound
+	}
+	if err != nil {
+		return err
 	}
 	return httpx.JSON(w, http.StatusOK, redirectResponse{RedirectTo: target})
 }

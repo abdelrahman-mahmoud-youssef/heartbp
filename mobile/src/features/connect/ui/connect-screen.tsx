@@ -6,7 +6,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { isolateLtr } from '@/core/i18n/isolate';
 import { errorMessage, type ErrorMessage } from '@/core/network/error-messages';
-import { useServices } from '@/core/providers';
+import { useDevice, useServices } from '@/core/providers';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { Card } from '@/core/ui/card';
@@ -18,12 +18,18 @@ import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
 
-import { approveConnectRequest, denyConnectRequest, getConnectRequest } from '../data/connect-api';
+import {
+  approveConnectRequest,
+  approveWithSession,
+  denyConnectRequest,
+  getConnectRequest,
+} from '../data/connect-api';
 
 export function ConnectScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
-  const { apiClient } = useServices();
+  const { apiClient, session } = useServices();
+  const { linked } = useDevice();
   const { request = '' } = useLocalSearchParams<{ request?: string }>();
   const pending = useQuery({
     queryKey: ['connect', request],
@@ -85,32 +91,60 @@ export function ConnectScreen() {
           {t('connect.returnsTo', { host: isolateLtr(pending.data.redirectHost) })}
         </Text>
       </Card>
-      <Card>
-        <Text style={styles.body}>{t('connect.codeHint')}</Text>
-        <TextField
-          label={t('link.codeField')}
-          hint={t('link.codeFieldHint')}
-          value={code}
-          onChangeText={setCode}
-          onSubmitEditing={() => void answer(() => approveConnectRequest(apiClient, request, code))}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          autoComplete="off"
-          ltr
-        />
-        {failure != null && <ErrorNotice message={failure} />}
-        <PrimaryButton
-          label={t('connect.allow', { client })}
-          icon="checkmark"
-          onPress={() => void answer(() => approveConnectRequest(apiClient, request, code))}
-          testID="connect-allow"
-        />
-        <SecondaryButton
-          label={t('connect.deny')}
-          onPress={() => void answer(() => denyConnectRequest(apiClient, request))}
-          testID="connect-deny"
-        />
-      </Card>
+      {linked === true ? (
+        <Card>
+          {failure != null && <ErrorNotice message={failure} />}
+          <PrimaryButton
+            label={t('connect.allow', { client })}
+            icon="checkmark"
+            onPress={() => void answer(() => approveWithSession(session, request))}
+            testID="connect-allow"
+          />
+          <SecondaryButton
+            label={t('connect.deny')}
+            onPress={() => void answer(() => denyConnectRequest(apiClient, request))}
+            testID="connect-deny"
+          />
+        </Card>
+      ) : (
+        <Card>
+          <Text style={styles.body}>{t('connect.openAppHint')}</Text>
+          <SecondaryButton
+            label={t('connect.openApp')}
+            icon="open-outline"
+            onPress={() =>
+              void Linking.openURL(`heartbp://connect?request=${encodeURIComponent(request)}`)
+            }
+            testID="connect-open-app"
+          />
+          <Text style={styles.body}>{t('connect.codeHint')}</Text>
+          <TextField
+            label={t('link.codeField')}
+            hint={t('link.codeFieldHint')}
+            value={code}
+            onChangeText={setCode}
+            onSubmitEditing={() =>
+              void answer(() => approveConnectRequest(apiClient, request, code))
+            }
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            ltr
+          />
+          {failure != null && <ErrorNotice message={failure} />}
+          <PrimaryButton
+            label={t('connect.allow', { client })}
+            icon="checkmark"
+            onPress={() => void answer(() => approveConnectRequest(apiClient, request, code))}
+            testID="connect-allow"
+          />
+          <SecondaryButton
+            label={t('connect.deny')}
+            onPress={() => void answer(() => denyConnectRequest(apiClient, request))}
+            testID="connect-deny"
+          />
+        </Card>
+      )}
     </Screen>
   );
 }

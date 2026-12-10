@@ -5,9 +5,11 @@ import { Linking } from 'react-native';
 import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
-import type { Services } from '@/core/providers';
+import { SessionManager, type SessionTokens } from '@/core/network/session';
+import type { DeviceControl, Services } from '@/core/providers';
 
 import { apiError, fakeServer, json, type Call } from '../../../../test/fakes/fake-server';
+import { registered } from '../../../../test/fakes/memory-account-store';
 import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
 import { ConnectScreen } from './connect-screen';
@@ -21,15 +23,26 @@ const pending = () =>
     expires_at: '2026-12-10T10:10:00Z',
   });
 
-async function setup(language: Language, handle: (call: Call) => Response) {
+const tokens: SessionTokens = {
+  patientId: 'patient-1',
+  accessToken: 'access-1',
+  accessExpiresAt: '2026-12-10T10:15:00Z',
+  refreshToken: 'refresh-1',
+  refreshExpiresAt: '2027-01-09T10:00:00Z',
+};
+
+async function setup(language: Language, handle: (call: Call) => Response, linked = false) {
   const { api, calls } = fakeServer(handle);
-  const services = { apiClient: api } as unknown as Services;
+  const session = new SessionManager(api, registered(tokens));
+  await session.load();
+  const services = { apiClient: api, session } as unknown as Services;
+  const device = { linked } as DeviceControl;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 0 } } });
   await renderApp(
     <QueryClientProvider client={queryClient}>
       <ConnectScreen />
     </QueryClientProvider>,
-    { language, services },
+    { language, services, device },
   );
   return calls;
 }
@@ -99,4 +112,27 @@ test('an expired request says so', async () => {
   await setup('ar', () => apiError(404, 'authorization_request_invalid'));
 
   expect(await screen.findByText(ar.apiErrors.connectExpired)).toBeOnTheScreen();
+});
+
+test('a linked browser or the app allows with one press, no code', async () => {
+  const calls = await setup(
+    'en',
+    (call) =>
+      call.method === 'GET' ? pending() : json(200, { redirect_to: 'https://claude.ai/cb?code=y' }),
+    true,
+  );
+  expect(screen.queryByLabelText(en.link.codeField)).toBeNull();
+  await fireEvent.press(await screen.findByTestId('connect-allow'));
+
+  await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith('https://claude.ai/cb?code=y'));
+  const approve = calls.find((c) => c.path === '/oauth/requests/handle-1/approve-session');
+  expect(approve?.auth).toBe('Bearer access-1');
+  expectAccessible('connect-screen');
+});
+
+test('an unlinked browser can open the app to allow', async () => {
+  await setup('ar', () => pending());
+  await fireEvent.press(await screen.findByTestId('connect-open-app'));
+
+  expect(Linking.openURL).toHaveBeenCalledWith('heartbp://connect?request=handle-1');
 });

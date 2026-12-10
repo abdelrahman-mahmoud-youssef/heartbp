@@ -90,7 +90,7 @@ func run(logger *slog.Logger) error {
 	assistant.NewHandler(assistant.NewChat(pool, agent, safety, cfg.Assistant, time.Now, logger), authHandler, logger).Register(mux)
 	if cfg.MCPEnabled() {
 		oauth := auth.NewOAuthServer(authService, cfg.PublicAPIURL, cfg.PublicWebURL, auth.NewMetadataFetcher(time.Now))
-		auth.NewOAuthHandler(oauth, httpx.ClientIP(cfg.ClientIPHeader), logger).Register(mux)
+		auth.NewOAuthHandler(oauth, authHandler.Require, httpx.ClientIP(cfg.ClientIPHeader), logger).Register(mux)
 		mcpserver.NewHandler(oauth, tools, logger).Register(mux)
 	}
 	server := httpx.NewServer(":"+cfg.Port, httpx.CORS(cfg.CORSOrigins, httpx.NewHandler(mux, logger)), logger)

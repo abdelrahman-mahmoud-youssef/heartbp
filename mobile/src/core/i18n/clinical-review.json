@@ -390,6 +390,12 @@
     },
     "clinical.about.guidelines": {
       "status": "pending"
+    },
+    "clinical.assistant.disclaimer": {
+      "status": "pending"
+    },
+    "clinical.assistant.doseDeferral": {
+      "status": "pending"
     }
   }
 }

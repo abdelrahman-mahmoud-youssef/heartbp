@@ -507,6 +507,10 @@
     "about": {
       "disclaimer": "HeartBP helps you record and follow your blood pressure and medications. It does not diagnose and does not replace your doctor. If you have serious symptoms, call an ambulance right away.",
       "guidelines": "The general blood pressure ranges, the measuring guide and the emergency steps follow American Heart Association guidance."
+    },
+    "assistant": {
+      "disclaimer": "The assistant explains; it doesn't diagnose and never tells you to change a medicine. Ask your doctor any treatment question. In an emergency, call {{number}}.",
+      "doseDeferral": "I can't tell you to start, stop or change a medicine or a dose. Please ask your doctor or pharmacist about any treatment question."
     }
   },
   "emergencyBar": {
@@ -541,7 +545,9 @@
   },
   "permissions": {
     "location": "HeartBP uses your location to sort hospitals by distance and to add it to the emergency message you choose to send to your contacts.",
-    "contacts": "HeartBP lets you choose your emergency contacts from your address book."
+    "contacts": "HeartBP lets you choose your emergency contacts from your address book.",
+    "microphone": "HeartBP uses the microphone when you choose to speak to the assistant instead of typing.",
+    "speech": "HeartBP turns your speech into text to send to the assistant."
   },
   "language": {
     "label": "Language",
@@ -619,7 +625,9 @@
     "changesTitle": "Changes to this policy",
     "changesBody": "If this policy changes, the new version will appear here with its date.",
     "mcpTitle": "Connecting an AI assistant",
-    "mcpBody": "If you choose to connect your account to an assistant such as Claude or ChatGPT, you approve it with a code from the app. The assistant can then read your readings, targets, medications and the patterns in your readings, and it can't change anything. What it reads goes to the company that runs the assistant, under that company's privacy policy. You can end the connection any time from Settings, Linked devices."
+    "mcpBody": "If you choose to connect your account to an assistant such as Claude or ChatGPT, you approve it with a code from the app. The assistant can then read your readings, targets, medications and the patterns in your readings, and it can't change anything. What it reads goes to the company that runs the assistant, under that company's privacy policy. You can end the connection any time from Settings, Linked devices.",
+    "assistantTitle": "The AI assistant",
+    "assistantBody": "If you use the assistant, your messages go to our server and then to Anthropic, the company that runs the AI model, so it can write the reply. If you allow the assistant to read your data, the data it needs for the reply is sent too. The conversation itself is kept on your phone only, and in a browser it is gone when you close the page. Anthropic does not use this data to train its models and may keep it for up to 30 days. If you speak instead of typing, your phone turns your voice into text with its own speech service."
   },
   "connect": {
     "title": "Connect an AI assistant to your account",
@@ -638,6 +646,55 @@
     "returnsTo": "After you allow it, you'll go back to {{host}}",
     "codeHint": "On your phone, open HeartBP, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
     "allow": "Allow {{client}}",
-    "deny": "Don't allow"
+    "deny": "Don't allow",
+    "openAppHint": "If HeartBP is on this phone, open it to allow without a code. Or type a code from Settings in the app.",
+    "openApp": "Open the HeartBP app"
+  },
+  "assistant": {
+    "title": "Assistant",
+    "cardTitle": "Ask the assistant",
+    "cardBody": "Ask about your readings or about blood pressure in general.",
+    "open": "Open the assistant",
+    "loading": "Loading…",
+    "unavailable": "The assistant isn't available right now. Try again later.",
+    "consentTitle": "Before you start",
+    "consentBody": "The assistant answers your questions about blood pressure. If you allow it, it can read your readings, targets, medications and the patterns in your readings to answer you about them, and it can't change anything. Your messages, and the data it reads if you allow it, are sent to Anthropic, the company that runs the AI model. You can change your choice any time in Settings.",
+    "consentAllow": "Let it read my data",
+    "consentWithout": "Use it without my data",
+    "remaining_one": "{{count}} message left today.",
+    "remaining_other": "{{count}} messages left today.",
+    "inputLabel": "Type your question",
+    "send": "Send",
+    "speak": "Speak instead of typing",
+    "listening": "Listening… tap to stop",
+    "readAloud": "Read the reply aloud",
+    "stopReading": "Stop reading",
+    "writing": "The assistant is writing…",
+    "suggestions": {
+      "latest": "How is my last reading?",
+      "week": "Summarize my blood pressure this week",
+      "measure": "How do I measure correctly?",
+      "insights": "What patterns are in my readings?"
+    },
+    "suggestionsLabel": "Questions you can ask",
+    "proposeTitle": "Save this reading?",
+    "proposeAction": "Check and save it",
+    "openScreen": {
+      "emergency": "Open the emergency screen",
+      "hospitals": "Open hospitals",
+      "report": "Open the doctor report",
+      "medications": "Open medications",
+      "breathing": "Open the breathing exercise"
+    },
+    "failed": "We couldn't get a reply. Try again.",
+    "you": "You",
+    "settingsTitle": "AI assistant",
+    "dataOn": "The assistant can read your data.",
+    "dataOff": "The assistant doesn't read your data.",
+    "withdraw": "Stop the assistant reading my data",
+    "allow": "Let the assistant read my data",
+    "clear": "Clear the conversation",
+    "voiceUnavailable": "Speaking isn't available on this device.",
+    "micDenied": "The app isn't allowed to use the microphone. Allow it in the phone's settings."
   }
 }

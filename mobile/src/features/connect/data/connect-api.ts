@@ -1,4 +1,5 @@
 import type { ApiClient } from '@/core/network/api-client';
+import type { SessionManager } from '@/core/network/session';
 import { instant, object, string } from '@/core/network/wire';
 
 export type ConnectRequest = { clientName: string; redirectHost: string; expiresAt: Date };
@@ -26,6 +27,11 @@ export function approveConnectRequest(
 ): Promise<string> {
   const where = `${path(handle)}/approve`;
   return api.request('POST', where, redirectTo(where), { body: { code } });
+}
+
+export function approveWithSession(session: SessionManager, handle: string): Promise<string> {
+  const where = `${path(handle)}/approve-session`;
+  return session.request('POST', where, redirectTo(where));
 }
 
 export function denyConnectRequest(api: ApiClient, handle: string): Promise<string> {

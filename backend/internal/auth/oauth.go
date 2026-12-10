@@ -269,6 +269,20 @@ func (o *OAuthServer) Approve(ctx context.Context, handle, linkCode, ip string) 
 	if err := o.s.admit(ctx, attemptLink, o.s.limits.LinkIPMaxRequests, ip); err != nil {
 		return "", err
 	}
+	return o.approve(ctx, handle, func(tx pgx.Tx, q *dbgen.Queries, now time.Time) (uuid.UUID, error) {
+		return o.s.consumeLinkCode(ctx, tx, q, linkCode, now)
+	})
+}
+
+// ApproveAs approves for the patient whose app or linked browser is signed in: the app's own session stands
+// in for the link code. Only an app token reaches here.
+func (o *OAuthServer) ApproveAs(ctx context.Context, handle string, p Principal) (string, error) {
+	return o.approve(ctx, handle, func(pgx.Tx, *dbgen.Queries, time.Time) (uuid.UUID, error) {
+		return p.PatientID, nil
+	})
+}
+
+func (o *OAuthServer) approve(ctx context.Context, handle string, patient func(pgx.Tx, *dbgen.Queries, time.Time) (uuid.UUID, error)) (string, error) {
 	now := o.s.now().UTC().Truncate(time.Microsecond)
 	tx, err := o.s.pool.Begin(ctx)
 	if err != nil {
@@ -282,7 +296,7 @@ func (o *OAuthServer) Approve(ctx context.Context, handle, linkCode, ip string) 
 	} else if err != nil {
 		return "", fmt.Errorf("load oauth request: %w", err)
 	}
-	patientID, err := o.s.consumeLinkCode(ctx, tx, q, linkCode, now)
+	patientID, err := patient(tx, q, now)
 	if err != nil {
 		return "", err
 	}
