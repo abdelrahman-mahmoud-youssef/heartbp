@@ -8,12 +8,11 @@ import { BottomNav } from '@/core/ui/bottom-nav';
 import { useOpenDoseFromReminder } from '@/features/medications/ui/use-open-dose-from-reminder';
 
 const routeNames = {
-  today: 'index',
+  home: 'index',
   readings: 'readings',
   medications: 'medications',
-  history: 'history',
-  hospitals: 'hospitals',
-  settings: 'settings',
+  assistant: 'assistant',
+  more: 'more',
 } as const;
 
 // JavaScript tabs, not NativeTabs: native tab bars render Liquid Glass, a banned look. On the web

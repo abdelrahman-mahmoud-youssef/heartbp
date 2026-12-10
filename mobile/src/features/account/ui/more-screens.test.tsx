@@ -14,7 +14,7 @@ import { apiError, fakeServer, noContent, type Call } from '../../../../test/fak
 import { MemoryAccountStore, registered } from '../../../../test/fakes/memory-account-store';
 import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
-import { AccountScreen } from './account-screen';
+import { MoreScreen } from './more-screen';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
@@ -54,7 +54,7 @@ async function setup(
     retryDatabase: jest.fn(),
     acknowledgeDatabaseReset: jest.fn(),
   } satisfies Services;
-  await renderApp(<AccountScreen />, { language, services, device });
+  await renderApp(<MoreScreen />, { language, services, device });
   return { calls, device };
 }
 
@@ -64,7 +64,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
   test('there is no sign-out, only deleting the data', async () => {
     await setup(language, () => noContent());
 
-    expectAccessible('account-screen');
+    expectAccessible('more-screen');
     expect(screen.queryByText(/sign out|تسجيل الخروج/i)).toBeNull();
     expect(
       screen.getByRole('button', { name: text(language, 'account.deleteData') }),

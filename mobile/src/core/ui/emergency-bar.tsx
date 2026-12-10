@@ -10,14 +10,7 @@ import type { Interaction } from './interaction';
 
 const openEmergency = () => router.push('/emergency');
 
-// The persistent emergency button (heartbp-ui-design): same place and look on every screen.
-export function EmergencyBar({
-  onPress = openEmergency,
-  placement = 'bar',
-}: {
-  onPress?: () => void;
-  placement?: 'bar' | 'sideNav';
-}) {
+export function EmergencyBar({ onPress = openEmergency }: { onPress?: () => void }) {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -28,11 +21,10 @@ export function EmergencyBar({
       testID="emergency-bar"
       style={({ pressed, hovered }: Interaction) => [
         styles.bar,
-        placement === 'sideNav' && styles.sideNav,
         (hovered || pressed) && styles.active,
       ]}
     >
-      <Icon name="warning" color={styles.label.color} />
+      <Icon name="call" color={styles.label.color} />
       <Text style={styles.label}>{t('emergencyBar.label')}</Text>
     </Pressable>
   );
@@ -41,16 +33,23 @@ export function EmergencyBar({
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     bar: {
-      minHeight: tokens.primaryButtonHeight,
+      minHeight: tokens.touchTarget,
+      maxWidth: '100%',
+      flexShrink: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: tokens.space.sm,
-      paddingHorizontal: tokens.space.md,
-      paddingVertical: tokens.space.sm,
+      paddingHorizontal: tokens.space.lg,
+      paddingVertical: tokens.space.xs,
+      borderRadius: tokens.radius.pill,
       backgroundColor: tokens.color.emergency,
     },
-    sideNav: { minHeight: tokens.emergencyButtonHeight, borderRadius: tokens.radius.pill },
     active: { backgroundColor: tokens.color.emergencyPressed },
-    label: { ...tokens.type.button, color: tokens.color.onStatusSevere, textAlign: 'center' },
+    label: {
+      ...tokens.type.button,
+      color: tokens.color.onStatusSevere,
+      textAlign: 'center',
+      flexShrink: 1,
+    },
   });

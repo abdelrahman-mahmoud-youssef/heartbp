@@ -10,7 +10,6 @@ import { formatTime } from '@/core/i18n/format';
 import i18n from '@/core/i18n/i18n';
 import en from '@/core/i18n/en.json';
 import type { Language } from '@/core/i18n/language';
-import { HistoryScreen } from '@/features/history/ui/history-screen';
 
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { fakePicker } from '../../../../test/fakes/datetimepicker';
@@ -291,7 +290,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     expect(router.replace).toHaveBeenCalledWith('/reminders');
   });
 
-  test('History shows past doses with their status', async () => {
+  test('the medications screen shows past doses with their status', async () => {
     const { db, data } = await setup();
     const id = addMedication(data, '5 mg');
     const yesterday = new Date(Date.now() - 24 * 60 * 60_000);
@@ -309,11 +308,11 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       })
       .run();
 
-    await renderApp(<HistoryScreen />, { language, data });
+    await renderApp(<MedicationsScreen />, { language, data });
 
     expect(await screen.findByText(text(language, 'today.status.skipped'))).toBeOnTheScreen();
-    expect(screen.getByText('5 mg')).toBeOnTheScreen();
-    expectAccessible('history-screen');
+    expect(screen.getAllByText('5 mg').length).toBeGreaterThan(0);
+    expectAccessible('medications-screen');
   });
 
   test('the reminders explanation asks for permission only when the patient chooses to', async () => {

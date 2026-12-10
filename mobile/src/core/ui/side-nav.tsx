@@ -8,7 +8,6 @@ import type { Tokens } from '@/core/theme/tokens';
 
 import { BottomNav } from './bottom-nav';
 import { destinations, isActive } from './destinations';
-import { EmergencyBar } from './emergency-bar';
 import { Icon } from './icon';
 import type { Interaction } from './interaction';
 import { SideNavContext, useLayout } from './layout';
@@ -19,7 +18,8 @@ import { Logo } from './logo';
 export function SideNavShell({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const styles = useThemedStyles(makeStyles);
   const { wide } = useLayout();
-  if (!enabled) return <>{children}</>;
+  const emergency = usePathname() === '/emergency';
+  if (!enabled || emergency) return <>{children}</>;
   if (!wide) {
     if (Platform.OS !== 'web') return <>{children}</>;
     return (
@@ -50,7 +50,7 @@ function SideNav() {
         <Logo tone="dark" />
       </View>
       <View style={styles.items}>
-        {destinations.map(({ key, href, icon }) => {
+        {destinations.map(({ key, href, icon, activeIcon }) => {
           const active = isActive(key, pathname);
           return (
             <Pressable
@@ -67,7 +67,10 @@ function SideNav() {
                 pressed && styles.pressed,
               ]}
             >
-              <Icon name={icon} color={active ? tokens.color.ink : tokens.color.onRailMuted} />
+              <Icon
+                name={active ? activeIcon : icon}
+                color={active ? tokens.color.ink : tokens.color.onRailMuted}
+              />
               <Text style={[styles.itemText, active && styles.itemTextActive]}>
                 {t(`tabs.${key}`)}
               </Text>
@@ -75,8 +78,6 @@ function SideNav() {
           );
         })}
       </View>
-      <View style={styles.spacer} />
-      {Platform.OS !== 'web' && <EmergencyBar placement="sideNav" />}
     </View>
   );
 }
@@ -108,5 +109,4 @@ const makeStyles = (tokens: Tokens) =>
     pressed: { opacity: tokens.pressedOpacity },
     itemText: { ...tokens.type.bodyLarge, color: tokens.color.onRailMuted },
     itemTextActive: { ...tokens.type.button, color: tokens.color.ink },
-    spacer: { flex: 1 },
   });

@@ -25,7 +25,7 @@ export const doseStatusLook: Record<
   pending: { icon: 'time-outline', color: 'inkMuted', mark: 'accent' },
 };
 
-export function TodayDoses() {
+export function TodayDoses({ addButton = false }: { addButton?: boolean }) {
   const { t, i18n } = useTranslation();
   const language = toLanguage(i18n.language);
   const tokens = useTokens();
@@ -58,11 +58,14 @@ export function TodayDoses() {
       {doses.length === 0 ? (
         <>
           <Text style={styles.empty}>{t('today.empty')}</Text>
-          <PrimaryButton
-            label={t('medications.add')}
-            icon="add"
-            onPress={() => router.push('/medication/new')}
-          />
+          {addButton && (
+            <SecondaryButton
+              label={t('medications.add')}
+              icon="add"
+              onPress={() => router.push('/medication/new')}
+              testID="today-add-medication"
+            />
+          )}
         </>
       ) : (
         doses.map((dose, index) => {

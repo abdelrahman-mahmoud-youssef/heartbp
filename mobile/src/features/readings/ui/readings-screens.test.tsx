@@ -13,6 +13,7 @@ import { light } from '@/core/theme/tokens';
 import { EmergencyNumberScreen } from '@/features/emergency/ui/emergency-number-screen';
 import { EmergencyScreen } from '@/features/emergency/ui/emergency-screen';
 import { ReminderNotifications } from '@/features/medications/data/reminder-notifications';
+import { ReminderSettingsScreen } from '@/features/medications/ui/reminder-settings-screen';
 import { TodayScreen } from '@/features/medications/ui/today-screen';
 import { useOpenDoseFromReminder } from '@/features/medications/ui/use-open-dose-from-reminder';
 
@@ -449,7 +450,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     test('the daily measuring reminder is scheduled through the shared plan with generic text', async () => {
       const { data } = await setup();
 
-      await renderApp(<ReadingsScreen />, { language, data });
+      await renderApp(<ReminderSettingsScreen />, { language, data });
       await fireEvent.press(screen.getByTestId('toggle-measuring-reminder'));
       await act(async () => data.scheduler.sync());
 

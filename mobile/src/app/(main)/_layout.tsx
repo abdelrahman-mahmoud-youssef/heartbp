@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { DataServicesProvider } from '@/core/data-services';
 import { MigrationGate } from '@/core/db/migration-gate';
 import { useOnboarding } from '@/core/onboarding';
-import { AssistantShortcutContext } from '@/core/ui/assistant-shortcut';
 import { SideNavShell } from '@/core/ui/side-nav';
 import { StatusMessage } from '@/core/ui/status-message';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
@@ -16,18 +15,16 @@ export default function MainLayout() {
   return (
     <MigrationGate>
       <DataServicesProvider>
-        <AssistantShortcutContext.Provider value={done}>
-          <SideNavShell enabled={done && Platform.OS !== 'web'}>
-            <Stack screenOptions={screenOptions}>
-              <Stack.Protected guard={!done}>
-                <Stack.Screen name="onboarding" />
-              </Stack.Protected>
-              <Stack.Protected guard={done}>
-                <Stack.Screen name="(tabs)" />
-              </Stack.Protected>
-            </Stack>
-          </SideNavShell>
-        </AssistantShortcutContext.Provider>
+        <SideNavShell enabled={done && Platform.OS !== 'web'}>
+          <Stack screenOptions={screenOptions}>
+            <Stack.Protected guard={!done}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
+            <Stack.Protected guard={done}>
+              <Stack.Screen name="(tabs)" />
+            </Stack.Protected>
+          </Stack>
+        </SideNavShell>
       </DataServicesProvider>
     </MigrationGate>
   );

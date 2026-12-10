@@ -132,7 +132,7 @@ mobile/
 ```
 
 Features: `onboarding`, `medications` (also Today), `readings`, `history`, `emergency`, `hospitals`,
-`account` (the Settings tab).
+`account` (the More tab).
 A feature imports another feature only through its `domain/` types or a hook it exports from
 `ui/`. Nothing imports another feature's `data/`.
 
@@ -398,6 +398,7 @@ only and never stores patient data at rest.
     it still shows the call button, and "Alert my contacts" opens an empty SMS composer.
   - The root `ErrorBoundary` and the migration-failure screen show a localized message, a retry button
     and the emergency call button. They never show `error.message`.
+- Five tabs (decided 2026-12-11): `index` (Home), `readings` (which holds the former History), `medications`, `assistant` and `more` (the former Settings). `/history` and `/settings` stay as redirect routes to `/readings` and `/more`; `/hospitals` is a pushed screen reached from Home and More. `core/ui/destinations.ts` is the one list that the bottom bar, the side navigation and the section highlighting read. Every `Screen` carries the emergency button in its top bar.
 - Tabs use expo-router's JavaScript `Tabs`, and headers use a custom `header` component built from
   tokens. Not `NativeTabs` and not the default iOS 26 header: both render Liquid Glass, a banned look.
 - When reduce motion is on, the root Stack sets `animation: 'none'`. Native transitions do not read the

@@ -16,7 +16,8 @@ import { bpReadings, bpTargets } from '@/features/readings/data/tables';
 import { createMigratedDb } from '../../../../test/create-test-db';
 import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
-import { HistoryScreen } from './history-screen';
+import { DoseAdherenceCard } from './dose-adherence-card';
+import { ReadingsScreen } from '@/features/readings/ui/readings-screen';
 
 jest.mock('expo-sqlite', () => ({
   addDatabaseChangeListener: () => ({ remove: () => undefined }),
@@ -118,7 +119,7 @@ function insertDose(
 afterEach(() => jest.restoreAllMocks());
 
 describe.each(['ar', 'en'] as const)('in %s', (language) => {
-  test('the week shows the average, a chart with the target line, each day and the doses', async () => {
+  test('the week shows the average, a chart with the target line and each day', async () => {
     const { db, data } = await setup();
     insertReading(db, 'r1', 130, 84, 1);
     insertReading(db, 'r2', 140, 90, 2);
@@ -135,13 +136,9 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
         updatedAt: now,
       })
       .run();
-    insertDose(db, data, 'd1', 'taken', 1);
-    insertDose(db, data, 'd2', 'missed', 2);
-    insertDose(db, data, 'd3', 'taken', 20);
+    await renderApp(<ReadingsScreen />, { language, data });
 
-    await renderApp(<HistoryScreen />, { language, data });
-
-    expectAccessible('history-screen');
+    expectAccessible('readings-screen');
     expect(screen.getByTestId('history-average')).toHaveTextContent(/135\/87/);
     const chart = screen.getByTestId('readings-chart');
     expect(chart.props.accessibilityLabel).toBe(
@@ -154,6 +151,29 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     expect(screen.getByTestId(`day-${localDateOf(daysAgo(2))}`).props.accessibilityLabel).toMatch(
       /140.*90/,
     );
+  });
+
+  test('switching to 30 days takes in the older readings', async () => {
+    const { db, data } = await setup();
+    insertReading(db, 'r1', 130, 80, 1);
+    insertReading(db, 'old', 170, 100, 12);
+
+    await renderApp(<ReadingsScreen />, { language, data });
+    await fireEvent.press(screen.getByTestId('period-30'));
+
+    expect(screen.getByTestId('period-30').props.accessibilityState).toEqual({ checked: true });
+    expect(screen.getByTestId('history-average')).toHaveTextContent(/150\/90/);
+    expect(screen.getByTestId(`bar-${localDateOf(daysAgo(12))}`)).toBeOnTheScreen();
+  });
+
+  test('the adherence card counts the last week of doses and leaves older ones out', async () => {
+    const { db, data } = await setup();
+    insertDose(db, data, 'd1', 'taken', 1);
+    insertDose(db, data, 'd2', 'missed', 2);
+    insertDose(db, data, 'd3', 'taken', 20);
+
+    await renderApp(<DoseAdherenceCard />, { language, data });
+
     expect(screen.getByTestId('history-adherence')).toHaveTextContent(
       text(language, 'history.adherence')
         .replace('{{taken}}', '1')
@@ -162,28 +182,12 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
     );
   });
 
-  test('switching to 30 days takes in the older readings and doses', async () => {
-    const { db, data } = await setup();
-    insertReading(db, 'r1', 130, 80, 1);
-    insertReading(db, 'old', 170, 100, 12);
-    insertDose(db, data, 'd3', 'taken', 20);
-
-    await renderApp(<HistoryScreen />, { language, data });
-    await fireEvent.press(screen.getByTestId('period-30'));
-
-    expect(screen.getByTestId('period-30').props.accessibilityState).toEqual({ checked: true });
-    expect(screen.getByTestId('history-average')).toHaveTextContent(/150\/90/);
-    expect(screen.getByTestId(`bar-${localDateOf(daysAgo(12))}`)).toBeOnTheScreen();
-    expect(screen.getByTestId('history-adherence')).toHaveTextContent(/1/);
-  });
-
   test('with no readings in the period it says so and draws no chart', async () => {
     const { data } = await setup();
 
-    await renderApp(<HistoryScreen />, { language, data });
+    await renderApp(<ReadingsScreen />, { language, data });
 
     expect(screen.getByText(text(language, 'history.noReadings'))).toBeOnTheScreen();
     expect(screen.queryByTestId('readings-chart')).toBeNull();
-    expect(screen.getByText(text(language, 'history.empty'))).toBeOnTheScreen();
   });
 });

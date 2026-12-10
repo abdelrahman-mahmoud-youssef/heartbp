@@ -13,13 +13,13 @@ import { ListRow } from '@/core/ui/list-row';
 import { PageHeader } from '@/core/ui/page-header';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
-
+import { SettingsGroup } from '@/core/ui/settings-group';
 import { AssistantSettingsCard } from '@/features/assistant/ui/assistant-settings-card';
 
 import { LanguageSwitch } from './language-switch';
 import { useDeleteData } from './use-account';
 
-export function AccountScreen() {
+export function MoreScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const deleteData = useDeleteData();
@@ -65,9 +65,35 @@ export function AccountScreen() {
   }
 
   return (
-    <Screen testID="account-screen">
-      <PageHeader title={t('account.title')} />
-      <Card style={styles.group}>
+    <Screen testID="more-screen">
+      <PageHeader title={t('more.title')} />
+      <SettingsGroup title={t('more.healthTools')}>
+        <ListRow
+          title={t('home.tiles.hospitals')}
+          icon="medical-outline"
+          onPress={() => router.push('/hospitals')}
+          testID="open-hospitals"
+        />
+        <ListRow
+          title={t('breathing.title')}
+          icon="leaf-outline"
+          onPress={() => router.push('/breathing')}
+          testID="open-breathing-row"
+        />
+        <ListRow
+          title={t('home.tiles.symptoms')}
+          icon="heart-outline"
+          onPress={() => router.push('/symptoms')}
+          testID="open-symptoms-row"
+        />
+        <ListRow
+          title={t('report.open')}
+          icon="document-text-outline"
+          onPress={() => router.push('/report')}
+          testID="open-report-row"
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t('more.emergency')}>
         <ListRow
           title={t('account.emergencyContacts')}
           icon="people-outline"
@@ -80,8 +106,16 @@ export function AccountScreen() {
           onPress={() => router.push('/emergency-number')}
           testID="open-emergency-number"
         />
-      </Card>
-      <Card style={styles.group}>
+      </SettingsGroup>
+      <SettingsGroup title={t('more.reminders')}>
+        <ListRow
+          title={t('more.remindersRow')}
+          icon="notifications-outline"
+          onPress={() => router.push('/reminder-settings')}
+          testID="open-reminder-settings"
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t('more.linked')}>
         <ListRow
           title={t('link.open')}
           icon="link-outline"
@@ -102,8 +136,14 @@ export function AccountScreen() {
             testID="open-join-account"
           />
         )}
-      </Card>
-      <Card style={styles.group}>
+      </SettingsGroup>
+      <AssistantSettingsCard />
+      <SettingsGroup title={t('language.label')}>
+        <Card style={styles.inner}>
+          <LanguageSwitch />
+        </Card>
+      </SettingsGroup>
+      <SettingsGroup title={t('more.settings')}>
         <ListRow
           title={t('about.open')}
           icon="information-circle-outline"
@@ -116,13 +156,8 @@ export function AccountScreen() {
           onPress={() => router.push('/privacy')}
           testID="open-privacy"
         />
-      </Card>
-      <AssistantSettingsCard />
-      <Card>
-        <Text style={styles.label}>{t('language.label')}</Text>
-        <LanguageSwitch />
-      </Card>
-      <Card>
+      </SettingsGroup>
+      <SettingsGroup title={t('more.yourData')}>
         {Platform.OS === 'web' && (
           <>
             <Text style={styles.body}>{t('link.unlinkBrowserHint')}</Text>
@@ -139,8 +174,9 @@ export function AccountScreen() {
           icon="trash-outline"
           tone="destructive"
           onPress={() => setConfirming(true)}
+          testID="delete-data"
         />
-      </Card>
+      </SettingsGroup>
     </Screen>
   );
 }
@@ -148,6 +184,5 @@ export function AccountScreen() {
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     body: { ...tokens.type.body, color: tokens.color.inkMuted, textAlign: 'auto' },
-    label: { ...tokens.type.label, color: tokens.color.ink, textAlign: 'auto' },
-    group: { gap: 0, paddingVertical: tokens.space.sm },
+    inner: { gap: 0, padding: 0, elevation: 0, shadowOpacity: 0 },
   });

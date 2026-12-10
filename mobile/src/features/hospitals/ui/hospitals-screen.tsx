@@ -139,7 +139,7 @@ export function HospitalsScreen() {
 
   return (
     <Screen testID="hospitals-screen" size="full">
-      <PageHeader title={t('hospitals.title')} settings />
+      <PageHeader title={t('hospitals.title')} />
       <Notice text={t('clinical.hospitals.callNotice', { number: isolateLtr(EGYPT_AMBULANCE) })} />
       {wide ? (
         <Columns spans={[1, 1.25]} from="wide">

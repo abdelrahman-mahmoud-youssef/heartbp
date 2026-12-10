@@ -86,12 +86,11 @@
     "connectExpired": "This request expired or was already answered. Go back to the assistant and connect again."
   },
   "tabs": {
-    "today": "Today",
+    "home": "Home",
+    "readings": "Readings",
     "medications": "Medications",
-    "history": "History",
-    "hospitals": "Hospitals",
-    "settings": "Settings",
-    "readings": "Readings"
+    "assistant": "Assistant",
+    "more": "More"
   },
   "medications": {
     "reminderTitle": "Medication reminder",
@@ -105,7 +104,10 @@
     "active": "Taking",
     "times": "Times: {{times}}",
     "edit": "Edit {{name}}",
-    "remindersFromPhone": "Reminders come from the Cardiology app on your phone."
+    "remindersFromPhone": "Reminders come from the Cardiology app on your phone.",
+    "todayTitle": "Today's schedule",
+    "listTitle": "Your medications",
+    "adherenceTitle": "How you are taking them"
   },
   "form": {
     "newTitle": "Add a medication",
@@ -321,7 +323,8 @@
       "none": "No reading yet."
     },
     "when": "{{date}}, {{time}}",
-    "noAverageLabel": "{{period}}: no readings in this period"
+    "noAverageLabel": "{{period}}: no readings in this period",
+    "targetsTitle": "Your blood pressure target"
   },
   "emergencyNumber": {
     "title": "Emergency number",
@@ -700,5 +703,29 @@
     "notHeard": "I didn't hear anything. Tap the microphone and speak again.",
     "buttonLabel": "Assistant",
     "buttonHint": "Opens the AI assistant"
+  },
+  "home": {
+    "title": "Home",
+    "record": "Record your blood pressure",
+    "quickTitle": "Quick actions",
+    "tiles": {
+      "hospitals": "Hospitals",
+      "breathing": "Breathing",
+      "report": "Doctor report",
+      "assistant": "Assistant",
+      "symptoms": "Symptom check"
+    }
+  },
+  "more": {
+    "title": "More",
+    "healthTools": "Health tools",
+    "emergency": "Emergency",
+    "reminders": "Reminders",
+    "remindersRow": "Reminders and notifications",
+    "linked": "Linked devices and apps",
+    "settings": "Settings",
+    "yourData": "Your data",
+    "remindersTitle": "Reminders and notifications",
+    "remindersAllow": "Allow notifications"
   }
 }

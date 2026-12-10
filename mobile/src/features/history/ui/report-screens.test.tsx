@@ -15,7 +15,7 @@ import { fakePrint } from '../../../../test/fakes/expo-print';
 import { fakeSharing } from '../../../../test/fakes/expo-sharing';
 import { renderApp } from '../../../../test/render-app';
 import { expectAccessible } from '../../../../test/screen-checks';
-import { HistoryScreen } from './history-screen';
+import { ReadingsScreen } from '@/features/readings/ui/readings-screen';
 import { ReportScreen } from './report-screen';
 
 jest.mock('expo-sqlite', () => ({
@@ -161,7 +161,7 @@ describe.each([
   test('History opens the report screen', async () => {
     const { data } = await setup();
 
-    await renderApp(<HistoryScreen />, { language, data });
+    await renderApp(<ReadingsScreen />, { language, data });
     await fireEvent.press(screen.getByRole('button', { name: text.report.open }));
 
     expect(router.push).toHaveBeenCalledWith('/report');

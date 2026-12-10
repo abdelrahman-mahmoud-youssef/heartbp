@@ -4,30 +4,33 @@ import type { ComponentProps } from 'react';
 import type { Icon } from './icon';
 
 type Destination = {
-  key: 'today' | 'readings' | 'medications' | 'history' | 'hospitals' | 'settings';
+  key: 'home' | 'readings' | 'medications' | 'assistant' | 'more';
   href: Href;
   icon: ComponentProps<typeof Icon>['name'];
+  activeIcon: ComponentProps<typeof Icon>['name'];
 };
 
 export const destinations: readonly Destination[] = [
-  { key: 'today', href: '/', icon: 'today-outline' },
-  { key: 'readings', href: '/readings', icon: 'pulse-outline' },
-  { key: 'medications', href: '/medications', icon: 'medkit-outline' },
-  { key: 'history', href: '/history', icon: 'time-outline' },
-  { key: 'hospitals', href: '/hospitals', icon: 'medical-outline' },
-  { key: 'settings', href: '/settings', icon: 'settings-outline' },
+  { key: 'home', href: '/', icon: 'home-outline', activeIcon: 'home' },
+  { key: 'readings', href: '/readings', icon: 'pulse-outline', activeIcon: 'pulse' },
+  { key: 'medications', href: '/medications', icon: 'medkit-outline', activeIcon: 'medkit' },
+  { key: 'assistant', href: '/assistant', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
+  { key: 'more', href: '/more', icon: 'menu-outline', activeIcon: 'menu' },
 ];
 
 const sections: Record<Destination['key'], readonly string[]> = {
-  today: ['/', '/symptoms', '/breathing'],
-  readings: ['/readings', '/reading', '/targets'],
-  medications: ['/medications', '/medication', '/reminders'],
-  history: ['/history', '/report'],
-  hospitals: ['/hospitals'],
-  settings: [
+  home: ['/', '/symptoms', '/breathing', '/hospitals', '/nearest-hospitals', '/hospital'],
+  readings: ['/readings', '/history', '/reading', '/targets', '/report'],
+  medications: ['/medications', '/medication'],
+  assistant: ['/assistant'],
+  more: [
+    '/more',
     '/settings',
+    '/reminders',
+    '/reminder-settings',
     '/devices',
     '/link-device',
+    '/join-account',
     '/emergency-contacts',
     '/emergency-number',
     '/about',

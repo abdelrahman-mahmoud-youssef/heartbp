@@ -7,16 +7,14 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
-import { AssistantOrEmergency } from './assistant-or-emergency';
-import { useAssistantShortcut } from './assistant-shortcut';
 import { EmergencyBar } from './emergency-bar';
 import { useInSideNav, useLayout } from './layout';
+import { Logo } from './logo';
 
 export function Screen({
   children,
@@ -38,14 +36,23 @@ export function Screen({
   const styles = useThemedStyles(makeStyles);
   const { medium, wide } = useLayout();
   const inSideNav = useInSideNav();
-  const floating = Platform.OS === 'web';
-  const { i18n } = useTranslation();
-  const assistant = useAssistantShortcut();
   const scroll = useRef<ScrollViewInstance>(null);
   const followEnd = () => scroll.current?.scrollToEnd({ animated: true });
 
   return (
     <SafeAreaView style={styles.safeArea} testID={testID}>
+      <View style={[styles.topBar, wide && styles.topBarWide]}>
+        <View
+          style={[
+            styles.topBarRow,
+            medium && styles.columnCapped,
+            wide && size === 'full' && styles.columnFull,
+          ]}
+        >
+          {inSideNav ? <View /> : <Logo />}
+          <EmergencyBar onPress={emergencyAction} />
+        </View>
+      </View>
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={footer != null && Platform.OS !== 'web' ? 'padding' : undefined}
@@ -58,11 +65,7 @@ export function Screen({
         <ScrollView
           ref={scroll}
           onContentSizeChange={footer != null ? followEnd : undefined}
-          contentContainerStyle={[
-            styles.scroll,
-            wide && styles.scrollWide,
-            floating && (footer != null ? styles.clearFooter : styles.clearFloating),
-          ]}
+          contentContainerStyle={[styles.scroll, wide && styles.scrollWide]}
         >
           <View
             style={[
@@ -77,23 +80,11 @@ export function Screen({
           </View>
         </ScrollView>
         {footer != null && (
-          <View
-            style={[
-              styles.footer,
-              floating &&
-                (medium
-                  ? styles.footerClearOfFloating
-                  : i18n.dir() === 'rtl'
-                    ? styles.footerBesideFloatingLeft
-                    : styles.footerBesideFloatingRight),
-            ]}
-          >
+          <View style={styles.footer}>
             <View style={[styles.footerColumn, medium && styles.columnCapped]}>{footer}</View>
           </View>
         )}
       </KeyboardAvoidingView>
-      {(floating || !inSideNav) &&
-        (assistant ? <AssistantOrEmergency /> : <EmergencyBar onPress={emergencyAction} />)}
     </SafeAreaView>
   );
 }
@@ -102,6 +93,15 @@ const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: tokens.color.paper },
     fill: { flex: 1 },
+    topBar: { paddingHorizontal: tokens.space.md, paddingTop: tokens.space.sm },
+    topBarRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: tokens.space.sm,
+    },
+    topBarWide: { paddingHorizontal: tokens.space.xxl, paddingTop: tokens.space.lg },
     scroll: { flexGrow: 1, paddingHorizontal: tokens.space.md, paddingVertical: tokens.space.lg },
     scrollWide: { paddingHorizontal: tokens.space.xxl, paddingVertical: tokens.space.xxl },
     column: { gap: tokens.space.lg },
@@ -118,8 +118,6 @@ const makeStyles = (tokens: Tokens) =>
       backgroundColor: tokens.color.surface,
       ...tokens.elevation.raised,
     },
-    clearFloating: { paddingBottom: tokens.emergencyButtonHeight + tokens.space.xxxl * 2 },
-    clearFooter: { paddingBottom: tokens.space.xxl },
     footer: {
       paddingHorizontal: tokens.space.md,
       paddingVertical: tokens.space.sm,
@@ -127,10 +125,6 @@ const makeStyles = (tokens: Tokens) =>
       borderTopColor: tokens.color.divider,
       backgroundColor: tokens.color.paper,
     },
-    // The web emergency button is placed with left and right, since react-native-web does not mirror end.
-    footerBesideFloatingLeft: { paddingLeft: tokens.emergencyButtonHeight + tokens.space.lg },
-    footerBesideFloatingRight: { paddingRight: tokens.emergencyButtonHeight + tokens.space.lg },
-    footerClearOfFloating: { paddingHorizontal: tokens.emergencyButtonHeight + tokens.space.lg },
     footerColumn: { gap: tokens.space.xs },
     header: { paddingHorizontal: tokens.space.md, paddingTop: tokens.space.md },
   });

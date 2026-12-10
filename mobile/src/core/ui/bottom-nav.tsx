@@ -10,8 +10,6 @@ import { Icon } from './icon';
 import type { Interaction } from './interaction';
 import { destinations, isActive } from './destinations';
 
-// Each tab is as wide as its label, so five whole labels at 16 fit a 360-wide phone and larger text
-// wraps to a second row; Settings opens from each tab's header instead.
 export function BottomNav() {
   const { t } = useTranslation();
   const tokens = useTokens();
@@ -24,7 +22,6 @@ export function BottomNav() {
       style={[styles.bar, { paddingBottom: bottom + tokens.space.sm }]}
     >
       {destinations.map((destination) => {
-        if (destination.key === 'settings') return null;
         const focused = isActive(destination.key, pathname);
         const color = focused ? tokens.color.ink : tokens.color.inkMuted;
         return (
@@ -42,7 +39,7 @@ export function BottomNav() {
             ]}
           >
             <View style={[styles.icon, focused && styles.iconFocused]}>
-              <Icon name={destination.icon} color={color} />
+              <Icon name={focused ? destination.activeIcon : destination.icon} color={color} />
             </View>
             <Text style={[styles.label, { color }, focused && styles.labelFocused]}>
               {t(`tabs.${destination.key}`)}

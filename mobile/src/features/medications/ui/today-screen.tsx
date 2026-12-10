@@ -1,14 +1,17 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text } from 'react-native';
 
+import { useThemedStyles } from '@/core/theme/theme-provider';
+import type { Tokens } from '@/core/theme/tokens';
 import { Columns } from '@/core/ui/columns';
 import { PageHeader } from '@/core/ui/page-header';
+import { PrimaryButton } from '@/core/ui/primary-button';
+import { QuickActionGrid, QuickActionTile } from '@/core/ui/quick-action-tile';
 import { Screen } from '@/core/ui/screen';
-import { BreathingCard } from '@/features/breathing/ui/breathing-card';
 import { SetupPrompts } from '@/features/emergency/ui/setup-prompts';
-import { ReadingsTrend } from '@/features/history/ui/readings-trend';
 import { InsightsCard } from '@/features/insights/ui/insights-card';
 import { LatestReading } from '@/features/readings/ui/latest-reading';
-import { TargetSummary } from '@/features/readings/ui/target-summary';
 
 import { ReminderNotices } from './reminder-notices';
 import { SyncStatus } from './sync-status';
@@ -16,23 +19,65 @@ import { TodayDoses } from './today-doses';
 
 export function TodayScreen() {
   const { t } = useTranslation();
+  const styles = useThemedStyles(makeStyles);
   return (
     <Screen testID="today-screen" size="full">
-      <PageHeader title={t('today.title')} settings>
+      <PageHeader title={t('home.title')}>
         <SyncStatus />
       </PageHeader>
       <ReminderNotices />
-      <Columns spans={[7, 5]}>
+      <Columns spans={[6, 6]}>
         <LatestReading />
-        <TargetSummary />
+        <TodayDoses addButton />
       </Columns>
-      <Columns spans={[7, 5]} from="wide">
-        <ReadingsTrend />
-        <TodayDoses />
-      </Columns>
+      <PrimaryButton
+        label={t('home.record')}
+        icon="add"
+        onPress={() => router.push('/reading/new')}
+        testID="today-add-reading"
+      />
       <InsightsCard />
-      <BreathingCard />
+      <Text accessibilityRole="header" style={styles.heading}>
+        {t('home.quickTitle')}
+      </Text>
+      <QuickActionGrid>
+        <QuickActionTile
+          label={t('home.tiles.hospitals')}
+          icon="medical-outline"
+          onPress={() => router.push('/hospitals')}
+          testID="tile-hospitals"
+        />
+        <QuickActionTile
+          label={t('home.tiles.breathing')}
+          icon="leaf-outline"
+          onPress={() => router.push('/breathing')}
+          testID="open-breathing"
+        />
+        <QuickActionTile
+          label={t('home.tiles.report')}
+          icon="document-text-outline"
+          onPress={() => router.push('/report')}
+          testID="tile-report"
+        />
+        <QuickActionTile
+          label={t('home.tiles.assistant')}
+          icon="chatbubbles-outline"
+          onPress={() => router.push('/assistant')}
+          testID="tile-assistant"
+        />
+        <QuickActionTile
+          label={t('home.tiles.symptoms')}
+          icon="heart-outline"
+          onPress={() => router.push('/symptoms')}
+          testID="open-symptoms"
+        />
+      </QuickActionGrid>
       <SetupPrompts />
     </Screen>
   );
 }
+
+const makeStyles = (tokens: Tokens) =>
+  StyleSheet.create({
+    heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
+  });

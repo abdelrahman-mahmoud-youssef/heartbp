@@ -17,7 +17,7 @@ approachable for older patients; one family, Readex Pro, carries Arabic and Lati
 Where the boldness goes: **the reading numeral**. The latest reading sits large, LTR, with its unit,
 time and status badge on the navy hero card on Today. Everything else stays quiet.
 
-Layout: phones are one column with bottom tabs (Settings opens from each tab's header). From 600 paired
+Layout: phones are one column with five bottom tabs, each an icon and a short label: Home, Readings, Medications, Assistant and More (decided 2026-12-11). Settings, health tools and linked devices live in More as grouped rows with icons and chevrons. Home has the status card, one primary "record your blood pressure" button, today's doses and a grid of quick-action tiles. From 600 paired
 cards sit side by side; from 1000 a navy side navigation sits on the start side and screens use
 multi-column layouts. On the web the navigation is on every page once linked: the side
 navigation from 1000, the bottom icon bar below it (decided 2026-12-04). Text is start-aligned.
@@ -144,19 +144,13 @@ The plainest, highest-contrast screen in the app.
 - On web the call button stays first and largest (a `tel:` link), the contacts follow as `tel:` links,
   and one line names texting, contact picking and location sharing as phone-app features.
 
-On the patient's screens the assistant takes this place (decided 2026-12-10 by the product owner): a navy
-bar on phones and, on web, a navy round button with the robot icon and no visible word (the name is its
-accessibility label, an exception to the icon-and-label rule), with two soft pulses when a screen opens.
-The chat screen has no floating button: the red call-123 button is pinned above the messages. The chat
-looks like a messaging app: bubbles, a composer with icon-only mic and send buttons (spoken labels), typing
-dots, and new messages that fade in. Error, linking and onboarding screens keep the emergency button
-described here.
+The persistent emergency button (decided 2026-12-11): a red pill with a phone icon and the visible label
+"طوارئ"/"Emergency" in the top bar of every screen, at the end of the bar (the brand mark sits at the start;
+in the wide side navigation layout the bar holds only the button). There is no floating button and no bar
+above the tabs. It does not animate. The assistant is the fourth tab. The chat looks like a messaging app:
+bubbles, a composer with icon-only mic and send buttons (spoken labels), typing dots, and new messages that
+fade in; its red call-123 button is pinned above the messages.
 
-The persistent emergency button: on phones a full-width red bar above the tabs. On web (decided
-2026-12-03) a 72 round red button with a phone icon and the visible label "طوارئ"/"Emergency" under
-it, bottom left in Arabic and bottom right in English, on every screen including the desktop layout. It
-shakes once (two short swings, under 2 seconds) when a page opens and then stays still: motion that
-starts on its own must stop within 5 seconds (WCAG 2.2.2), and with reduce motion it does not move.
 
 ## Screen review checklist
 

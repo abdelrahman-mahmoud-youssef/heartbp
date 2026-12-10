@@ -86,12 +86,11 @@
     "connectExpired": "الطلب ده خلص وقته أو اتجاوب عليه قبل كده. ارجع للمساعد وابدأ التوصيل من جديد."
   },
   "tabs": {
-    "today": "اليوم",
+    "home": "الرئيسية",
+    "readings": "القراءات",
     "medications": "الأدوية",
-    "history": "السجل",
-    "hospitals": "المستشفيات",
-    "settings": "الإعدادات",
-    "readings": "القراءات"
+    "assistant": "المساعد",
+    "more": "المزيد"
   },
   "medications": {
     "reminderTitle": "تنبيه الدوا",
@@ -105,7 +104,10 @@
     "active": "شغال",
     "times": "المواعيد: {{times}}",
     "edit": "عدّل {{name}}",
-    "remindersFromPhone": "التنبيهات بتوصلك من تطبيق Cardiology على الموبايل."
+    "remindersFromPhone": "التنبيهات بتوصلك من تطبيق Cardiology على الموبايل.",
+    "todayTitle": "جدول النهاردة",
+    "listTitle": "أدويتك",
+    "adherenceTitle": "التزامك بالأدوية"
   },
   "form": {
     "newTitle": "ضيف دوا",
@@ -337,7 +339,8 @@
       "none": "لسه مفيش قراية."
     },
     "when": "{{date}}، {{time}}",
-    "noAverageLabel": "{{period}}: مفيش قرايات في المدة دي"
+    "noAverageLabel": "{{period}}: مفيش قرايات في المدة دي",
+    "targetsTitle": "هدف ضغطك"
   },
   "emergencyNumber": {
     "title": "رقم الطوارئ",
@@ -724,5 +727,29 @@
     "notHeard": "مسمعتش حاجة. دوس على الميكروفون واتكلم تاني.",
     "buttonLabel": "المساعد",
     "buttonHint": "بيفتح المساعد الذكي"
+  },
+  "home": {
+    "title": "الرئيسية",
+    "record": "سجّل ضغطك",
+    "quickTitle": "اختصارات",
+    "tiles": {
+      "hospitals": "المستشفيات",
+      "breathing": "تنفّس",
+      "report": "تقرير الدكتور",
+      "assistant": "المساعد",
+      "symptoms": "فحص الأعراض"
+    }
+  },
+  "more": {
+    "title": "المزيد",
+    "healthTools": "أدوات صحية",
+    "emergency": "الطوارئ",
+    "reminders": "التنبيهات",
+    "remindersRow": "التنبيهات والإشعارات",
+    "linked": "الأجهزة والتطبيقات المربوطة",
+    "settings": "الإعدادات",
+    "yourData": "بياناتك",
+    "remindersTitle": "التنبيهات والإشعارات",
+    "remindersAllow": "السماح بالتنبيهات"
   }
 }
