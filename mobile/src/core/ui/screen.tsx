@@ -68,7 +68,12 @@ export function Screen({
           </View>
         </ScrollView>
         {footer != null && (
-          <View style={[styles.footer, floating && styles.footerBesideFloating]}>
+          <View
+            style={[
+              styles.footer,
+              floating && (medium ? styles.footerClearOfFloating : styles.footerBesideFloating),
+            ]}
+          >
             <View style={[styles.footerColumn, medium && styles.columnCapped]}>{footer}</View>
           </View>
         )}
@@ -108,6 +113,7 @@ const makeStyles = (tokens: Tokens) =>
       borderTopColor: tokens.color.divider,
       backgroundColor: tokens.color.paper,
     },
-    footerBesideFloating: { paddingEnd: tokens.emergencyButtonHeight + tokens.space.xxl },
+    footerBesideFloating: { paddingEnd: tokens.emergencyButtonHeight + tokens.space.lg },
+    footerClearOfFloating: { paddingHorizontal: tokens.emergencyButtonHeight + tokens.space.lg },
     footerColumn: { gap: tokens.space.xs },
   });

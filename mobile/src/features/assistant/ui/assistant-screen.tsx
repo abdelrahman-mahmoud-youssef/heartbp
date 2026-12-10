@@ -271,40 +271,45 @@ function Composer({
         />
       )}
       <View style={styles.composer}>
-        <ListeningWrap listening={dictation.listening}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(dictation.listening ? 'assistant.listening' : 'assistant.speak')}
-            accessibilityState={{ selected: dictation.listening }}
-            onPress={() => void dictation.toggle()}
-            testID="assistant-speak"
-            style={({ pressed, hovered }: Interaction) => [
-              styles.round,
-              styles.mic,
-              (hovered || pressed) && styles.micActive,
-              dictation.listening && styles.recording,
-            ]}
-          >
-            <Icon
-              name={dictation.listening ? 'stop' : 'mic'}
-              color={dictation.listening ? tokens.color.onPrimary : tokens.color.primary}
-            />
-          </Pressable>
-        </ListeningWrap>
-        <TextInput
-          accessibilityLabel={t('assistant.inputLabel')}
-          placeholder={t(dictation.listening ? 'assistant.listening' : 'assistant.inputLabel')}
-          placeholderTextColor={tokens.color.inkMuted}
-          value={draft}
-          onChangeText={onDraft}
-          onKeyPress={enterSends}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          multiline
-          maxLength={2000}
-          testID="assistant-input"
-          style={[styles.input, focused && styles.inputFocused]}
-        />
+        <View style={[styles.field, focused && styles.fieldFocused]}>
+          <ListeningWrap listening={dictation.listening}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t(
+                dictation.listening ? 'assistant.listening' : 'assistant.speak',
+              )}
+              accessibilityState={{ selected: dictation.listening }}
+              onPress={() => void dictation.toggle()}
+              testID="assistant-speak"
+              style={({ pressed, hovered }: Interaction) => [
+                styles.round,
+                styles.mic,
+                (hovered || pressed) && styles.micActive,
+                dictation.listening && styles.recording,
+              ]}
+            >
+              <Icon
+                name={dictation.listening ? 'stop' : 'mic'}
+                color={dictation.listening ? tokens.color.onPrimary : tokens.color.primary}
+              />
+            </Pressable>
+          </ListeningWrap>
+          <TextInput
+            accessibilityLabel={t('assistant.inputLabel')}
+            placeholder={t(dictation.listening ? 'assistant.listening' : 'assistant.inputLabel')}
+            placeholderTextColor={tokens.color.inkMuted}
+            value={draft}
+            onChangeText={onDraft}
+            onKeyPress={enterSends}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            multiline
+            {...(Platform.OS === 'web' && { numberOfLines: 1 })}
+            maxLength={2000}
+            testID="assistant-input"
+            style={styles.input}
+          />
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('assistant.send')}
@@ -572,27 +577,32 @@ const makeStyles = (tokens: Tokens) =>
       justifyContent: 'center',
       borderRadius: tokens.radius.pill,
     },
-    mic: { backgroundColor: tokens.color.accentSoft },
-    micActive: { backgroundColor: tokens.color.sunken },
+    mic: { backgroundColor: tokens.color.surface },
+    micActive: { backgroundColor: tokens.color.accentSoft },
     recording: { backgroundColor: tokens.color.emergency },
     send: { backgroundColor: tokens.color.primary },
     sendActive: { backgroundColor: tokens.color.primaryPressed },
     sendIdle: { backgroundColor: tokens.color.inkMuted },
+    field: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      borderRadius: tokens.radius.card,
+      borderWidth: 2,
+      borderColor: tokens.color.outline,
+      backgroundColor: tokens.color.surface,
+    },
+    fieldFocused: { borderColor: tokens.color.focus },
     input: {
       ...tokens.type.body,
       flex: 1,
       minHeight: tokens.touchTarget,
       maxHeight: tokens.touchTarget * 3,
-      paddingHorizontal: tokens.space.md,
+      paddingEnd: tokens.space.md,
       paddingVertical: tokens.space.sm + tokens.space.xs / 2,
-      borderRadius: tokens.radius.card,
-      borderWidth: 1,
-      borderColor: tokens.color.outline,
-      backgroundColor: tokens.color.surface,
       color: tokens.color.ink,
       textAlign: 'auto',
     },
-    inputFocused: { borderColor: tokens.color.focus, borderWidth: 2 },
     proposal: {
       gap: tokens.space.sm,
       padding: tokens.space.md,
