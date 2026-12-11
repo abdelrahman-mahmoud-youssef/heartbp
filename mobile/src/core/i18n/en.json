@@ -550,7 +550,8 @@
     "location": "Cardiology uses your location to sort hospitals by distance and to add it to the emergency message you choose to send to your contacts.",
     "contacts": "Cardiology lets you choose your emergency contacts from your address book.",
     "microphone": "Cardiology uses the microphone when you choose to speak to the assistant instead of typing.",
-    "speech": "Cardiology turns your speech into text to send to the assistant."
+    "speech": "Cardiology turns your speech into text to send to the assistant.",
+    "photoLibrary": "Cardiology opens your photo library only if you choose to add a photo, for example of a medicine. It never reads your photos otherwise."
   },
   "language": {
     "label": "Language",

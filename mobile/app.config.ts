@@ -33,12 +33,14 @@ function iosPermissionText(text: {
   contacts: string;
   microphone: string;
   speech: string;
+  photoLibrary: string;
 }) {
   return {
     NSLocationWhenInUseUsageDescription: text.location,
     NSContactsUsageDescription: text.contacts,
     NSMicrophoneUsageDescription: text.microphone,
     NSSpeechRecognitionUsageDescription: text.speech,
+    NSPhotoLibraryUsageDescription: text.photoLibrary,
   };
 }
 
@@ -56,6 +58,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.abdelrahmanmahmoud.heartbp',
     icon: './assets/images/icon.png',
+    infoPlist: { NSPhotoLibraryUsageDescription: en.permissions.photoLibrary },
   },
   web: { favicon: './assets/images/favicon.png' },
   android: {
