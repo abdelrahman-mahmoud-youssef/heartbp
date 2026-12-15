@@ -20,7 +20,7 @@ export function ReminderSettingsScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   return (
-    <Screen testID="reminder-settings-screen">
+    <Screen back testID="reminder-settings-screen">
       <PageHeader title={t('more.remindersTitle')} />
       {Platform.OS === 'web' ? (
         <Card>

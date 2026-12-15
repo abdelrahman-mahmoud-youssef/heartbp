@@ -22,7 +22,7 @@ export function RemindersScreen({ onDone }: { onDone?: () => void } = {}) {
 
   if (step === 'denied') {
     return (
-      <Screen testID="reminders-screen" sheet>
+      <Screen back={onDone == null} testID="reminders-screen" sheet>
         <Text accessibilityRole="header" style={styles.title}>
           {t('reminders.title')}
         </Text>
@@ -34,7 +34,7 @@ export function RemindersScreen({ onDone }: { onDone?: () => void } = {}) {
 
   if (step === 'exactAlarm') {
     return (
-      <Screen testID="reminders-screen" sheet>
+      <Screen back={onDone == null} testID="reminders-screen" sheet>
         <Text accessibilityRole="header" style={styles.title}>
           {t('reminders.exactTitle')}
         </Text>
@@ -49,7 +49,7 @@ export function RemindersScreen({ onDone }: { onDone?: () => void } = {}) {
   }
 
   return (
-    <Screen testID="reminders-screen" sheet>
+    <Screen back={onDone == null} testID="reminders-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('reminders.title')}
       </Text>

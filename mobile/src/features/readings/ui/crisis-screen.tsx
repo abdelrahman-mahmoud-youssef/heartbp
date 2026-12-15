@@ -43,7 +43,7 @@ export function CrisisScreen() {
   const callLabel = t('clinical.crisis.call', { number: isolateLtr(emergency.number) });
 
   return (
-    <Screen testID="crisis-screen">
+    <Screen back testID="crisis-screen">
       <Text accessibilityRole="header" style={styles.title}>
         {step === 'stillHigh' ? t('clinical.crisis.stillHighTitle') : t('clinical.crisis.title')}
       </Text>

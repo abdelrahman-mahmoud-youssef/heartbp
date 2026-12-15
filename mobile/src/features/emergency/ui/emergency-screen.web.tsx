@@ -11,6 +11,7 @@ import { isolateLtr, ltrLayout } from '@/core/i18n/isolate';
 import { useServices } from '@/core/providers';
 import { useThemedStyles, useTokens } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
+import { BackButton } from '@/core/ui/back-button';
 import { EmergencyCallButton } from '@/core/ui/emergency-call-button';
 import { Icon } from '@/core/ui/icon';
 import type { Interaction } from '@/core/ui/interaction';
@@ -30,7 +31,7 @@ export function EmergencyScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} testID="emergency-screen">
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.column}>
           <View style={styles.head}>
             <View style={styles.mark}>
@@ -67,6 +68,11 @@ export function EmergencyScreen() {
           </View>
         </View>
       </ScrollView>
+      <View style={styles.topBar}>
+        <View style={styles.topBarRow}>
+          <BackButton kind="close" />
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -122,7 +128,20 @@ function Contacts({ db }: { db: AppDatabase }) {
 
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: tokens.color.emergencyBackground },
+    safeArea: {
+      flex: 1,
+      flexDirection: 'column-reverse',
+      backgroundColor: tokens.color.emergencyBackground,
+    },
+    topBar: { paddingHorizontal: tokens.space.md, paddingTop: tokens.space.md },
+    topBarRow: {
+      width: '100%',
+      maxWidth: tokens.breakpoint.contentMaxWidth,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+    },
+    scroll: { flex: 1 },
     content: {
       flexGrow: 1,
       paddingHorizontal: tokens.space.md,

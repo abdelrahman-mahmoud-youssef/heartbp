@@ -54,7 +54,7 @@ export function ConnectScreen() {
 
   if (pending.isPending) {
     return (
-      <Screen testID="connect-screen">
+      <Screen back testID="connect-screen">
         <PageHeader title={t('connect.title')} />
         <Text style={styles.body}>{t('connect.loading')}</Text>
       </Screen>
@@ -62,7 +62,7 @@ export function ConnectScreen() {
   }
   if (pending.isError) {
     return (
-      <Screen testID="connect-screen">
+      <Screen back testID="connect-screen">
         <PageHeader title={t('connect.title')} />
         <ErrorNotice message={errorMessage(pending.error)} />
       </Screen>
@@ -71,7 +71,7 @@ export function ConnectScreen() {
 
   const client = isolateLtr(pending.data.clientName);
   return (
-    <Screen testID="connect-screen">
+    <Screen back testID="connect-screen">
       <PageHeader title={t('connect.title')} />
       <Text style={styles.lead}>{t('connect.asks', { client })}</Text>
       <Card>

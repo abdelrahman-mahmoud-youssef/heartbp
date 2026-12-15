@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
@@ -105,6 +105,9 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
       await renderApp(<EmergencyScreen />, { language, services: services(db) });
       await settle();
       expectAccessible('emergency-screen', { emergencyBar: false });
+      expect(
+        within(screen.getByTestId('close-page')).getByText(text(language, 'common.close')),
+      ).toBeOnTheScreen();
       expect(screen.getByTestId('location-status')).toHaveTextContent(
         text(language, 'clinical.emergency.locationFresh'),
       );

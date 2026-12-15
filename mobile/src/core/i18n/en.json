@@ -12,7 +12,9 @@
   },
   "common": {
     "retry": "Try again",
-    "continue": "Continue"
+    "continue": "Continue",
+    "back": "Back",
+    "close": "Close"
   },
   "account": {
     "title": "Settings",

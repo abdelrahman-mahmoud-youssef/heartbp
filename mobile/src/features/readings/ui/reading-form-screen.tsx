@@ -127,7 +127,7 @@ export function ReadingFormScreen() {
   );
 
   return (
-    <Screen testID="reading-form-screen" size="full">
+    <Screen back testID="reading-form-screen" size="full">
       <PageHeader title={t('readings.form.title')} />
       <Columns spans={[2, 1]} from="wide">
         <Card style={styles.form}>

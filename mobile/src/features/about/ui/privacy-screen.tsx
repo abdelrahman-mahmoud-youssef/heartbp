@@ -34,7 +34,7 @@ export function PrivacyScreen() {
   const styles = useThemedStyles(makeStyles);
   const sections = useSections();
   return (
-    <Screen testID="privacy-screen">
+    <Screen back testID="privacy-screen">
       <PageHeader
         title={t('privacy.title')}
         subtitle={t('privacy.updated', { date: formatDate(UPDATED, toLanguage(i18n.language)) })}

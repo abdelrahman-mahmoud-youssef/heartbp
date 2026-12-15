@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 
+import { BackButton } from './back-button';
 import { EmergencyBar } from './emergency-bar';
 import { useInSideNav, useLayout } from './layout';
 import { Logo } from './logo';
@@ -19,6 +20,7 @@ import { Logo } from './logo';
 export function Screen({
   children,
   testID,
+  back = false,
   emergencyAction,
   size = 'regular',
   sheet = false,
@@ -27,6 +29,7 @@ export function Screen({
 }: {
   children: ReactNode;
   testID?: string;
+  back?: boolean;
   emergencyAction?: () => void;
   size?: 'regular' | 'full';
   sheet?: boolean;
@@ -49,7 +52,7 @@ export function Screen({
             wide && size === 'full' && styles.columnFull,
           ]}
         >
-          {inSideNav ? <View /> : <Logo />}
+          {back ? <BackButton /> : inSideNav ? <View /> : <Logo />}
           <EmergencyBar onPress={emergencyAction} />
         </View>
       </View>

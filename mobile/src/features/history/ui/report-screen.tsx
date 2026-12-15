@@ -56,7 +56,7 @@ export function ReportScreen() {
   };
 
   return (
-    <Screen testID="report-screen" sheet>
+    <Screen back testID="report-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('report.title')}
       </Text>

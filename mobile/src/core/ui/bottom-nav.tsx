@@ -10,6 +10,9 @@ import { Icon } from './icon';
 import type { Interaction } from './interaction';
 import { destinations, isActive } from './destinations';
 
+// Five labels must share one row; at 200% text "Medications" and "الرئيسية" cannot wrap, so they shrink.
+const minimumLabelScale = 0.5;
+
 export function BottomNav() {
   const { t } = useTranslation();
   const tokens = useTokens();
@@ -41,7 +44,12 @@ export function BottomNav() {
             <View style={[styles.icon, focused && styles.iconFocused]}>
               <Icon name={focused ? destination.activeIcon : destination.icon} color={color} />
             </View>
-            <Text style={[styles.label, { color }, focused && styles.labelFocused]}>
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={minimumLabelScale}
+              numberOfLines={1}
+              style={[styles.label, { color }, focused && styles.labelFocused]}
+            >
               {t(`tabs.${destination.key}`)}
             </Text>
           </Pressable>
@@ -55,7 +63,6 @@ const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     bar: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       paddingTop: tokens.space.sm,
       paddingHorizontal: tokens.space.xs,
       backgroundColor: tokens.color.surface,
@@ -63,8 +70,8 @@ const makeStyles = (tokens: Tokens) =>
       borderTopColor: tokens.color.divider,
     },
     item: {
-      flexGrow: 1,
-      flexBasis: 'auto',
+      flex: 1,
+      minWidth: 0,
       minHeight: tokens.touchTarget,
       alignItems: 'center',
       gap: tokens.space.xs,
@@ -78,6 +85,6 @@ const makeStyles = (tokens: Tokens) =>
       borderRadius: tokens.radius.pill,
     },
     iconFocused: { backgroundColor: tokens.color.accentSoft },
-    label: { ...tokens.type.label, textAlign: 'center' },
+    label: { ...tokens.type.label, alignSelf: 'stretch', textAlign: 'center' },
     labelFocused: { fontFamily: tokens.type.button.fontFamily },
   });

@@ -138,7 +138,7 @@ export function HospitalsScreen() {
   );
 
   return (
-    <Screen testID="hospitals-screen" size="full">
+    <Screen back testID="hospitals-screen" size="full">
       <PageHeader title={t('hospitals.title')} />
       <Notice text={t('clinical.hospitals.callNotice', { number: isolateLtr(EGYPT_AMBULANCE) })} />
       {wide ? (

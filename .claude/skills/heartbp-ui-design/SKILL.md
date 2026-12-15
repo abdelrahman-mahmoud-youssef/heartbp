@@ -113,6 +113,10 @@ duration numbers outside `core/theme/`. No `PlatformColor`, `DynamicColorIOS` or
   iOS Larger Accessibility Sizes go beyond it) without clipping, overlap or lost actions.
   `allowFontScaling` stays on. Never set `maxFontSizeMultiplier` below 2. Qistak's 1.4 cap is not
   reused. No fixed `height` on anything that contains text. Use `minHeight`, `flexWrap` and scrolling.
+  Two exceptions (decided 2026-12-15): the five tab labels share one row and shrink to fit
+  (`adjustsFontSizeToFit`, `minimumFontScale` 0.5), because single words such as "الرئيسية" cannot wrap
+  and a wrapped bar ran the labels together; and from a font scale of 1.5 the top bar shows the logo mark
+  without the name, so the emergency button stays on the same row.
 - **Contrast:** body text at least 4.5:1, large text and non-text UI parts (borders, icons, focus
   rings, chart lines) at least 3:1. Every pair used for text in the tokens is checked by a unit test.
   New colors need a checked ratio.
@@ -143,6 +147,11 @@ The plainest, highest-contrast screen in the app.
 - The ambulance button is visible before any network, location or hospital lookup finishes.
 - On web the call button stays first and largest (a `tel:` link), the contacts follow as `tel:` links,
   and one line names texting, contact picking and location sharing as phone-app features.
+
+Pushed pages (decided 2026-12-15): the top bar holds the back control at the start ("رجوع"/"Back" and an
+arrow that mirrors in Arabic) and the emergency button at the end; the page title is the large heading
+below it. The emergency screen is a full-screen page with a quiet "اقفل"/"Close" control at the top end; it is
+never filled or larger than the call button.
 
 The persistent emergency button (decided 2026-12-11): a red pill with a phone icon and the visible label
 "طوارئ"/"Emergency" in the top bar of every screen, at the end of the bar (the brand mark sits at the start;

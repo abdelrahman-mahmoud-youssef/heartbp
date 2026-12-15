@@ -12,7 +12,9 @@
   },
   "common": {
     "retry": "جرّب تاني",
-    "continue": "كمّل"
+    "continue": "كمّل",
+    "back": "رجوع",
+    "close": "اقفل"
   },
   "account": {
     "title": "الإعدادات",

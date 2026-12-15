@@ -37,13 +37,13 @@ export function HospitalDetailsScreen() {
 
   if (hospital == null) {
     return (
-      <Screen testID="hospital-details-screen">
+      <Screen back testID="hospital-details-screen">
         <Text style={styles.body}>{t('hospitals.notFound')}</Text>
       </Screen>
     );
   }
   return (
-    <Screen testID="hospital-details-screen">
+    <Screen back testID="hospital-details-screen">
       <HospitalDetails hospital={hospital} />
     </Screen>
   );

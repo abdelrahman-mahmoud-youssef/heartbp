@@ -389,6 +389,21 @@ only and never stores patient data at rest.
   `router.push`, never with string-built paths.
 - The root Stack always shows `(main)` and `emergency`; there is no auth guard. The onboarding guard
   inside `(main)` uses `<Stack.Protected guard={…}>`.
+- **Every `Stack.Protected` names its `redirectTo`, and `(main)` exports `unstable_settings = { anchor:
+  '(tabs)' }` (decided 2026-12-15).** Without them a guarded route falls back to the first unguarded
+  route in file order: from 2026-11-29 a first start never showed onboarding, and once `about.tsx`
+  existed it opened on About with no tabs and no way back. The anchor also keeps Home under a page opened
+  cold from a link or a notification, so back returns there. `src/core/onboarding.test.tsx` renders the
+  real `(main)` layout module (with its settings) next to a sibling route to keep this from coming back.
+- Pushed pages render `<Screen back>`: a back control ("رجوع"/"Back" with a mirrored arrow) at the start of
+  the top bar, the emergency button at the end, and the page title as the large heading below. Back goes
+  to the page underneath, or Home when the page was opened cold (`leavePage` in `core/ui/back-button.tsx`).
+  Tab screens, onboarding steps and the gate messages have no back control. Android back and the iOS
+  swipe are the native stack's own.
+- `/emergency` is a full-screen page with a Close control at the top end, not a modal: the nearest
+  hospitals open on top of it, which a native modal would complicate on iOS. The close bar comes after
+  the content in the tree (the screen is `column-reverse`) so the call button stays first in reading
+  order.
 - **The emergency route is never blocked** (heartbp-clinical-safety §4):
   - `/emergency` is a `Stack.Screen` in the root layout, **outside every `Stack.Protected` block**.
     Expo Router includes every route unless a Protected block excludes it.

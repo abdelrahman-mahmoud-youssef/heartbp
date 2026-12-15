@@ -37,7 +37,7 @@ export function JoinAccountScreen() {
   };
 
   return (
-    <Screen testID="join-account-screen" sheet>
+    <Screen back testID="join-account-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {t('link.joinTitle')}
       </Text>

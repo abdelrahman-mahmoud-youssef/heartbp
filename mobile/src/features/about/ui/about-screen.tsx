@@ -28,7 +28,7 @@ export function AboutScreen() {
   const updateId = Updates.isEmbeddedLaunch ? null : Updates.updateId;
 
   return (
-    <Screen testID="about-screen">
+    <Screen back testID="about-screen">
       <PageHeader title={t('about.title')} subtitle={version} />
       {updateId != null && (
         <Text style={styles.muted}>{t('about.update', { id: updateId.slice(0, 8) })}</Text>

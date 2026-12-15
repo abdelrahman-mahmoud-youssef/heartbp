@@ -28,7 +28,7 @@ test.each([
 
     expect(screen.getByText(version)).toBeOnTheScreen();
     expect(screen.getByText(text.clinical.about.disclaimer)).toBeOnTheScreen();
-    expectAccessible('about-screen');
+    expectAccessible('about-screen', { back: true });
   },
 );
 

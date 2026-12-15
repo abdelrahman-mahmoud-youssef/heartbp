@@ -70,7 +70,7 @@ export function MedicationFormScreen() {
     code == null ? undefined : t(`form.errors.${code as 'required'}`);
 
   return (
-    <Screen testID="medication-form-screen" sheet>
+    <Screen back testID="medication-form-screen" sheet>
       <Text accessibilityRole="header" style={styles.title}>
         {id == null ? t('form.newTitle') : t('form.editTitle')}
       </Text>

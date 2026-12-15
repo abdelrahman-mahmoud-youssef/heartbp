@@ -87,7 +87,7 @@ export function BreathingScreen() {
   const phaseLabel = t(moment.phase === 'in' ? 'breathing.in' : 'breathing.out');
 
   return (
-    <Screen testID="breathing-screen">
+    <Screen back testID="breathing-screen">
       <PageHeader title={t('breathing.title')} />
       <Text style={styles.body}>{t('clinical.breathing.intro')}</Text>
       <Notice tone="info" text={t('clinical.breathing.disclaimer')} />
