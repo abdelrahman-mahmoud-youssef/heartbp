@@ -9,6 +9,8 @@ import { SideNavShell } from '@/core/ui/side-nav';
 import { StatusMessage } from '@/core/ui/status-message';
 import { useStackScreenOptions } from '@/core/ui/stack-options';
 
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function MainLayout() {
   const screenOptions = useStackScreenOptions();
   const { done } = useOnboarding();
@@ -20,7 +22,8 @@ export default function MainLayout() {
             <Stack.Protected guard={!done}>
               <Stack.Screen name="onboarding" />
             </Stack.Protected>
-            <Stack.Protected guard={done}>
+            {/* Without redirectTo a guarded (tabs) falls back to the first route by file name, /about. */}
+            <Stack.Protected guard={done} redirectTo="/onboarding">
               <Stack.Screen name="(tabs)" />
             </Stack.Protected>
           </Stack>

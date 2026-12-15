@@ -46,10 +46,10 @@ function RootStack() {
   return (
     <SideNavShell enabled={linked && Platform.OS === 'web'}>
       <Stack screenOptions={screenOptions}>
-        <Stack.Protected guard={linked}>
+        <Stack.Protected guard={linked} redirectTo="/link">
           <Stack.Screen name="(main)" />
         </Stack.Protected>
-        <Stack.Protected guard={!linked}>
+        <Stack.Protected guard={!linked} redirectTo="/">
           <Stack.Screen name="link" />
         </Stack.Protected>
         {/* Outside (main), so no gate can block the emergency route (heartbp-clinical-safety §4). */}

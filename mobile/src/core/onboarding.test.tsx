@@ -1,10 +1,17 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { act, renderHook, renderRouter, screen } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import {
+  act,
+  renderHook,
+  renderRouter,
+  screen,
+  screen as routerScreen,
+} from 'expo-router/testing-library';
 import { useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import MainLayout from '@/app/(main)/_layout';
+import * as mainLayout from '@/app/(main)/_layout';
 import type { Db } from '@/core/db/db';
 import { DeviceProvider, ServicesProvider, type Services } from '@/core/providers';
 import { ThemeProvider } from '@/core/theme/theme-provider';
@@ -54,7 +61,7 @@ test('completing onboarding is kept on the device, and a reset clears it', async
   expect(fakeStorage.items.has('heartbp.onboardingDone')).toBe(false);
 });
 
-test('until onboarding is done the app shows it, and afterwards the tabs', async () => {
+async function renderMain(initialDone: boolean, initialUrl?: string) {
   jest.mocked(useMigrations).mockReturnValue({ success: true, error: undefined });
   const db: Db = await createMigratedDb();
   const services: Services = {
@@ -65,10 +72,10 @@ test('until onboarding is done the app shows it, and afterwards the tabs', async
     retryDatabase: jest.fn(),
     acknowledgeDatabaseReset: jest.fn(),
   };
-  let finish = () => undefined as void;
+  const control = { finish: () => undefined as void };
   function Providers({ children }: { children: ReactNode }) {
-    const [done, setDone] = useState(false);
-    finish = () => setDone(true);
+    const [done, setDone] = useState(initialDone);
+    control.finish = () => setDone(true);
     return (
       <SafeAreaProvider initialMetrics={metrics}>
         <ServicesProvider value={services}>
@@ -88,20 +95,42 @@ test('until onboarding is done the app shows it, and afterwards the tabs', async
       </SafeAreaProvider>
     );
   }
-
   await renderRouter(
     {
-      '(main)/_layout': MainLayout,
+      '(main)/_layout': mainLayout,
+      '(main)/about': () => <Text>about route</Text>,
       '(main)/onboarding': () => <Text>onboarding route</Text>,
       '(main)/(tabs)/index': () => <Text>today route</Text>,
+      '(main)/reading/new': () => <Text>new reading route</Text>,
     },
-    { wrapper: Providers },
+    { wrapper: Providers, initialUrl },
   );
+  return control;
+}
+
+test('a first start shows onboarding, not the first route by file name, and then the tabs', async () => {
+  const control = await renderMain(false);
   expect(screen.getByText('onboarding route')).toBeOnTheScreen();
   expect(screen.queryByText('today route')).toBeNull();
+  expect(screen.queryByText('about route')).toBeNull();
 
-  await act(async () => finish());
+  await act(async () => control.finish());
 
   expect(screen.getByText('today route')).toBeOnTheScreen();
   expect(screen.queryByText('onboarding route')).toBeNull();
+});
+
+test('a start after onboarding opens Home', async () => {
+  await renderMain(true);
+  expect(screen.getByText('today route')).toBeOnTheScreen();
+  expect(routerScreen).toHavePathname('/');
+});
+
+test('a link straight to a page keeps Home under it, so back returns there', async () => {
+  await renderMain(true, '/reading/new');
+  expect(screen.getByText('new reading route')).toBeOnTheScreen();
+
+  await act(async () => router.back());
+
+  expect(screen.getByText('today route')).toBeOnTheScreen();
 });
