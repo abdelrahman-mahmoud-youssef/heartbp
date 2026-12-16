@@ -15,6 +15,7 @@ import { Icon } from '@/core/ui/icon';
 import { PageHeader } from '@/core/ui/page-header';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
+import { Skeleton } from '@/core/ui/skeleton';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { TextField } from '@/core/ui/text-field';
 
@@ -56,7 +57,7 @@ export function ConnectScreen() {
     return (
       <Screen back testID="connect-screen">
         <PageHeader title={t('connect.title')} />
-        <Text style={styles.body}>{t('connect.loading')}</Text>
+        <Skeleton label={t('connect.loading')} />
       </Screen>
     );
   }

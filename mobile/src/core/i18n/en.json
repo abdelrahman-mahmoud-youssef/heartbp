@@ -53,20 +53,20 @@
     "removeKeep": "Keep it",
     "joinOpen": "Use my existing account",
     "joinTitle": "Use my existing account",
-    "joinHint": "On the phone that already has your data, open Settings, choose \"Link a computer or another phone\" and type the code it shows here.",
+    "joinHint": "On the phone that already has your data, open More, choose \"Link a computer or another phone\" and type the code it shows here.",
     "joinWarning": "This phone already holds data. Linking replaces it with the data of the account you link to. What is on this phone now will be deleted and cannot be reached again from any device.",
     "codeField": "Link code",
     "codeFieldHint": "8 letters and numbers, for example ABCD EFGH",
     "join": "Link this phone",
     "joinReplace": "Delete this phone's data and link",
     "browserTitle": "Use Cardiology on this computer",
-    "browserHint": "On your phone, open Cardiology, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
+    "browserHint": "On your phone, open Cardiology, go to More and choose \"Link a computer or another phone\". Type the code it shows here.",
     "keepLinked": "Keep this computer linked",
     "keepLinkedHint": "Only on your own computer. Without it, this computer forgets the link when you close the tab. Your health data is never stored on this computer either way.",
     "browserLink": "Link this computer",
     "unlinkBrowser": "Unlink this computer",
     "unlinkBrowserHint": "This computer forgets the link at once. Your data stays on your phone and your account.",
-    "newAccountHint": "Start a new account on this computer. The account is kept in this browser, so do not clear the browser's data. To use it on your phone later, choose \"Link a computer or another phone\" in Settings.",
+    "newAccountHint": "Start a new account on this computer. The account is kept in this browser, so do not clear the browser's data. To use it on your phone later, choose \"Link a computer or another phone\" in More.",
     "newAccount": "Start a new account",
     "tab": {
       "new": "New account",
@@ -190,7 +190,12 @@
     "targetLegend": "The dashed line is your upper systolic target, {{value}} mmHg.",
     "dayLabel": "{{date}}: {{systolic}} over {{diastolic}} millimetres of mercury. Readings: {{count}}",
     "dosesTitle": "Medications",
-    "adherence": "Taken: {{taken}}. Skipped: {{skipped}}. Missed: {{missed}}."
+    "adherence": "Taken: {{taken}}. Skipped: {{skipped}}. Missed: {{missed}}.",
+    "stats": {
+      "taken": "Taken",
+      "skipped": "Skipped",
+      "missed": "Missed"
+    }
   },
   "report": {
     "open": "Report for your doctor",
@@ -562,7 +567,7 @@
   },
   "onboarding": {
     "welcomeTitle": "Set up Cardiology",
-    "welcomeBody": "Three short steps: check your emergency number, add the people to text in an emergency, and turn on reminders. You can skip any step and do it later from the Settings tab.",
+    "welcomeBody": "Three short steps: check your emergency number, add the people to text in an emergency, and turn on reminders. You can skip any step and do it later from the More tab.",
     "start": "Start",
     "skipAll": "Skip setup",
     "continue": "Continue",
@@ -609,7 +614,6 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "draft": "This is a draft that still needs legal review before the app is released to the public.",
     "updated": "Last updated: {{date}}",
     "intro": "Cardiology helps you record your blood pressure and medications. This policy explains what the app keeps, where it keeps it, and how to delete it.",
     "collectTitle": "What the app keeps",
@@ -627,11 +631,11 @@
     "sharingTitle": "Who else sees your data",
     "sharingBody": "We do not sell your data, show ads, or use analytics or tracking tools. Your data goes to someone else only when you choose, such as the doctor report or the emergency message you send. The hospital map loads its images from OpenFreeMap, which sees your internet address and the map area, like any website. To stop repeated linking attempts, the server keeps a scrambled form of your internet address for a short time.",
     "deleteTitle": "Deleting your data",
-    "deleteBody": "In Settings, choose \"Delete my data\". This deletes your account and all of your data from our server and from this phone, and it cannot be undone.",
+    "deleteBody": "In More, choose \"Delete my data\". This deletes your account and all of your data from our server and from this phone, and it cannot be undone.",
     "changesTitle": "Changes to this policy",
     "changesBody": "If this policy changes, the new version will appear here with its date.",
     "mcpTitle": "Connecting an AI assistant",
-    "mcpBody": "If you choose to connect your account to an assistant such as Claude or ChatGPT, you approve it with a code from the app. The assistant can then read your readings, targets, medications and the patterns in your readings, and it can't change anything. What it reads goes to the company that runs the assistant, under that company's privacy policy. You can end the connection any time from Settings, Linked devices.",
+    "mcpBody": "If you choose to connect your account to an assistant such as Claude or ChatGPT, you approve it with a code from the app. The assistant can then read your readings, targets, medications and the patterns in your readings, and it can't change anything. What it reads goes to the company that runs the assistant, under that company's privacy policy. You can end the connection any time from More, Linked devices.",
     "assistantTitle": "The AI assistant",
     "assistantBody": "If you use the assistant, your messages go to our server and then to Anthropic, the company that runs the AI model, so it can write the reply. If you allow the assistant to read your data, the data it needs for the reply is sent too. The conversation itself is kept on your phone only, and in a browser it is gone when you close the page. Anthropic does not use this data to train its models and may keep it for up to 30 days. If you speak instead of typing, your phone turns your voice into text with its own speech service."
   },
@@ -648,12 +652,12 @@
     },
     "readOnly": "It can only read. It can't change or delete anything.",
     "provider": "What {{client}} reads goes to the company that runs it, under that company's privacy policy.",
-    "remove": "You can remove it any time from Settings, Linked devices.",
+    "remove": "You can remove it any time from More, Linked devices.",
     "returnsTo": "After you allow it, you'll go back to {{host}}",
-    "codeHint": "On your phone, open Cardiology, go to Settings and choose \"Link a computer or another phone\". Type the code it shows here.",
+    "codeHint": "On your phone, open Cardiology, go to More and choose \"Link a computer or another phone\". Type the code it shows here.",
     "allow": "Allow {{client}}",
     "deny": "Don't allow",
-    "openAppHint": "If Cardiology is on this phone, open it to allow without a code. Or type a code from Settings in the app.",
+    "openAppHint": "If Cardiology is on this phone, open it to allow without a code. Or type a code from More in the app.",
     "openApp": "Open the Cardiology app"
   },
   "assistant": {
@@ -664,7 +668,7 @@
     "loading": "Loading…",
     "unavailable": "The assistant isn't available right now. Try again later.",
     "consentTitle": "Before you start",
-    "consentBody": "The assistant answers your questions about blood pressure. If you allow it, it can read your readings, targets, medications and the patterns in your readings to answer you about them, and it can't change anything. Your messages, and the data it reads if you allow it, are sent to Anthropic, the company that runs the AI model. You can change your choice any time in Settings.",
+    "consentBody": "The assistant answers your questions about blood pressure. If you allow it, it can read your readings, targets, medications and the patterns in your readings to answer you about them, and it can't change anything. Your messages, and the data it reads if you allow it, are sent to Anthropic, the company that runs the AI model. You can change your choice any time in More.",
     "consentAllow": "Let it read my data",
     "consentWithout": "Use it without my data",
     "remaining_one": "{{count}} message left today.",
@@ -726,7 +730,7 @@
     "reminders": "Reminders",
     "remindersRow": "Reminders and notifications",
     "linked": "Linked devices and apps",
-    "settings": "Settings",
+    "settings": "Information",
     "yourData": "Your data",
     "remindersTitle": "Reminders and notifications",
     "remindersAllow": "Allow notifications"

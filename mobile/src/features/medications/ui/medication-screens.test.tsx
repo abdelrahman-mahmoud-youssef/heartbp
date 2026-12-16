@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform } from 'react-native';
 
@@ -310,7 +310,11 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
 
     await renderApp(<MedicationsScreen />, { language, data });
 
-    expect(await screen.findByText(text(language, 'today.status.skipped'))).toBeOnTheScreen();
+    expect(
+      within(await screen.findByTestId('dose-history')).getByText(
+        text(language, 'today.status.skipped'),
+      ),
+    ).toBeOnTheScreen();
     expect(screen.getAllByText('5 mg').length).toBeGreaterThan(0);
     expectAccessible('medications-screen');
   });

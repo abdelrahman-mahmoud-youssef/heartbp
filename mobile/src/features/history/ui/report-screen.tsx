@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, Platform } from 'react-native';
@@ -7,6 +8,7 @@ import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
+import { SecondaryButton } from '@/core/ui/secondary-button';
 import {
   useDoseHistory,
   useMedicationList,
@@ -65,9 +67,17 @@ export function ReportScreen() {
       </Text>
       <PeriodPicker options={reportPeriods} value={period} onChange={setPeriod} />
       {summary.readings.length === 0 ? (
-        <Text style={styles.body} testID="report-empty">
-          {t('report.empty')}
-        </Text>
+        <>
+          <Text style={styles.body} testID="report-empty">
+            {t('report.empty')}
+          </Text>
+          <SecondaryButton
+            label={t('home.record')}
+            icon="plus"
+            onPress={() => router.push('/reading/new')}
+            testID="report-record-reading"
+          />
+        </>
       ) : (
         <>
           <Text style={styles.body} testID="report-count">

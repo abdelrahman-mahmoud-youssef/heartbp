@@ -37,9 +37,7 @@ export function MedicationsScreen() {
         />
       }
     >
-      <PageHeader title={t('medications.title')}>
-        <SyncStatus />
-      </PageHeader>
+      <PageHeader title={t('medications.title')} />
       <ReminderNotices />
       <Columns spans={[6, 6]}>
         <TodayDoses />
@@ -80,6 +78,7 @@ export function MedicationsScreen() {
         </Card>
       </Columns>
       <DoseAdherenceCard />
+      <SyncStatus />
     </Screen>
   );
 }

@@ -11,6 +11,7 @@ import type { Tokens } from '@/core/theme/tokens';
 import { ErrorNotice } from '@/core/ui/error-notice';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
+import { Skeleton } from '@/core/ui/skeleton';
 import { ltrLayout } from '@/core/i18n/isolate';
 
 import { issueLinkCode } from '../data/account-api';
@@ -61,7 +62,7 @@ export function LinkCodeScreen() {
         {t('link.codeTitle')}
       </Text>
       <Text style={styles.body}>{t('link.codeHint')}</Text>
-      {state.status === 'loading' && <Text style={styles.body}>{t('link.codeLoading')}</Text>}
+      {state.status === 'loading' && <Skeleton label={t('link.codeLoading')} />}
       {state.status === 'failed' && <ErrorNotice message={state.error} />}
       {state.status === 'ready' && left > 0 && (
         <>

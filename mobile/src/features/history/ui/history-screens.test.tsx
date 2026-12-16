@@ -174,7 +174,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
 
     await renderApp(<DoseAdherenceCard />, { language, data });
 
-    expect(screen.getByTestId('history-adherence')).toHaveTextContent(
+    expect(screen.getByTestId('history-adherence')).toHaveAccessibleName(
       text(language, 'history.adherence')
         .replace('{{taken}}', '1')
         .replace('{{skipped}}', '0')

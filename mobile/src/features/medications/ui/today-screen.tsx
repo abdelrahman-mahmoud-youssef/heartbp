@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
@@ -22,20 +22,20 @@ export function TodayScreen() {
   const styles = useThemedStyles(makeStyles);
   return (
     <Screen testID="today-screen" size="full">
-      <PageHeader title={t('home.title')}>
-        <SyncStatus />
-      </PageHeader>
-      <ReminderNotices />
+      <PageHeader title={t('home.title')} />
       <Columns spans={[6, 6]}>
-        <LatestReading />
+        <View style={styles.reading}>
+          <LatestReading />
+          <PrimaryButton
+            label={t('home.record')}
+            icon="plus"
+            onPress={() => router.push('/reading/new')}
+            testID="today-add-reading"
+          />
+        </View>
         <TodayDoses addButton />
       </Columns>
-      <PrimaryButton
-        label={t('home.record')}
-        icon="plus"
-        onPress={() => router.push('/reading/new')}
-        testID="today-add-reading"
-      />
+      <ReminderNotices />
       <InsightsCard />
       <Text accessibilityRole="header" style={styles.heading}>
         {t('home.quickTitle')}
@@ -73,6 +73,7 @@ export function TodayScreen() {
         />
       </QuickActionGrid>
       <SetupPrompts />
+      <SyncStatus />
     </Screen>
   );
 }
@@ -80,4 +81,5 @@ export function TodayScreen() {
 const makeStyles = (tokens: Tokens) =>
   StyleSheet.create({
     heading: { ...tokens.type.heading, color: tokens.color.ink, textAlign: 'auto' },
+    reading: { gap: tokens.space.md },
   });

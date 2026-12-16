@@ -63,7 +63,6 @@ export function ReadingsScreen() {
           testID="trend-notice"
         />
       )}
-      {targets == null && <Notice text={t('clinical.noTargets')} testID="no-targets-notice" />}
       <Columns spans={[7, 4]} from="wide">
         <View style={styles.main}>
           <ReadingsHistoryCard />

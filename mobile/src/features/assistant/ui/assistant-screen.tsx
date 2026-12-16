@@ -27,6 +27,7 @@ import { Notice } from '@/core/ui/notice';
 import { PageHeader } from '@/core/ui/page-header';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
+import { Skeleton } from '@/core/ui/skeleton';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
 
@@ -84,7 +85,7 @@ export function AssistantScreen() {
       <Screen testID="assistant-screen">
         <CallFirst />
         <PageHeader title={t('assistant.title')} />
-        <Text style={styles.body}>{t('assistant.loading')}</Text>
+        <Skeleton label={t('assistant.loading')} />
       </Screen>
     );
   }

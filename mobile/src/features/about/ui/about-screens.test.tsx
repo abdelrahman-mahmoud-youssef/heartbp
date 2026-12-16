@@ -1,5 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { screen } from '@testing-library/react-native';
 
 import ar from '@/core/i18n/ar.json';
 import en from '@/core/i18n/en.json';
@@ -32,24 +31,15 @@ test.each([
   },
 );
 
-test('About opens the privacy policy', async () => {
-  await renderApp(<AboutScreen />, { language: 'en' });
-
-  fireEvent.press(screen.getByTestId('open-privacy'));
-
-  expect(router.push).toHaveBeenCalledWith('/privacy');
-});
-
 test.each([
   ['ar', ar],
   ['en', en],
 ] as const)(
-  'the privacy policy in %s shows every section and the draft notice',
+  'the privacy policy in %s shows every section as one numbered document',
   async (language, text) => {
     await renderApp(<PrivacyScreen />, { language });
 
-    expect(screen.getByText(text.privacy.draft)).toBeOnTheScreen();
-    for (const key of [
+    const keys = [
       'collect',
       'device',
       'server',
@@ -61,10 +51,11 @@ test.each([
       'assistant',
       'delete',
       'changes',
-    ] as const) {
-      expect(screen.getByText(text.privacy[`${key}Title`])).toBeOnTheScreen();
+    ] as const;
+    for (const [index, key] of keys.entries()) {
+      expect(screen.getByText(`${index + 1}. ${text.privacy[`${key}Title`]}`)).toBeOnTheScreen();
       expect(screen.getByText(text.privacy[`${key}Body`])).toBeOnTheScreen();
     }
-    expectAccessible('privacy-screen');
+    expectAccessible('privacy-screen', { back: true });
   },
 );

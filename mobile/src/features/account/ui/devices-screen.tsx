@@ -12,6 +12,7 @@ import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { ErrorNotice } from '@/core/ui/error-notice';
 import { Screen } from '@/core/ui/screen';
+import { Skeleton } from '@/core/ui/skeleton';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { localDateOf } from '@/features/medications/domain/local-time';
 
@@ -37,7 +38,7 @@ export function DevicesScreen() {
         {t('link.devicesTitle')}
       </Text>
       <Text style={styles.body}>{t('link.devicesHint')}</Text>
-      {devices.isPending && <Text style={styles.body}>{t('link.devicesLoading')}</Text>}
+      {devices.isPending && <Skeleton label={t('link.devicesLoading')} />}
       {devices.isError && <ErrorNotice message={errorMessage(devices.error)} />}
       {devices.data?.map((device) => (
         <DeviceRow key={device.id} device={device} />

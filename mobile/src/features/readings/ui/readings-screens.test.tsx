@@ -397,7 +397,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
 
       expectAccessible('readings-screen');
       expect(
-        within(screen.getByTestId('no-targets-notice')).getByText(
+        within(screen.getByTestId('target-summary')).getByText(
           text(language, 'clinical.noTargets'),
         ),
       ).toBeOnTheScreen();
@@ -418,7 +418,7 @@ describe.each(['ar', 'en'] as const)('in %s', (language) => {
 
       await renderApp(<ReadingsScreen />, { language, data });
 
-      expect(screen.queryByTestId('no-targets-notice')).toBeNull();
+      expect(screen.queryByText(text(language, 'clinical.noTargets'))).toBeNull();
       expectStatus('status-older', text(language, 'clinical.status.within'));
       expectStatus(
         'status-newer',
