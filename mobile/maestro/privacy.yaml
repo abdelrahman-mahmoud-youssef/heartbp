@@ -1,0 +1,20 @@
+appId: com.abdelrahmanmahmoud.heartbp
+name: The privacy policy opens from More and returns there
+---
+- runFlow: shared/onboarded.yaml
+- tapOn:
+    id: tab-more
+- scrollUntilVisible:
+    element:
+      id: open-privacy
+    direction: DOWN
+- tapOn:
+    id: open-privacy
+- assertVisible:
+    id: privacy-screen
+- assertVisible:
+    id: back
+- tapOn:
+    id: back
+- assertVisible:
+    id: more-screen

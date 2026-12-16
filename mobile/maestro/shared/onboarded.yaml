@@ -1,0 +1,13 @@
+appId: com.abdelrahmanmahmoud.heartbp
+name: Start with onboarding skipped
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-welcome
+    timeout: 60000
+- tapOn:
+    id: onboarding-skip
+- assertVisible:
+    id: today-screen

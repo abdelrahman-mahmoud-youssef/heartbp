@@ -1,0 +1,23 @@
+appId: com.abdelrahmanmahmoud.heartbp
+name: The emergency screen opens from the top bar, puts the call first, and closes
+---
+- runFlow: shared/onboarded.yaml
+- tapOn:
+    id: emergency-bar
+- assertVisible:
+    id: emergency-screen
+- assertVisible:
+    id: call-ambulance
+- assertVisible:
+    id: open-hospitals
+- tapOn:
+    id: close-page
+- assertVisible:
+    id: today-screen
+- tapOn:
+    id: emergency-bar
+- assertVisible:
+    id: emergency-screen
+- back
+- assertVisible:
+    id: today-screen

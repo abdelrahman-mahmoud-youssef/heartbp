@@ -486,7 +486,7 @@ leaves the rest of the app working. Full details, config and evidence are in the
 | repositories and sync | Jest with `drizzle-orm/better-sqlite3` on `':memory:'` | The same schema and migrations as the app. No database mocks. The API side uses a hand-written fake `ApiClient`. |
 | data-changing migrations | Jest with better-sqlite3 | Apply the migrations before the new one, insert rows, apply the new one, check the rows. |
 | hooks and screens | React Native Testing Library through `test/render-app.tsx` | Providers, a fresh QueryClient, i18n in Arabic, the in-memory database. Also rendered in English. |
-| flows | manual on a development build until the end-to-end tool is chosen at release | Medication reminder, reading entry, emergency flow. |
+| flows | Maestro (`mobile/maestro/`, run with `maestro test mobile/maestro` against an installed build, in airplane mode so no run registers a patient on the server) | First start, every tab, back from a page, the emergency screen, the privacy page. Medication reminder and reading entry stay manual. |
 
 - The jest-expo preset stubs the native SQLite module, which is why repository tests use better-sqlite3.
   Repositories take the Drizzle database as a constructor argument typed for the synchronous SQLite

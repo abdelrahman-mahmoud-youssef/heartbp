@@ -1,0 +1,23 @@
+appId: com.abdelrahmanmahmoud.heartbp
+name: A first start opens onboarding, and later starts open Home
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-welcome
+    timeout: 60000
+- assertNotVisible:
+    id: about-screen
+- tapOn:
+    id: onboarding-skip
+- assertVisible:
+    id: today-screen
+- assertVisible:
+    id: tab-home
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000

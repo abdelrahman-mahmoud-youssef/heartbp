@@ -1,0 +1,23 @@
+appId: com.abdelrahmanmahmoud.heartbp
+name: A pushed page returns with the Android back button and with its own back control
+---
+- runFlow: shared/onboarded.yaml
+- tapOn:
+    id: tab-more
+- tapOn:
+    id: open-breathing-row
+- assertVisible:
+    id: breathing-screen
+- assertVisible:
+    id: back
+- back
+- assertVisible:
+    id: more-screen
+- tapOn:
+    id: open-breathing-row
+- tapOn:
+    id: back
+- assertVisible:
+    id: more-screen
+- assertVisible:
+    id: tab-more

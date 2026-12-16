@@ -102,9 +102,11 @@ under the ODbL. The map is MapLibre React Native with OpenFreeMap tiles: no API 
   first launch with expo-crypto and kept in expo-secure-store. The verified setup is in
   heartbp-mobile-architecture (state-and-data reference).
 
-**Deferred, with a set decision point.**
-- The end-to-end test tool for the mobile flows: at release. Until then those flows are tested by hand
-  on a development build.
+**End-to-end tool (decided 2026-12-15 by the product owner):** Maestro CLI 2.13.0 (Apache-2.0), the
+release zip from GitHub checked against sha256
+`ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff`, unpacked outside the repo (on this
+machine `D:\dev\maestro`) and never installed with the curl script. The Android SDK, emulator and a JDK
+sit beside it on D, each from its pinned release archive. Flows live in `mobile/maestro/`.
 
 **Open decisions.** Ask the user before adding or choosing any of these. Do not pick one silently.
 - go-cmp for Go tests. The dialer needs no package (React Native `Linking`).

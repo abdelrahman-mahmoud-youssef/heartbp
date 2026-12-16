@@ -1,0 +1,34 @@
+appId: com.abdelrahmanmahmoud.heartbp
+name: Every tab opens from the bottom bar, with the emergency button in its top bar
+---
+- runFlow: shared/onboarded.yaml
+- tapOn:
+    id: tab-readings
+- assertVisible:
+    id: readings-screen
+- assertVisible:
+    id: emergency-bar
+- tapOn:
+    id: tab-medications
+- assertVisible:
+    id: medications-screen
+- assertVisible:
+    id: emergency-bar
+- tapOn:
+    id: tab-assistant
+- assertVisible:
+    id: assistant-screen
+- assertVisible:
+    id: emergency-bar
+- tapOn:
+    id: tab-more
+- assertVisible:
+    id: more-screen
+- assertVisible:
+    id: emergency-bar
+- tapOn:
+    id: tab-home
+- assertVisible:
+    id: today-screen
+- assertVisible:
+    id: emergency-bar
