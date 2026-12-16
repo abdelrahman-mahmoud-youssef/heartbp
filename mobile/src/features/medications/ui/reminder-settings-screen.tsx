@@ -31,7 +31,7 @@ export function ReminderSettingsScreen() {
           <Card>
             <SecondaryButton
               label={t('more.remindersAllow')}
-              icon="notifications-outline"
+              icon="bell-outline"
               onPress={() => router.push('/reminders')}
               testID="open-reminders-permission"
             />

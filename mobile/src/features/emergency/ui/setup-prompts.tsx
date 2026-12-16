@@ -39,7 +39,7 @@ export function SetupPrompts() {
       {!numberConfirmed && (
         <SecondaryButton
           label={t('setup.confirmNumber')}
-          icon="call-outline"
+          icon="phone-outline"
           onPress={() => router.push('/emergency-number')}
           testID="setup-number"
         />
@@ -47,7 +47,7 @@ export function SetupPrompts() {
       {contactCount === 0 && (
         <SecondaryButton
           label={t('setup.addContacts')}
-          icon="people-outline"
+          icon="account-multiple-outline"
           onPress={() => router.push('/emergency-contacts')}
           testID="setup-contacts"
         />

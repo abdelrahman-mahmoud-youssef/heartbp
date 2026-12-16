@@ -7,10 +7,10 @@ import { toLanguage } from '@/core/i18n/language';
 import { useThemedStyles } from '@/core/theme/theme-provider';
 import type { Tokens } from '@/core/theme/tokens';
 import { Card } from '@/core/ui/card';
+import { FloatingActionButton } from '@/core/ui/floating-action-button';
 import { Columns } from '@/core/ui/columns';
 import { ListRow } from '@/core/ui/list-row';
 import { PageHeader } from '@/core/ui/page-header';
-import { PrimaryButton } from '@/core/ui/primary-button';
 import { Screen } from '@/core/ui/screen';
 import { DoseAdherenceCard } from '@/features/history/ui/dose-adherence-card';
 
@@ -26,7 +26,17 @@ export function MedicationsScreen() {
   const { medications, schedules } = useMedicationList();
 
   return (
-    <Screen testID="medications-screen" size="full">
+    <Screen
+      testID="medications-screen"
+      size="full"
+      floatingAction={
+        <FloatingActionButton
+          label={t('medications.add')}
+          onPress={() => router.push('/medication/new')}
+          testID="add-medication"
+        />
+      }
+    >
       <PageHeader title={t('medications.title')}>
         <SyncStatus />
       </PageHeader>
@@ -54,7 +64,7 @@ export function MedicationsScreen() {
                   key={medication.id}
                   title={medication.name}
                   subtitle={medication.doseText}
-                  icon="medkit-outline"
+                  icon="pill"
                   accessibilityHint={t('medications.edit', { name: medication.name })}
                   testID={`medication-${medication.id}`}
                   onPress={() =>
@@ -69,12 +79,6 @@ export function MedicationsScreen() {
           )}
         </Card>
       </Columns>
-      <PrimaryButton
-        label={t('medications.add')}
-        icon="add"
-        onPress={() => router.push('/medication/new')}
-        testID="add-medication"
-      />
       <DoseAdherenceCard />
     </Screen>
   );

@@ -24,7 +24,7 @@ export function EmergencyBar({ onPress = openEmergency }: { onPress?: () => void
         (hovered || pressed) && styles.active,
       ]}
     >
-      <Icon name="call" color={styles.label.color} />
+      <Icon name="phone" color={styles.label.color} />
       <Text style={styles.label}>{t('emergencyBar.label')}</Text>
     </Pressable>
   );

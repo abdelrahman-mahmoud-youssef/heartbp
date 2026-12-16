@@ -79,7 +79,7 @@ export function LinkBrowserScreen() {
             >
               {medium && (
                 <Icon
-                  name={key === 'link' ? 'log-in-outline' : 'person-add-outline'}
+                  name={key === 'link' ? 'login' : 'account-plus-outline'}
                   color={selected ? tokens.color.ink : tokens.color.inkMuted}
                 />
               )}
@@ -115,7 +115,7 @@ export function LinkBrowserScreen() {
           <Text style={styles.hint}>{t('link.keepLinkedHint')}</Text>
           <PrimaryButton
             label={t('link.browserLink')}
-            icon="link-outline"
+            icon="link-variant"
             onPress={() => void run(() => joinAccount(code, keep))}
             testID="link-browser"
           />
@@ -125,7 +125,7 @@ export function LinkBrowserScreen() {
           <Text style={styles.body}>{t('link.newAccountHint')}</Text>
           <PrimaryButton
             label={t('link.newAccount')}
-            icon="add"
+            icon="plus"
             onPress={() => void run(startAccount)}
             testID="start-account"
           />

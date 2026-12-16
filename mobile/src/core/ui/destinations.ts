@@ -12,10 +12,10 @@ type Destination = {
 
 export const destinations: readonly Destination[] = [
   { key: 'home', href: '/', icon: 'home-outline', activeIcon: 'home' },
-  { key: 'readings', href: '/readings', icon: 'pulse-outline', activeIcon: 'pulse' },
-  { key: 'medications', href: '/medications', icon: 'medkit-outline', activeIcon: 'medkit' },
-  { key: 'assistant', href: '/assistant', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
-  { key: 'more', href: '/more', icon: 'menu-outline', activeIcon: 'menu' },
+  { key: 'readings', href: '/readings', icon: 'heart-pulse', activeIcon: 'heart-pulse' },
+  { key: 'medications', href: '/medications', icon: 'pill', activeIcon: 'pill' },
+  { key: 'assistant', href: '/assistant', icon: 'robot-outline', activeIcon: 'robot' },
+  { key: 'more', href: '/more', icon: 'menu', activeIcon: 'menu' },
 ];
 
 const sections: Record<Destination['key'], readonly string[]> = {

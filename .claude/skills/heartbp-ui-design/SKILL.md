@@ -96,12 +96,41 @@ duration numbers outside `core/theme/`. No `PlatformColor`, `DynamicColorIOS` or
 | Glass, blur and translucency: `expo-glass-effect`, Liquid Glass, `BlurView`, transparent headers or sheets | Opaque surfaces, borders for separation |
 | Generic stock illustrations, 3D blobs, mascots | No illustration |
 | Emoji as icons; icon-only controls | One icon family from `@expo/vector-icons`, always with a visible text label |
+| An icon that only looks medical (the asterisk for hospitals, a first-aid kit for medications) | The icon of the thing itself (table below) |
 | Cards with nothing to group | A card per real group: the latest reading, targets, a chart, a list |
 | Centered walls of text | Start-aligned text, max about 60 characters per line |
 | Near-black with neon accent; coral used for text or large fills | The direction B palette: coral for marks and soft surfaces only |
 | One radius on everything | Radius by role (see tokens): cards 28, controls 18, buttons and chips as pills |
 | Fade-and-slide on every element, animated or autoplaying content | Motion only in response to a user action, except the web emergency button's one short shake (below) |
 | Context menus, long-press previews, swipe-only actions | A visible button for every action |
+
+## Icons and controls (decided 2026-12-15)
+
+One family, **MaterialCommunityIcons**, through `core/ui/icon.tsx`; it replaced Ionicons, which has no pill,
+hospital or robot. Each feature has one icon everywhere it appears:
+
+| Feature | Icon |
+|---|---|
+| Home | `home-outline` / `home` |
+| Readings | `heart-pulse` |
+| Medications | `pill` |
+| Assistant | `robot-outline` / `robot` (the chat avatar `robot-happy-outline`) |
+| More | `menu` |
+| Hospitals, nearest hospital | `hospital-building` |
+| Symptom check | `stethoscope` |
+| Breathing | `meditation` |
+| Doctor report | `file-document-outline` |
+| Emergency, call | `phone` |
+| Back / next in lists | `arrow-left` / `chevron-right`, both `directional` so they mirror in Arabic |
+
+The control set, all in `core/ui`: `PrimaryButton` (filled navy, light haptic, disabled state),
+`SecondaryButton` (soft fill or outline, `destructive` tone for deleting), `QuietButton` (text),
+`BackButton` (back and close), `FloatingActionButton` (a labelled navy pill at the bottom end, light haptic;
+the add action on the Readings and Medications tabs, with the list scrolling clear of it),
+`QuickActionTile` (two per row; an odd last tile takes the full row), `ListRow` (leading icon, chevron) and
+`ChoiceChips` (chips, or a segmented track whose options share the width equally and never wrap to a second
+line). The floating button is the one exception to "the primary action sits at the bottom of the content":
+on a long list it must stay reachable.
 
 ## Accessibility for older adults
 

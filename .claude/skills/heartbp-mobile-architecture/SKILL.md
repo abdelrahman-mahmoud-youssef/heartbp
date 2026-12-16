@@ -35,7 +35,7 @@ one light token set (heartbp-ui-design).
 | expo-localization | 58.x | MIT | device locale, RTL config plugin |
 | i18next / react-i18next | 27.x / 18.x | MIT | translations, Arabic plural forms, typed keys |
 | expo-font | 58.x | MIT | fonts embedded at build time |
-| @expo/vector-icons | 15.x | MIT | the one icon family (Ionicons), always with a text label |
+| @expo/vector-icons | 15.x | MIT | the one icon family (MaterialCommunityIcons, decided 2026-12-15), always with a text label |
 | @react-native-community/datetimepicker | 9.2.x (SDK 58 bundled) | MIT | native time and date pickers; its config plugin applies the token colors to the Android dialogs |
 | expo-secure-store | 58.x | MIT | the device account (secret, patient ID, tokens) and the database key only |
 | expo-notifications | 58.x | MIT | medication reminders (local) and push |

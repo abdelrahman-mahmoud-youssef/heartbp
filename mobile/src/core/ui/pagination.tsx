@@ -38,7 +38,7 @@ export function Pagination({
       <View>
         <SecondaryButton
           label={t('pagination.previous')}
-          icon="chevron-back"
+          icon="chevron-left"
           iconDirectional
           disabled={page === 1}
           onPress={() => onChange(page - 1)}
@@ -54,7 +54,7 @@ export function Pagination({
       <View>
         <SecondaryButton
           label={t('pagination.next')}
-          icon="chevron-forward"
+          icon="chevron-right"
           iconDirectional
           disabled={page === pages}
           onPress={() => onChange(page + 1)}

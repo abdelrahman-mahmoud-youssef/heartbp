@@ -19,10 +19,10 @@ export const doseStatusLook: Record<
   DoseStatus,
   { icon: ComponentProps<typeof Icon>['name']; color: ColorRole; mark: ColorRole }
 > = {
-  taken: { icon: 'checkmark-circle-outline', color: 'statusWithin', mark: 'statusWithin' },
+  taken: { icon: 'check-circle-outline', color: 'statusWithin', mark: 'statusWithin' },
   missed: { icon: 'close-circle-outline', color: 'statusSevere', mark: 'statusSevere' },
-  skipped: { icon: 'remove-circle-outline', color: 'inkMuted', mark: 'divider' },
-  pending: { icon: 'time-outline', color: 'inkMuted', mark: 'accent' },
+  skipped: { icon: 'minus-circle-outline', color: 'inkMuted', mark: 'divider' },
+  pending: { icon: 'clock-outline', color: 'inkMuted', mark: 'accent' },
 };
 
 export function TodayDoses({ addButton = false }: { addButton?: boolean }) {
@@ -61,7 +61,7 @@ export function TodayDoses({ addButton = false }: { addButton?: boolean }) {
           {addButton && (
             <SecondaryButton
               label={t('medications.add')}
-              icon="add"
+              icon="plus"
               onPress={() => router.push('/medication/new')}
               testID="today-add-medication"
             />
@@ -124,7 +124,7 @@ export function TodayDoses({ addButton = false }: { addButton?: boolean }) {
                   <View style={styles.actions}>
                     <PrimaryButton
                       label={t('today.markTaken')}
-                      icon="checkmark"
+                      icon="check"
                       onPress={() => act(dose.id, 'taken')}
                       testID={`take-${dose.id}`}
                     />

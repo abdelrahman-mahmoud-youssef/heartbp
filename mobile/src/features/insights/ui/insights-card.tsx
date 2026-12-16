@@ -48,10 +48,10 @@ function useDescribe() {
 }
 
 const icons: Record<Insight['kind'], ComponentProps<typeof Icon>['name']> = {
-  timeOfDay: 'time-outline',
+  timeOfDay: 'clock-outline',
   weekend: 'calendar-outline',
-  afterMissedDose: 'medkit-outline',
-  trend: 'analytics-outline',
+  afterMissedDose: 'pill',
+  trend: 'chart-line',
 };
 
 export function InsightsCard({ showEmpty = false }: { showEmpty?: boolean }) {

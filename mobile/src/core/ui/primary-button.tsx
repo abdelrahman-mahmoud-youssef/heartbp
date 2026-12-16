@@ -13,11 +13,13 @@ export function PrimaryButton({
   label,
   onPress,
   icon,
+  disabled = false,
   testID,
 }: {
   label: string;
   onPress: () => void;
   icon?: ComponentProps<typeof Icon>['name'];
+  disabled?: boolean;
   testID?: string;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -26,6 +28,8 @@ export function PrimaryButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={() => {
         if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
@@ -36,10 +40,11 @@ export function PrimaryButton({
         medium && styles.fitContent,
         hovered && styles.hovered,
         pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       {icon != null && <Icon name={icon} color={styles.label.color} />}
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, disabled && styles.disabledLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -62,6 +67,8 @@ const makeStyles = (tokens: Tokens) =>
     fitContent: { alignSelf: 'flex-start' },
     hovered: { backgroundColor: tokens.color.primaryPressed },
     pressed: { backgroundColor: tokens.color.primaryPressed, transform: [{ scale: 0.98 }] },
+    disabled: { backgroundColor: tokens.color.sunken },
+    disabledLabel: { color: tokens.color.inkMuted },
     label: {
       ...tokens.type.button,
       color: tokens.color.onPrimary,

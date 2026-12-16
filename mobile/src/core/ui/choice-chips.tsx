@@ -82,13 +82,14 @@ const makeStyles = (tokens: Tokens) =>
     chipHovered: { borderColor: tokens.color.ink },
     chipSelected: { borderColor: tokens.color.primary, backgroundColor: tokens.color.primary },
     track: {
+      alignSelf: 'stretch',
       flexDirection: 'row',
-      flexWrap: 'wrap',
       padding: tokens.space.xs,
       borderRadius: tokens.radius.pill,
       backgroundColor: tokens.color.sunken,
     },
     segment: {
+      flex: 1,
       minHeight: tokens.touchTarget,
       minWidth: tokens.touchTarget,
       justifyContent: 'center',

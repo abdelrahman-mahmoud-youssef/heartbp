@@ -24,7 +24,7 @@ export function SearchField({
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.field, focused && styles.focused]}>
-      <Icon name="search" color={tokens.color.inkMuted} />
+      <Icon name="magnify" color={tokens.color.inkMuted} />
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={hint}

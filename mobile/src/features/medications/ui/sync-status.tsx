@@ -34,7 +34,7 @@ export function SyncStatus() {
       {lines.map((line) => (
         <View key={line} style={styles.line}>
           <Icon
-            name={saved ? 'checkmark-circle-outline' : 'sync-outline'}
+            name={saved ? 'check-circle-outline' : 'sync'}
             color={saved ? tokens.color.statusWithin : tokens.color.inkMuted}
             size={tokens.iconSizeSmall}
           />

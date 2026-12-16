@@ -7,7 +7,7 @@ import type { Tokens } from '@/core/theme/tokens';
 import { Icon } from './icon';
 
 const looks = {
-  info: { icon: 'information-circle-outline', color: 'ink', background: 'sunken' },
+  info: { icon: 'information-outline', color: 'ink', background: 'sunken' },
   warning: { icon: 'alert-circle-outline', color: 'statusAbove', background: 'statusAboveSoft' },
   error: { icon: 'close-circle-outline', color: 'destructive', background: 'statusSevereSoft' },
 } as const;

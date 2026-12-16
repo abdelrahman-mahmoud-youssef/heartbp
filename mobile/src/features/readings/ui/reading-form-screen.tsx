@@ -196,7 +196,7 @@ export function ReadingFormScreen() {
           )}
           <PrimaryButton
             label={t('readings.form.save')}
-            icon="checkmark"
+            icon="check"
             onPress={() => save(false)}
             testID="save-reading"
           />
@@ -204,13 +204,13 @@ export function ReadingFormScreen() {
         <Card>
           <SecondaryButton
             label={t('readings.form.howToMeasure')}
-            icon="information-circle-outline"
+            icon="information-outline"
             onPress={() => router.push('/reading/guide')}
             testID="open-guide"
           />
           <SecondaryButton
             label={t('clinical.symptoms.open')}
-            icon="medkit-outline"
+            icon="pill"
             onPress={() => router.push('/symptoms')}
             testID="open-symptoms"
           />

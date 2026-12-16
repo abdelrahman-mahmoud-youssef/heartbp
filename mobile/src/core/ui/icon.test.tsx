@@ -14,20 +14,20 @@ test('in RTL a directional icon mirrors and a non-directional one does not', asy
 
   await renderApp(
     <>
-      <Icon name="chevron-forward" color="black" directional />
-      <Icon name="today-outline" color="black" />
+      <Icon name="chevron-right" color="black" directional />
+      <Icon name="calendar-today" color="black" />
     </>,
     { language: 'ar' },
   );
 
-  expect(transform('chevron-forward')).toEqual([{ scaleX: -1 }]);
-  expect(transform('today-outline')).toBeUndefined();
+  expect(transform('chevron-right')).toEqual([{ scaleX: -1 }]);
+  expect(transform('calendar-today')).toBeUndefined();
 });
 
 test('in LTR nothing mirrors', async () => {
   jest.replaceProperty(I18nManager, 'isRTL', false);
 
-  await renderApp(<Icon name="chevron-forward" color="black" directional />, { language: 'en' });
+  await renderApp(<Icon name="chevron-right" color="black" directional />, { language: 'en' });
 
-  expect(transform('chevron-forward')).toBeUndefined();
+  expect(transform('chevron-right')).toBeUndefined();
 });

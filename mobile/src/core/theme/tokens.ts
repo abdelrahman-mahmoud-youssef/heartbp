@@ -49,7 +49,7 @@ export type TypeRole =
 type Shared = {
   space: { xs: number; sm: number; md: number; lg: number; xl: number; xxl: number; xxxl: number };
   radius: { control: number; card: number; sheet: number; pill: number; none: 0 };
-  elevation: { flat: ViewStyle; raised: ViewStyle };
+  elevation: { flat: ViewStyle; raised: ViewStyle; floating: ViewStyle };
   motion: { quick: number; standard: number; easing: EasingFunction };
   touchTarget: number;
   iconSize: number;
@@ -141,6 +141,9 @@ export const light = {
     flat: {},
     raised: {
       boxShadow: '0 2px 0 rgba(29, 43, 76, 0.04), 0 18px 40px -24px rgba(29, 43, 76, 0.28)',
+    },
+    floating: {
+      boxShadow: '0 4px 8px rgba(29, 43, 76, 0.16), 0 12px 28px -8px rgba(29, 43, 76, 0.36)',
     },
   },
   motion: { quick: 150, standard: 250, easing: Easing.out(Easing.cubic) },

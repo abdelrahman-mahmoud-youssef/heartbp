@@ -31,7 +31,7 @@ export function EmergencyCallButton({
         (hovered || pressed) && styles.pressed,
       ]}
     >
-      <Icon name="call" color={styles.label.color} />
+      <Icon name="phone" color={styles.label.color} />
       <Text style={styles.label}>{label}</Text>
     </Pressable>
   );

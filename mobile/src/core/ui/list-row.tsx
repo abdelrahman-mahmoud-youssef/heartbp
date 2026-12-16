@@ -44,7 +44,7 @@ export function ListRow({
         {subtitle != null && <Text style={styles.subtitle}>{subtitle}</Text>}
         {children}
       </View>
-      {onPress != null && <Icon name="chevron-forward" color={styles.subtitle.color} directional />}
+      {onPress != null && <Icon name="chevron-right" color={styles.subtitle.color} directional />}
     </>
   );
   if (onPress == null) {

@@ -11,7 +11,7 @@ export function EmergencyTag() {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.tag}>
-      <Icon name="medical" color={tokens.color.ink} size={tokens.iconSizeSmall} />
+      <Icon name="ambulance" color={tokens.color.ink} size={tokens.iconSizeSmall} />
       <Text style={styles.text}>{t('clinical.hospitals.emergencyListed')}</Text>
     </View>
   );

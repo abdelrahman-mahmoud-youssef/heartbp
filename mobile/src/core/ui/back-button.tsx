@@ -28,7 +28,7 @@ export function BackButton({ kind = 'back' }: { kind?: 'back' | 'close' }) {
         (hovered || pressed) && styles.active,
       ]}
     >
-      <Icon name={close ? 'close' : 'arrow-back'} color={tokens.color.ink} directional={!close} />
+      <Icon name={close ? 'close' : 'arrow-left'} color={tokens.color.ink} directional={!close} />
       <Text style={styles.label}>{close ? t('common.close') : t('common.back')}</Text>
     </Pressable>
   );

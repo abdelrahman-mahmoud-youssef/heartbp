@@ -96,7 +96,7 @@ export function ConnectScreen() {
           {failure != null && <ErrorNotice message={failure} />}
           <PrimaryButton
             label={t('connect.allow', { client })}
-            icon="checkmark"
+            icon="check"
             onPress={() => void answer(() => approveWithSession(session, request))}
             testID="connect-allow"
           />
@@ -111,7 +111,7 @@ export function ConnectScreen() {
           <Text style={styles.body}>{t('connect.openAppHint')}</Text>
           <SecondaryButton
             label={t('connect.openApp')}
-            icon="open-outline"
+            icon="open-in-new"
             onPress={() =>
               void Linking.openURL(`heartbp://connect?request=${encodeURIComponent(request)}`)
             }
@@ -134,7 +134,7 @@ export function ConnectScreen() {
           {failure != null && <ErrorNotice message={failure} />}
           <PrimaryButton
             label={t('connect.allow', { client })}
-            icon="checkmark"
+            icon="check"
             onPress={() => void answer(() => approveConnectRequest(apiClient, request, code))}
             testID="connect-allow"
           />

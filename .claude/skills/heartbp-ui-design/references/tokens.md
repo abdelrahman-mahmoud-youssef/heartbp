@@ -135,7 +135,9 @@ Values come from `Platform.select`. They are minimums, so text at 200% grows the
 
 `flat` for rows and controls. `raised` for cards, the settings button and the selected segment:
 `0 2px 0 rgba(29,43,76,.04), 0 18px 40px -24px rgba(29,43,76,.28)` (`boxShadow`, both platforms on the
-New Architecture). Cards are separated by shadow and space, not borders.
+New Architecture). `floating` for the floating add button only (added 2026-12-15):
+`0 4px 8px rgba(29,43,76,.16), 0 12px 28px -8px rgba(29,43,76,.36)`, so it reads above the cards it
+passes over. Cards are separated by shadow and space, not borders.
 
 ## Motion
 

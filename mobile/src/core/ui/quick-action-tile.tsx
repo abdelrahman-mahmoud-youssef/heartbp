@@ -49,7 +49,7 @@ const makeStyles = (tokens: Tokens) =>
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.md },
     tile: {
       flexGrow: 1,
-      flexBasis: '30%',
+      flexBasis: '40%',
       minWidth: tokens.touchTarget * 2,
       minHeight: tokens.touchTarget * 2,
       alignItems: 'center',

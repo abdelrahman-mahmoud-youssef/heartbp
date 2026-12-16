@@ -40,7 +40,7 @@ export function AboutScreen() {
       <Card style={styles.group}>
         <ListRow
           title={t('about.privacy')}
-          icon="shield-checkmark-outline"
+          icon="shield-check-outline"
           onPress={() => router.push('/privacy')}
           testID="open-privacy"
         />

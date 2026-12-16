@@ -24,7 +24,7 @@ export function AssistantSettingsCard() {
       <Text style={styles.body}>{t(on ? 'assistant.dataOn' : 'assistant.dataOff')}</Text>
       <SecondaryButton
         label={t(on ? 'assistant.withdraw' : 'assistant.allow')}
-        icon={on ? 'lock-closed-outline' : 'lock-open-outline'}
+        icon={on ? 'lock-outline' : 'lock-open-outline'}
         disabled={consent.isPending}
         onPress={() => consent.mutate(!on)}
         testID="assistant-consent-toggle"

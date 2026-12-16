@@ -32,7 +32,7 @@ export function TodayScreen() {
       </Columns>
       <PrimaryButton
         label={t('home.record')}
-        icon="add"
+        icon="plus"
         onPress={() => router.push('/reading/new')}
         testID="today-add-reading"
       />
@@ -43,31 +43,31 @@ export function TodayScreen() {
       <QuickActionGrid>
         <QuickActionTile
           label={t('home.tiles.hospitals')}
-          icon="medical-outline"
+          icon="hospital-building"
           onPress={() => router.push('/hospitals')}
           testID="tile-hospitals"
         />
         <QuickActionTile
           label={t('home.tiles.breathing')}
-          icon="leaf-outline"
+          icon="meditation"
           onPress={() => router.push('/breathing')}
           testID="open-breathing"
         />
         <QuickActionTile
           label={t('home.tiles.report')}
-          icon="document-text-outline"
+          icon="file-document-outline"
           onPress={() => router.push('/report')}
           testID="tile-report"
         />
         <QuickActionTile
           label={t('home.tiles.assistant')}
-          icon="chatbubbles-outline"
+          icon="robot-outline"
           onPress={() => router.push('/assistant')}
           testID="tile-assistant"
         />
         <QuickActionTile
           label={t('home.tiles.symptoms')}
-          icon="heart-outline"
+          icon="stethoscope"
           onPress={() => router.push('/symptoms')}
           testID="open-symptoms"
         />

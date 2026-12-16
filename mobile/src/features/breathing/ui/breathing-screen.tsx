@@ -122,7 +122,7 @@ export function BreathingScreen() {
             </Text>
             <PrimaryButton
               label={t('breathing.measureNow')}
-              icon="pulse-outline"
+              icon="heart-pulse"
               onPress={() => router.push('/reading/new')}
               testID="breathing-measure"
             />

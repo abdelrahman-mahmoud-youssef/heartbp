@@ -26,7 +26,6 @@ import type { Interaction } from '@/core/ui/interaction';
 import { Notice } from '@/core/ui/notice';
 import { PageHeader } from '@/core/ui/page-header';
 import { PrimaryButton } from '@/core/ui/primary-button';
-import { RobotIcon } from '@/core/ui/robot-icon';
 import { Screen } from '@/core/ui/screen';
 import { SecondaryButton } from '@/core/ui/secondary-button';
 import { useEmergencyCall } from '@/features/emergency/ui/use-emergency-call';
@@ -118,7 +117,7 @@ export function AssistantScreen() {
         />
         <PrimaryButton
           label={t('assistant.consentAllow')}
-          icon="checkmark"
+          icon="check"
           onPress={() => choose(true)}
           testID="assistant-allow"
         />
@@ -182,7 +181,11 @@ function Chat({ remaining, disclaimer }: { remaining: number; disclaimer: string
               (hovered || pressed) && styles.chipActive,
             ]}
           >
-            <Icon name="trash-outline" color={styles.chipText.color} size={styles.small.fontSize} />
+            <Icon
+              name="trash-can-outline"
+              color={styles.chipText.color}
+              size={styles.small.fontSize}
+            />
             <Text style={styles.chipText}>{t('assistant.clear')}</Text>
           </Pressable>
         )}
@@ -291,7 +294,7 @@ function Composer({
               ]}
             >
               <Icon
-                name={dictation.listening ? 'stop' : 'mic'}
+                name={dictation.listening ? 'stop' : 'microphone'}
                 color={dictation.listening ? tokens.color.onPrimary : tokens.color.primary}
               />
             </Pressable>
@@ -347,7 +350,11 @@ function AssistantRow({ children }: { children: ReactNode }) {
   return (
     <View style={styles.row}>
       <View style={styles.avatar}>
-        <RobotIcon color={tokens.color.onPrimary} size={tokens.iconSizeSmall} />
+        <Icon
+          name="robot-happy-outline"
+          color={tokens.color.onPrimary}
+          size={tokens.iconSizeSmall}
+        />
       </View>
       <View style={styles.theirsColumn}>{children}</View>
     </View>
@@ -440,7 +447,7 @@ function MessageView({
               ]}
             >
               <Icon
-                name={speaking ? 'stop-circle-outline' : 'volume-high-outline'}
+                name={speaking ? 'stop-circle-outline' : 'volume-high'}
                 color={styles.listenText.color}
                 size={styles.small.fontSize}
               />
@@ -462,7 +469,7 @@ function ActionView({ action }: { action: AssistantAction }) {
     return (
       <SecondaryButton
         label={t(`assistant.openScreen.${action.screen}`)}
-        icon="open-outline"
+        icon="open-in-new"
         onPress={() => router.push(destinations[action.screen])}
         testID={`open-${action.screen}`}
       />
@@ -482,7 +489,7 @@ function ActionView({ action }: { action: AssistantAction }) {
       )}
       <SecondaryButton
         label={t('assistant.proposeAction')}
-        icon="create-outline"
+        icon="pencil-outline"
         onPress={() =>
           router.push({
             pathname: '/reading/new',

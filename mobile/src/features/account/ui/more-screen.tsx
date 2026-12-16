@@ -70,25 +70,25 @@ export function MoreScreen() {
       <SettingsGroup title={t('more.healthTools')}>
         <ListRow
           title={t('home.tiles.hospitals')}
-          icon="medical-outline"
+          icon="hospital-building"
           onPress={() => router.push('/hospitals')}
           testID="open-hospitals"
         />
         <ListRow
           title={t('breathing.title')}
-          icon="leaf-outline"
+          icon="meditation"
           onPress={() => router.push('/breathing')}
           testID="open-breathing-row"
         />
         <ListRow
           title={t('home.tiles.symptoms')}
-          icon="heart-outline"
+          icon="stethoscope"
           onPress={() => router.push('/symptoms')}
           testID="open-symptoms-row"
         />
         <ListRow
           title={t('report.open')}
-          icon="document-text-outline"
+          icon="file-document-outline"
           onPress={() => router.push('/report')}
           testID="open-report-row"
         />
@@ -96,13 +96,13 @@ export function MoreScreen() {
       <SettingsGroup title={t('more.emergency')}>
         <ListRow
           title={t('account.emergencyContacts')}
-          icon="people-outline"
+          icon="account-multiple-outline"
           onPress={() => router.push('/emergency-contacts')}
           testID="open-emergency-contacts"
         />
         <ListRow
           title={t('account.emergencyNumber')}
-          icon="call-outline"
+          icon="phone-outline"
           onPress={() => router.push('/emergency-number')}
           testID="open-emergency-number"
         />
@@ -110,7 +110,7 @@ export function MoreScreen() {
       <SettingsGroup title={t('more.reminders')}>
         <ListRow
           title={t('more.remindersRow')}
-          icon="notifications-outline"
+          icon="bell-outline"
           onPress={() => router.push('/reminder-settings')}
           testID="open-reminder-settings"
         />
@@ -118,20 +118,20 @@ export function MoreScreen() {
       <SettingsGroup title={t('more.linked')}>
         <ListRow
           title={t('link.open')}
-          icon="link-outline"
+          icon="link-variant"
           onPress={() => router.push('/link-device')}
           testID="open-link-device"
         />
         <ListRow
           title={t('link.devicesOpen')}
-          icon="phone-portrait-outline"
+          icon="cellphone"
           onPress={() => router.push('/devices')}
           testID="open-devices"
         />
         {Platform.OS !== 'web' && (
           <ListRow
             title={t('link.joinOpen')}
-            icon="log-in-outline"
+            icon="login"
             onPress={() => router.push('/join-account')}
             testID="open-join-account"
           />
@@ -146,13 +146,13 @@ export function MoreScreen() {
       <SettingsGroup title={t('more.settings')}>
         <ListRow
           title={t('about.open')}
-          icon="information-circle-outline"
+          icon="information-outline"
           onPress={() => router.push('/about')}
           testID="open-about"
         />
         <ListRow
           title={t('about.privacy')}
-          icon="shield-checkmark-outline"
+          icon="shield-check-outline"
           onPress={() => router.push('/privacy')}
           testID="open-privacy"
         />
@@ -163,7 +163,7 @@ export function MoreScreen() {
             <Text style={styles.body}>{t('link.unlinkBrowserHint')}</Text>
             <SecondaryButton
               label={t('link.unlinkBrowser')}
-              icon="log-out-outline"
+              icon="logout"
               onPress={() => void resetDevice()}
               testID="unlink-browser"
             />
@@ -171,7 +171,7 @@ export function MoreScreen() {
         )}
         <SecondaryButton
           label={t('account.deleteData')}
-          icon="trash-outline"
+          icon="trash-can-outline"
           tone="destructive"
           onPress={() => setConfirming(true)}
           testID="delete-data"

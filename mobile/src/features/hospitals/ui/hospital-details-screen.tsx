@@ -86,7 +86,7 @@ export function HospitalDetails({ hospital }: { hospital: Hospital }) {
         <>
           <Text style={styles.body}>{t('hospitals.noPhone')}</Text>
           <PrimaryButton
-            icon="navigate-outline"
+            icon="directions"
             label={directions}
             onPress={() => open(directionsUrl(hospital, os))}
             testID="hospital-directions"
@@ -95,13 +95,13 @@ export function HospitalDetails({ hospital }: { hospital: Hospital }) {
       ) : (
         <>
           <PrimaryButton
-            icon="call"
+            icon="phone"
             label={call}
             onPress={() => open(`tel:${phone}`)}
             testID="hospital-call"
           />
           <SecondaryButton
-            icon="navigate-outline"
+            icon="directions"
             label={directions}
             onPress={() => open(directionsUrl(hospital, os))}
             testID="hospital-directions"

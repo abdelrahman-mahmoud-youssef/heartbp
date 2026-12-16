@@ -60,7 +60,7 @@ export function EmergencyScreen() {
             testID="alert-contacts"
             style={({ pressed }) => [styles.alert, pressed && styles.pressed]}
           >
-            <Icon name="chatbubble-ellipses" color={styles.alertLabel.color} />
+            <Icon name="message-text" color={styles.alertLabel.color} />
             <Text style={styles.alertLabel}>{t('clinical.emergency.alertContacts')}</Text>
           </Pressable>
           {contactCount === 0 && (
@@ -77,7 +77,7 @@ export function EmergencyScreen() {
             testID="open-hospitals"
             style={({ pressed }) => [styles.alert, pressed && styles.pressed]}
           >
-            <Icon name="medical" color={styles.alertLabel.color} />
+            <Icon name="hospital-building" color={styles.alertLabel.color} />
             <Text style={styles.alertLabel}>{t('hospitals.open')}</Text>
           </Pressable>
         </View>
@@ -111,7 +111,7 @@ function LocationStatus({ state }: { state: LocationState }) {
   })();
   return (
     <View style={styles.location}>
-      <Icon name="location-outline" color={tokens.color.ink} />
+      <Icon name="map-marker-outline" color={tokens.color.ink} />
       <Text style={styles.locationText} testID="location-status">
         {text}
       </Text>

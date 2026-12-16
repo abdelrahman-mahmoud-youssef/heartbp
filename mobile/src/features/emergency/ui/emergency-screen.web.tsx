@@ -35,7 +35,7 @@ export function EmergencyScreen() {
         <View style={styles.column}>
           <View style={styles.head}>
             <View style={styles.mark}>
-              <Icon name="warning" color={tokens.color.emergency} />
+              <Icon name="alert" color={tokens.color.emergency} />
             </View>
             <Text accessibilityRole="header" style={styles.title}>
               {t('clinical.emergency.title')}
@@ -59,11 +59,11 @@ export function EmergencyScreen() {
               (hovered || pressed) && styles.actionActive,
             ]}
           >
-            <Icon name="medical-outline" color={tokens.color.ink} />
+            <Icon name="hospital-building" color={tokens.color.ink} />
             <Text style={styles.actionLabel}>{t('hospitals.open')}</Text>
           </Pressable>
           <View style={styles.note} testID="phone-only">
-            <Icon name="phone-portrait-outline" color={tokens.color.inkMuted} />
+            <Icon name="cellphone" color={tokens.color.inkMuted} />
             <Text style={styles.noteText}>{t('clinical.emergency.phoneAppOnly')}</Text>
           </View>
         </View>
@@ -118,7 +118,7 @@ function Contacts({ db }: { db: AppDatabase }) {
             </View>
           </View>
           <View style={styles.callIcon}>
-            <Icon name="call" color={tokens.color.onStatusSevere} size={tokens.iconSizeSmall} />
+            <Icon name="phone" color={tokens.color.onStatusSevere} size={tokens.iconSizeSmall} />
           </View>
         </Pressable>
       ))}

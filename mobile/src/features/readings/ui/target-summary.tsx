@@ -41,7 +41,7 @@ export function TargetSummary() {
       </View>
       <SecondaryButton
         label={t('readings.targets')}
-        icon="create-outline"
+        icon="pencil-outline"
         onPress={() => router.push('/targets')}
         testID="today-open-targets"
       />

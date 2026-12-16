@@ -35,9 +35,7 @@ export function ToggleChip({
         pressed && styles.pressed,
       ]}
     >
-      {checked && (
-        <Icon name="checkmark" color={styles.textChecked.color} size={styles.icon.width} />
-      )}
+      {checked && <Icon name="check" color={styles.textChecked.color} size={styles.icon.width} />}
       <Text style={[styles.text, checked && styles.textChecked]}>{label}</Text>
     </Pressable>
   );

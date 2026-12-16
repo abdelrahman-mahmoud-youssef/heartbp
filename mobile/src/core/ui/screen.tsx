@@ -26,6 +26,7 @@ export function Screen({
   sheet = false,
   header,
   footer,
+  floatingAction,
 }: {
   children: ReactNode;
   testID?: string;
@@ -35,6 +36,7 @@ export function Screen({
   sheet?: boolean;
   header?: ReactNode;
   footer?: ReactNode;
+  floatingAction?: ReactNode;
 }) {
   const styles = useThemedStyles(makeStyles);
   const { medium, wide } = useLayout();
@@ -68,7 +70,11 @@ export function Screen({
         <ScrollView
           ref={scroll}
           onContentSizeChange={footer != null ? followEnd : undefined}
-          contentContainerStyle={[styles.scroll, wide && styles.scrollWide]}
+          contentContainerStyle={[
+            styles.scroll,
+            wide && styles.scrollWide,
+            floatingAction != null && styles.scrollAboveFloating,
+          ]}
         >
           <View
             style={[
@@ -82,6 +88,7 @@ export function Screen({
             {children}
           </View>
         </ScrollView>
+        {floatingAction != null && <View style={styles.floating}>{floatingAction}</View>}
         {footer != null && (
           <View style={styles.footer}>
             <View style={[styles.footerColumn, medium && styles.columnCapped]}>{footer}</View>
@@ -107,6 +114,15 @@ const makeStyles = (tokens: Tokens) =>
     topBarWide: { paddingHorizontal: tokens.space.xxl, paddingTop: tokens.space.lg },
     scroll: { flexGrow: 1, paddingHorizontal: tokens.space.md, paddingVertical: tokens.space.lg },
     scrollWide: { paddingHorizontal: tokens.space.xxl, paddingVertical: tokens.space.xxl },
+    scrollAboveFloating: { paddingBottom: tokens.primaryButtonHeight + tokens.space.xxl },
+    floating: {
+      position: 'absolute',
+      bottom: tokens.space.md,
+      end: tokens.space.md,
+      start: tokens.space.md,
+      alignItems: 'flex-end',
+      pointerEvents: 'box-none',
+    },
     column: { gap: tokens.space.lg },
     columnCapped: {
       width: '100%',

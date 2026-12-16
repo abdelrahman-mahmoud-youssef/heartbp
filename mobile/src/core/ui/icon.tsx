@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { I18nManager, Platform, StyleSheet, View } from 'react-native';
@@ -6,8 +6,8 @@ import { I18nManager, Platform, StyleSheet, View } from 'react-native';
 import { useTokens } from '@/core/theme/theme-provider';
 
 type Props = {
-  name: ComponentProps<typeof Ionicons>['name'];
-  color: ComponentProps<typeof Ionicons>['color'];
+  name: ComponentProps<typeof MaterialCommunityIcons>['name'];
+  color: ComponentProps<typeof MaterialCommunityIcons>['color'];
   directional?: boolean;
   size?: number;
 };
@@ -24,7 +24,7 @@ export function Icon({ name, color, directional = false, size }: Props) {
       importantForAccessibility="no-hide-descendants"
       testID={`icon-${name}`}
     >
-      <Ionicons name={name} size={size ?? tokens.iconSize} color={color} />
+      <MaterialCommunityIcons name={name} size={size ?? tokens.iconSize} color={color} />
     </View>
   );
 }

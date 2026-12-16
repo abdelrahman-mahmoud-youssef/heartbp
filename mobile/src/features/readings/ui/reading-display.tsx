@@ -76,11 +76,11 @@ const statusLook: Record<
   ReadingStatus['kind'],
   { icon: ComponentProps<typeof Icon>['name']; color: ColorRole; background: ColorRole }
 > = {
-  severe: { icon: 'warning', color: 'statusSevere', background: 'statusSevereSoft' },
+  severe: { icon: 'alert', color: 'statusSevere', background: 'statusSevereSoft' },
   above: { icon: 'arrow-up-circle', color: 'statusAbove', background: 'statusAboveSoft' },
   below: { icon: 'arrow-down-circle', color: 'statusBelow', background: 'statusBelowSoft' },
-  within: { icon: 'checkmark-circle', color: 'statusWithin', background: 'statusWithinSoft' },
-  category: { icon: 'information-circle', color: 'inkMuted', background: 'sunken' },
+  within: { icon: 'check-circle', color: 'statusWithin', background: 'statusWithinSoft' },
+  category: { icon: 'information', color: 'inkMuted', background: 'sunken' },
 };
 
 // Every status shows a text label, an icon and a color, never color alone.

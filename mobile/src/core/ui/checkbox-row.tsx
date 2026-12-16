@@ -33,7 +33,7 @@ export function CheckboxRow({
       ]}
     >
       <View style={[styles.box, checked && styles.boxChecked]}>
-        {checked && <Icon name="checkmark" color={styles.check.color} size={styles.icon.width} />}
+        {checked && <Icon name="check" color={styles.check.color} size={styles.icon.width} />}
       </View>
       <Text style={styles.text}>{label}</Text>
     </Pressable>
